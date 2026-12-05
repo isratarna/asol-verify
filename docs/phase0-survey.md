@@ -9,12 +9,26 @@
 Of 197 notice attachments from five offices:
 
 - **104 (53%) have no usable text layer.** These are 83 image-only PDFs, 19 scans carrying an invisible OCR layer that can't be trusted, and 2 JPEGs. They need OCR.
-- **Only 33 (17%) carry Unicode Bangla text.** Even those mostly extract in the wrong order: in 30 of 39 documents with Bangla vowel signs, more than 20% of the ি/ে/ৈ signs come out *before* their consonant (visual order).
-- **32 (16%) are typed in legacy ASCII-mapped fonts** (SutonnyMJ, the Bijoy family) and need conversion.
-- **13 (7%) have unreadable text layers:** their fonts were embedded without a ToUnicode map, so the extracted text is raw glyph IDs (ASCII control characters). This is the likely cause of the S14 observation. Treat these as images and OCR them.
+- **33 (17%) carry Unicode Bangla code points, but not one of them yields correct text.**
+  - **19 of the 33 also use SutonnyMJ.** They mix encodings, so their legacy spans still need conversion.
+  - **The other 14 are pure Unicode (mostly Nikosh), and their text layer is still broken in two ways:**
+    - **Visual order:** in all 14 that contain vowel signs, 27–67% of ি/ে/ৈ come out before their consonant (`বাংলােদশ` for বাংলাদেশ, `তািরখ` for তারিখ).
+    - **Conjuncts are lost:** joined letters drop out or become control characters (`জাতী` for জাতীয়…, `মণালয়` for মন্ত্রণালয়, `অভ"#রীণ` for অভ্যন্তরীণ).
+  - **The PDFs themselves are at fault, not the extractor.** pypdf gives the same misorder rates as PyMuPDF on all 33 (26 over 20% with PyMuPDF, 27 with pypdf).
+  - **The rendered page reads correctly.** I checked a MoPA notice by rendering page 1.
+  - **Some text layers map letters wrongly as well:** a Cumilla notice gives `তাররখ` for তারিখ and `রি.` for খ্রি. This passes every "is it Bangla?" check.
+  - **Only the Gazette's Unicode files extract in logical order** (3–6% flagged, which is noise).
+- **Memo numbers and dates survive.** Bangla digits and dots come through intact even in the broken layers (`০৫.০০.০০০০.০০০.২০১.২৫.০০০৭.২৫.২৮০`), so a text layer can still back up those critical fields.
+- **32 (16%) are typed in legacy ASCII-mapped fonts** (SutonnyMJ/SutonnyOMJ, the Bijoy family) and need conversion.
+- **13 (7%) have unreadable text layers:** their fonts were embedded without a ToUnicode map, so the extracted text is raw glyph IDs (ASCII control characters). This is the likely cause of the S14 observation.
 - 14 (7%) are English, and 1 link pointed to a page, not a file.
 
-**What this means for the plan:** OCR is the main path, not a fallback. The 🎯 "95% readable" target for the normaliser (§4.2) depends almost entirely on Bangla OCR quality, and that is not measured yet: Tesseract isn't installed on this machine. Even born-digital Unicode PDFs need a vowel-sign reordering step before they can be canonicalised, so add it to §4.7 step 2.
+**What this means for the plan:**
+
+- **Use rendered pages as the source of canonical text.** Render every page and OCR it, born-digital PDFs included. Use text layers only as a cross-check for digits and memo numbers. A reordering step alone would not repair the lost conjuncts.
+- **OCR is the main path, not a fallback.** The 🎯 "95% readable" target for the normaliser (§4.2) depends almost entirely on Bangla OCR quality, which is not measured yet: Tesseract isn't installed on this machine.
+- **Clean renders of born-digital pages should OCR far better than screenshots.** Measure the two separately.
+- **OCR output differs between engine versions, so its output is part of the hash input** (V8 replay). Pin the OCR engine and its language data in §4.7 step 1, and cache the OCR output next to the raw bytes.
 
 These are first measurements from one non-random sample of 37–40 files per office. Never round them up (§1.4).
 
@@ -86,6 +100,8 @@ Counts are documents using each font, with the subset prefix removed:
 
 - **The samples are not random.** They are the first 37–40 files of one listing per office, so they lean towards the newest files and one section. The MoPA circulars list also includes Gazette reprints, and these drive its legacy count.
 - **MoPA came up 3 files short** (37): its pages 1–4 held only 37 PDF links.
+- **The visual-order check is a lower bound.** It only catches pre-base signs that don't follow a consonant. Misordering after a consonant (`বকে` read as `ব ে ক`) is invisible to it.
+- **Some "english" files may be scans.** A few Cumilla files are CamScanner output with visible text. If that text sits under a full-page image, they belong with the scans, which moves at most a few counts.
 - **Image notices on the New Portal aren't counted:** the crawler takes images only from `/uploads/` paths.
 - **The crawler's User-Agent has no contact address yet**, unlike what §5.3 asks for. Add the team's project address before crawling regularly.
 
