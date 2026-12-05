@@ -6,6 +6,7 @@ Verifier keys use the Go/C2SP text form: <name>+<hex key hash>+<base64(0x01 || p
 """
 import base64
 import hashlib
+import re
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
@@ -101,7 +102,8 @@ def checkpoint(origin, size, root_hash, extensions=()):
 
 def parse_checkpoint(text):
     lines = text.split("\n")
-    if len(lines) < 4 or lines[-1] != "" or not lines[1].isdigit() or (lines[1] != "0" and lines[1][0] == "0"):
+    # ASCII only: str.isdigit() and int() also accept Bangla digits, which would allow a second spelling.
+    if len(lines) < 4 or lines[-1] != "" or not re.fullmatch(r"0|[1-9][0-9]*", lines[1]):
         raise ValueError("malformed checkpoint")
     root_hash = base64.b64decode(lines[2], validate=True)
     if len(root_hash) != 32:

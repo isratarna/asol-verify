@@ -111,6 +111,8 @@ class FindDatesTest(unittest.TestCase):
                            ("৫ মে ২০২৬", date(2026, 5, 5))]:
             self.assertEqual([d for *_, d in dates.find_dates(NFC(text))], [want], text)
         self.assertEqual(dates.find_dates("৩১/০২/২০২৬"), [])
+        self.assertEqual(dates.find_dates("নং ০৪.০২.২৬১০.০০০.৪২১.৫৬.০০১১.২৬.৫৯"), [])  # not "4 Feb 2610" in a memo
+        self.assertEqual([d for *_, d in dates.find_dates("তারিখ ১৯.১১.২০২৬.")], [date(2026, 11, 19)])
 
     def test_nukta_letters_in_either_encoding(self):
         precomposed, decomposed = "০৫ জানুয়ারি ২০২৬", "০৫ জানুয়ারি ২০২৬"

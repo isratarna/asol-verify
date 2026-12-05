@@ -41,7 +41,8 @@ _BN_ALT, _BN_LOOKUP = _alt(BN_MONTHS)
 # "০১ অক্টোবর ২০২৬", "1 October, 2026", "অক্টোবর ০১, ২০২৬", "১৯/১১/২০২৬", "19-11-2026", "০১.১০.২০২৬"
 EN_DAY_MONTH = re.compile(rf"(?<!{N})({N}{{1,2}})\s*({_EN_ALT})[,\s]+({N}{{4}})(?!{N})", re.I)
 EN_MONTH_DAY = re.compile(rf"(?<![\w])({_EN_ALT})\s+({N}{{1,2}}),?\s+({N}{{4}})(?!{N})", re.I)
-EN_NUMERIC = re.compile(rf"(?<![০-৯0-9.])({N}{{1,2}})[/.-]({N}{{1,2}})[/.-]({N}{{4}})(?![০-৯0-9])")
+# Not inside a memo number: no digit or '.digit' on either side (a sentence-ending '.' is fine).
+EN_NUMERIC = re.compile(rf"(?<![০-৯0-9.])({N}{{1,2}})[/.-]({N}{{1,2}})[/.-]({N}{{4}})(?![০-৯0-9]|\.{N})")
 # Requires a 4-digit year in the 14xx range: Bangla-calendar years currently run 1430-1440.
 BN_DATE = re.compile(rf"(?<!{N})({N}{{1,2}})\s*({_BN_ALT})[,\s]+(১৪{N}{{2}}|14{N}{{2}})(?!{N})")
 

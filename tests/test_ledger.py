@@ -91,7 +91,7 @@ class NoteTest(unittest.TestCase):
         self.assertEqual(note.open_note(signed, [])[1], [])  # no pinned keys -> nothing verified
 
     def test_malformed_checkpoints(self):
-        for bad in ["origin\n020\nAAAA\n", "origin\n20\nAAAA\n", "origin\n20\n", "origin\nx\n" + "A" * 44 + "\n"]:
+        for bad in ["origin\n২০\n" + "A" * 43 + "=\n", "origin\n020\nAAAA\n", "origin\n20\nAAAA\n", "origin\n20\n", "origin\nx\n" + "A" * 44 + "\n"]:
             with self.assertRaises(ValueError):
                 note.parse_checkpoint(bad)
 

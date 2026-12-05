@@ -1,10 +1,12 @@
 """Memo-number (স্মারক নং) grammar: find, parse and key memo numbers in notice text (plan §4.3, §5.2).
 
-Two schemes cover ~70% of dotted memo numbers in the 2026 Gazette index (docs/phase0-survey.md):
+Two schemes cover ~92% of dotted memo numbers in the 2026 Gazette index (docs/phase0-survey.md):
   enothi  2.2.4.3.3.2.4.2 + serial   ০৪.০০.০০০০.০০০.৪২১.৫৬.০০১১.২৬.৫৯
   legacy  2.2.4.3.2.3.2   + serial   ১৭.০০.০০০০.০৯০.৪৪.০১৬.২৫-৫৮
 The year part is the year the FILE was opened, not the issue year, so it is only suspicious when it
 is later than the issue date. The format is a red-flag check, never proof: forgers copy it (S5).
+
+    python -I src/compiler/memo.py     # the measurements quoted in docs/phase0-survey.md
 """
 import re
 from dataclasses import dataclass
@@ -60,3 +62,39 @@ def red_flags(memo, issued_on: date):
     if memo.file_year and memo.file_year > issued_on.year:
         flags.append("MEMO_FILE_YEAR_AFTER_ISSUE_DATE")
     return flags
+
+
+def gazette_report(path):
+    import collections
+    import json
+
+    rows = [json.loads(line) for line in open(path, encoding="utf-8")]
+    schemes, years, flags, by_key = (collections.Counter(), collections.defaultdict(collections.Counter),
+                                     collections.Counter(), collections.defaultdict(list))
+    for r in rows:
+        found = find_memos(r["title"])
+        if not found:
+            continue
+        m, issued = found[0], date.fromisoformat(r["date"])
+        schemes[m.scheme] += 1
+        if m.file_year:
+            gap = issued.year - m.file_year
+            years[m.scheme]["same year" if gap == 0 else "1 year earlier" if gap == 1 else "other"] += 1
+        flags.update(red_flags(m, issued))
+        by_key[m.key].append(r)
+    shared = [v for v in by_key.values() if len(v) > 1]
+    print(f"{len(rows)} Gazette entries, {sum(schemes.values())} with a dotted memo number: {dict(schemes)}")
+    for scheme, c in years.items():
+        print(f"  {scheme}: year part vs issue year {dict(c)} (n={sum(c.values())})")
+    print(f"red flags on these genuine entries: {dict(flags)}")
+    print(f"memo keys shared by more than one entry: {len(shared)} keys, {sum(map(len, shared))} entries; "
+          f"{sum(len({r['date'] for r in v}) == 1 for v in shared)} groups on one day, "
+          f"{sum(len({r['title'] for r in v}) == 1 for v in shared)} with identical titles")
+
+
+if __name__ == "__main__":
+    import sys
+    from pathlib import Path
+
+    sys.stdout.reconfigure(encoding="utf-8")
+    gazette_report(Path(__file__).resolve().parents[2] / "data" / "fixtures" / "gazette_index.jsonl")

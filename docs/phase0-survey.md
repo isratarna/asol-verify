@@ -14,7 +14,7 @@ Of 197 notice attachments from five offices:
   - **The other 14 are pure Unicode (mostly Nikosh), and their text layer is still broken in two ways:**
     - **Visual order:** in all 14 that contain vowel signs, 27–67% of ি/ে/ৈ come out before their consonant (`বাংলােদশ` for বাংলাদেশ, `তািরখ` for তারিখ).
     - **Conjuncts are lost:** joined letters drop out or become control characters (`জাতী` for জাতীয়…, `মণালয়` for মন্ত্রণালয়, `অভ"#রীণ` for অভ্যন্তরীণ).
-  - **The PDFs themselves are at fault, not the extractor.** pypdf gives the same misorder rates as PyMuPDF on all 33 (26 over 20% with PyMuPDF, 27 with pypdf).
+  - **The PDFs themselves are at fault, not the extractor.** pypdf gives the same misorder rates as PyMuPDF on all 33 (26 over 20% with PyMuPDF, 27 with pypdf). *This was an unscripted spot check; the per-document rates and the glyph examples were not saved in a script.*
   - **The rendered page reads correctly.** I checked a MoPA notice by rendering page 1.
   - **Some text layers map letters wrongly as well:** a Cumilla notice gives `তাররখ` for তারিখ and `রি.` for খ্রি. This passes every "is it Bangla?" check.
   - **Only the Gazette's Unicode files extract in logical order** (3–6% flagged, which is noise).
@@ -100,6 +100,8 @@ Counts are documents using each font, with the subset prefix removed:
 
 **Data:** `python -I src/collect/gazette_index.py 2026-01 2026-11` indexes 3,741 extraordinary-Gazette entries (date, title, ministry, PDF) into [data/fixtures/gazette_index.jsonl](../data/fixtures/gazette_index.jsonl). 1,397 of the titles start with a dotted memo number. They are parsed by [memo.py](../src/compiler/memo.py), and dates by [dates.py](../src/compiler/dates.py).
 
+**Reproduce:** `python -I src/compiler/memo.py` prints every figure in this section.
+
 **Two schemes cover 92% of these memos:**
 
 | Scheme | Segment widths | Example | Count |
@@ -116,8 +118,8 @@ Counts are documents using each font, with the subset prefix removed:
    - 22 are reprints with an identical title, such as `[একই তারিখ ও স্মারকে প্রতিস্থাপিত]`.
    - So `notice_id = bd/<issuer>/<memo-no>` (§4.3, §4.6) needs the issue date and a content hash. A memo lookup should return a set of candidates, and V1 should settle the match by content.
 2. **The year part of a memo is when the *file* was opened, not when the notice was issued.**
-   - In legacy memos it is the issue year in only 39 of 810 cases. In 654 cases it is one year earlier.
-   - In e-Nothi memos it matches the issue year in 154 of 183 cases.
+   - In legacy memos it is the issue year in only 47 of 828 cases. In 662 it is one year earlier, and 119 differ otherwise.
+   - In e-Nothi memos it matches the issue year in 342 of 462 cases. 74 are one year earlier, and 46 differ otherwise.
    - So §2.2's red flag "year segment doesn't match the issue date" would fire on most genuine notices. The implemented flag fires only when the file year is *later* than the issue date: 1 of 1,397 genuine entries, a legacy memo that seems to lack its year part.
 3. **An unrecognised format is a weak signal.** 107 of 1,397 genuine memos (7.7%) don't match either scheme. Show this flag as context, never as a warning on its own.
 
