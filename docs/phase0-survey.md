@@ -96,6 +96,43 @@ Counts are documents using each font, with the subset prefix removed:
 
 **Adapter count:** the MoPA and MoHPW pages share one New Portal layout (`/pages/<list>?page=N`, a table, object-store links), so one adapter covers both and every other office on the New Portal. Cumilla, NBR and the Gazette each need their own adapter.
 
+## Memo numbers and dates (2026 Gazette index)
+
+**Data:** `python -I src/collect/gazette_index.py 2026-01 2026-11` indexes 3,741 extraordinary-Gazette entries (date, title, ministry, PDF) into [data/fixtures/gazette_index.jsonl](../data/fixtures/gazette_index.jsonl). 1,397 of the titles start with a dotted memo number. They are parsed by [memo.py](../src/compiler/memo.py), and dates by [dates.py](../src/compiler/dates.py).
+
+**Two schemes cover 92% of these memos:**
+
+| Scheme | Segment widths | Example | Count |
+|---|---|---|---|
+| legacy | 2.2.4.3.2.3.2 + serial (dash or 8th segment) | `১৭.০০.০০০০.০৯০.৪৪.০১৬.২৫-৫৮` | 828 |
+| e-Nothi | 2.2.4.3.3.2.4.2 + serial | `০৪.০০.০০০০.০০০.৪২১.৫৬.০০১১.২৬.৫৯` | 462 |
+| other | e.g. a part qualifier `০০২০(অংশ-২)`, extra segments | | 107 |
+
+**Findings that change the plan:**
+
+1. **A memo number does not identify a notice.**
+   - 73 memo keys are shared by 151 entries, about 11% of entries that have a memo.
+   - 43 of those groups were published on the same day. For example, the Election Commission used one memo number for several constituency gazettes.
+   - 22 are reprints with an identical title, such as `[একই তারিখ ও স্মারকে প্রতিস্থাপিত]`.
+   - So `notice_id = bd/<issuer>/<memo-no>` (§4.3, §4.6) needs the issue date and a content hash. A memo lookup should return a set of candidates, and V1 should settle the match by content.
+2. **The year part of a memo is when the *file* was opened, not when the notice was issued.**
+   - In legacy memos it is the issue year in only 39 of 810 cases. In 654 cases it is one year earlier.
+   - In e-Nothi memos it matches the issue year in 154 of 183 cases.
+   - So §2.2's red flag "year segment doesn't match the issue date" would fire on most genuine notices. The implemented flag fires only when the file year is *later* than the issue date: 1 of 1,397 genuine entries, a legacy memo that seems to lack its year part.
+3. **An unrecognised format is a weak signal.** 107 of 1,397 genuine memos (7.7%) don't match either scheme. Show this flag as context, never as a warning on its own.
+
+**Dates:** the Bangla calendar follows both government revisions (1987, and 2019 from 1426 BS). It is checked against:
+
+- the national days the 2019 revision pins: 21 Feb = 8 Falgun, 26 Mar = 12 Chaitra, 16 Dec = 1 Poush;
+- the 1987 values: 9 Falgun, 2 Poush;
+- the two dual dates printed on real notices: 16 Ashwin 1433 = 1 Oct 2026, and 10 Kartik 1433 = 26 Oct 2026;
+- a round trip over every day from 2000 to 2031.
+
+**What is still open:**
+
+- **The dual-date red flag hasn't been measured on real notice text.** None of the cached PDFs yields correct Bangla text (see above), so this waits for OCR or the legacy-font converter.
+- **The meanings of the individual segments are still unconfirmed** (§14).
+
 ## Caveats
 
 - **The samples are not random.** They are the first 37–40 files of one listing per office, so they lean towards the newest files and one section. The MoPA circulars list also includes Gazette reprints, and these drive its legacy count.
