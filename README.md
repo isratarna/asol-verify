@@ -4,7 +4,7 @@
 
 ## Status
 
-**Planning phase.** The full blueprint is in [`plan.md`](./plan.md); implementation has not started yet.
+**Phase 0–1, early.** The full blueprint is in [`plan.md`](./plan.md). Built so far: a polite source-survey crawler, a PDF format classifier, memo-number and date grammars, and the Merkle log with signed checkpoints (`python -m unittest discover -s tests`). Phase 0 findings are in [`docs/phase0-survey.md`](./docs/phase0-survey.md).
 
 *This project was first planned as "Statute Ledger". On 5 Dec 2026 it pivoted: same technology, aimed at a problem Bangladesh keeps having. "Asol" is a working name.*
 

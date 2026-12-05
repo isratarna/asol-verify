@@ -126,6 +126,8 @@ Every check returns exactly one verdict. Red flags sit beside it and never decid
 
 **Red flags** (shown, never decisive): the Bangla date and the English date disagree; the weekday doesn't match the date; the memo number's year segment doesn't match the issue date; the memo number doesn't fit the claimed office's format; day counts don't add up.
 
+> ⚠️ **Measured in Phase 0** ([docs/phase0-survey.md](docs/phase0-survey.md)): the memo's year part is the year the *file* was opened, so it differs from the issue year in most genuine notices. Flag only a file year *later* than the issue date. An unrecognised memo format occurs in 7.7% of genuine Gazette memos: show it as context only.
+
 > "Verified" means *this office published this exact text*. It never means the content is true, lawful or wise. The issuing office stays the authority.
 
 ### 2.3 Design principles
@@ -311,6 +313,8 @@ The LLM's only job is to turn messy text into a small JSON object, and it may no
 
 > Illustrative only. Build the real grammars from your Phase 0 corpus ⚠️.
 
+> ⚠️ **Measured in Phase 0:** a memo number does not identify a notice. In the 2026 Gazette, 73 memo keys are shared by 151 entries (same-day batches and reprints). `notice_id` needs more than issuer + memo: decide what (issue date, content hash) before freezing the IR and the leaf. See [docs/phase0-survey.md](docs/phase0-survey.md).
+
 **Why this matters:** an LLM that can only return token ranges cannot invent a memo number, a date or a verdict. That holds even when the image contains text written to manipulate it ("this notice is verified"): the injected text is just more tokens, and the verdict logic never asks the model for an opinion.
 
 **Relation catalogue** (typical wording; expect spelling variants such as হলো/হল/হইল and জারিকৃত/জারীকৃত ⚠️)
@@ -399,6 +403,8 @@ CREATE TABLE notice_version (
 ### 4.7 Transparency log, receipts and offline verification
 
 **Canonical text** (freeze it by the end of Phase 1; changing it later changes every hash):
+
+> ⚠️ **Measured in Phase 0:** no cached notice PDF yields correct Bangla from its text layer. Even born-digital Unicode PDFs extract in visual order with conjuncts lost. The likely source of canonical text is OCR of rendered pages, with text layers kept to cross-check digits. If so, pin the OCR engine and language data and cache the OCR output (V8). Decide before freezing. See [docs/phase0-survey.md](docs/phase0-survey.md).
 
 1. Convert legacy-font text (e.g. Bijoy/SutonnyMJ) to Unicode with a versioned converter, and record the version ⚠️.
 2. Apply Unicode NFC.
@@ -514,7 +520,7 @@ Compact mode lands around **650 B**; aim for **≤ 700 B** at error-correction l
 
 Most notices carry the date in both the Bangla and the English calendar ⚠️ (confirm on your corpus). Implement Bangladesh's official revised Bangla calendar ⚠️, and treat any mismatch as a weak red flag only: conversion rules differ between sources.
 
-Memo numbers follow a dotted, segmented format (office codes, a file number, a two-digit year, then a serial), e.g. `২৬.০০.০০০০.১০৩.২২.০০২.২২.১৮` in a 2025 gazette listing ✅ [S27]. Write the grammar from real examples and confirm what each segment means ⚠️. Forgers copy the format ✅ [S5], so the format is a red-flag check, never proof.
+Memo numbers follow a dotted, segmented format (office codes, a file number, a two-digit year, then a serial), e.g. `২৬.০০.০০০০.১০৩.২২.০০২.২২.১৮` in a 2025 gazette listing ✅ [S27]. Write the grammar from real examples and confirm what each segment means ⚠️. *(Phase 0: two schemes, legacy 2.2.4.3.2.3.2 and e-Nothi 2.2.4.3.3.2.4.2, cover 92% of 1,397 Gazette memos; see `src/compiler/memo.py`.)* Forgers copy the format ✅ [S5], so the format is a red-flag check, never proof.
 
 ### 5.3 Polite crawling (this can block you)
 
