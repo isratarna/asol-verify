@@ -4,7 +4,7 @@
 
 Buckets: unicode (Bangla Unicode text layer), legacy (Bangla typed in an ASCII-mapped font such as
 Bijoy: extracts as Latin gibberish), english, scanned (no usable text layer), unreadable (text layer
-present but neither Bangla nor Latin), image (JPEG/PNG attachment), not-a-file (HTML or error page).
+present but neither Bangla nor Latin), ocr-layer (scan with an invisible OCR text layer), image (JPEG/PNG attachment), not-a-file (HTML or error page).
 """
 import collections
 import json
@@ -47,7 +47,13 @@ def probe_pdf(data):
     text = "".join(p.get_text() for p in doc)
     fonts = sorted({re.sub(r"^[A-Z]{6}\+", "", f[3]) for p in doc for f in p.get_fonts()})
     pre = len(PREBASE.findall(text))
-    return {"bucket": bucket(text, doc.page_count), "pages": doc.page_count, "fonts": fonts,
+    # Text drawn invisibly (render mode 3) is a scanner's OCR layer over a page image: often English OCR
+    # run on Bangla, so it is a scan with untrusted text, not a born-digital document.
+    spans = [s for p in doc for s in p.get_texttrace()]
+    invisible = sum(len(s["chars"]) for s in spans if s["type"] == 3)
+    ocr_layer = invisible > sum(len(s["chars"]) for s in spans) - invisible
+    return {"bucket": "ocr-layer" if ocr_layer else bucket(text, doc.page_count),
+            "pages": doc.page_count, "fonts": fonts,
             "misordered": round(len(MISORDERED.findall(text)) / pre, 2) if pre else None,
             "sample": " ".join(text.split())[:120]}
 
@@ -69,7 +75,7 @@ def report(cache=CACHE):
         r = json.loads(line)
         if r["kind"] == "attachment" and r.get("file"):
             recs[r["url"]] = r
-    order = ["unicode", "legacy", "english", "scanned", "unreadable", "image", "not-a-file"]
+    order = ["unicode", "legacy", "english", "scanned", "ocr-layer", "unreadable", "image", "not-a-file"]
     table = collections.defaultdict(collections.Counter)
     fonts = collections.defaultdict(collections.Counter)
     misordered, samples = [], []

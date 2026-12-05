@@ -1,0 +1,100 @@
+# Phase 0 source and format survey
+
+*Run 5 Dec 2026. Covers the §14 checklist items "find where your top 5 offices publish notices" and "measure the format mix", and gives a first value for the §1.4 format-gap statistic.*
+
+**Reproduce:** `python -I src/collect/survey.py` (polite crawl into the gitignored `data/cache/`), then `python -I src/normalize/probe.py` (prints the tables below).
+
+## Headline
+
+Of 197 notice attachments from five offices:
+
+- **104 (53%) have no usable text layer.** These are 83 image-only PDFs, 19 scans carrying an invisible OCR layer that can't be trusted, and 2 JPEGs. They need OCR.
+- **Only 33 (17%) carry Unicode Bangla text.** Even those mostly extract in the wrong order: in 30 of 39 documents with Bangla vowel signs, more than 20% of the ি/ে/ৈ signs come out *before* their consonant (visual order).
+- **32 (16%) are typed in legacy ASCII-mapped fonts** (SutonnyMJ, the Bijoy family) and need conversion.
+- **13 (7%) have unreadable text layers:** their fonts were embedded without a ToUnicode map, so the extracted text is raw glyph IDs (ASCII control characters). This is the likely cause of the S14 observation. Treat these as images and OCR them.
+- 14 (7%) are English, and 1 link pointed to a page, not a file.
+
+**What this means for the plan:** OCR is the main path, not a fallback. The 🎯 "95% readable" target for the normaliser (§4.2) depends almost entirely on Bangla OCR quality, and that is not measured yet: Tesseract isn't installed on this machine. Even born-digital Unicode PDFs need a vowel-sign reordering step before they can be canonicalised, so add it to §4.7 step 2.
+
+These are first measurements from one non-random sample of 37–40 files per office. Never round them up (§1.4).
+
+## Format mix by office
+
+| Office | n | unicode | legacy | english | scanned | ocr-layer | unreadable | image | not-a-file |
+|---|---|---|---|---|---|---|---|---|---|
+| bisecb (Cumilla board, exams) | 40 | 15 | 7 | 5 | 12 | 0 | 0 | 0 | 1 |
+| gazette (BG Press, extraordinary) | 40 | 4 | 21 | 4 | 0 | 0 | 11 | 0 | 0 |
+| mohpw (Housing and Public Works) | 40 | 3 | 0 | 0 | 37 | 0 | 0 | 0 | 0 |
+| mopa (Public Administration) | 37 | 7 | 4 | 2 | 20 | 2 | 2 | 0 | 0 |
+| nbr (National Board of Revenue) | 40 | 4 | 0 | 3 | 14 | 17 | 0 | 2 | 0 |
+| **all** | **197** | **33** | **32** | **14** | **83** | **19** | **13** | **2** | **1** |
+
+**Bucket definitions** ([probe.py](../src/normalize/probe.py)):
+
+- *scanned*: fewer than 30 text characters per page.
+- *ocr-layer*: most of the text is drawn invisibly, which is a scanner's OCR over a page image.
+- *unreadable*: the text layer is mostly neither Bangla nor Latin characters.
+- *unicode*: at least as many Bangla characters as Latin ones.
+- *legacy*: mostly Latin letters, but more than 5% are Latin-1 or cp1252 symbols such as ‡, ¨ and Ö.
+- *english*: the rest.
+
+These are heuristics. I spot-checked the samples from the legacy, english and unreadable buckets by eye; the rest are not hand-labelled.
+
+**Per office:**
+
+- **MoHPW:** 37 of 40 files are pure scans.
+- **NBR:** most files are scans; 17 of them have an English OCR layer run over Bangla text, which yields gibberish such as `q(rfitr{ s <trr[FFrI`.
+- **Gazette:** mostly SutonnyMJ, or fonts without a ToUnicode map.
+- **Cumilla board:** the most Unicode of the five, but its exam routines are in SutonnyMJ.
+
+## Fonts seen
+
+Counts are documents using each font, with the subset prefix removed:
+
+- **unicode:** Nikosh 28, SutonnyMJ 15, Times New Roman 11–15, Calibri 9, SutonnyOMJ 8, NikoshBAN 7, SolaimanLipi 6, Nirmala UI 6
+- **legacy:** SutonnyMJ 24 (+ Bold 23, -Bold 8, -Regular 8), Symbol 21, Nikosh 17, Vrinda 7, ShonarBangla 5
+- **unreadable:** NikoshBAN 13, SutonnyMJ 13, TimesNewRoman 13, Nikosh 12, Symbol 10
+- **ocr-layer:** Helvetica 19 (the scanner's invisible text font)
+
+**Many documents mix encodings.** Some have a SutonnyMJ letterhead over a Nikosh body; others have a Unicode memo number inside legacy text, for example `স্মারক নং: উমা/পরী/২০২৬/২১৭০` set in a SutonnyMJ page. The normaliser must therefore convert **per font span, not per document**: PyMuPDF reports the font for every span, so this is feasible. The legacy family seen is SutonnyMJ/SutonnyOMJ. Build and test the converter against that family first.
+
+## Where each office publishes
+
+| Office | Framework | Listing used | Files | Notes |
+|---|---|---|---|---|
+| MoPA | New National Portal | `https://mopa.gov.bd/pages/notification-circulars?page=N` | PDFs on `objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/.../office-mopa/<year>/<month>/` | The listing table has a memo-number column (স্মারক নম্বর). Month folders count from 0 (`2026/0` = January). Other lists: `/pages/go-ultimates/<id>` (GOs), `/views/mopa-go`, `/pages/notices` |
+| MoHPW | New National Portal | `https://mohpw.gov.bd/pages/office-orders?page=N` | Same object store | Also `/pages/notices`, `/pages/jobs` (recruitment), `/pages/press-releases` |
+| Cumilla board | Custom | `https://web.comillaboard.gov.bd/bisecb/eventsexam` → `/bisecb/notice_details/<bangla-slug>` | `/asset/uploads/notice/<unix-time>_<name>.pdf` | One detail page per file. Publishes HSC routines (the Rina scenario) |
+| NBR | Custom | `https://nbr.gov.bd/information-library/publicnotice/eng` | `/uploads/<section>/<name>.pdf` | File names such as `CamScanner_…` and `IMG_…` already mark scans |
+| Gazette | BG Press | `https://www.dpp.gov.bd/bgpress/index.php/document/extraordinary_gazettes_monthly/YYYY-MM-01` | `/upload_file/gazettes/<id>_<n>.pdf` | Link text carries the memo or SRO number, e.g. `নম্বর: ০৪.০০.০০০০.০০০.৫২১.০৪.০০০১.২৫.৬৮` |
+
+**robots.txt:** none of the crawled hosts publishes rules that restrict this crawl.
+
+- The New Portal answers `/robots.txt` with its HTML catch-all page (status 404).
+- dpp.gov.bd returns 404.
+- nbr.gov.bd publishes only comments about content signals, with no directives.
+
+**Blocked or unreachable:**
+
+- **Dhaka Education Board** (`dhakaeducationboard.gov.bd/site/`, the old Portal) serves a "verifying you are not a robot" JavaScript challenge. It is not bypassed and was replaced by the Cumilla board. Collecting from it needs the board's cooperation or manual capture.
+- **The inter-board site** `educationboard.gov.bd` timed out.
+- **The Rajshahi board** is on the New Portal (`/pages/notices`), so the MoPA adapter would cover it.
+
+**Adapter count:** the MoPA and MoHPW pages share one New Portal layout (`/pages/<list>?page=N`, a table, object-store links), so one adapter covers both and every other office on the New Portal. Cumilla, NBR and the Gazette each need their own adapter.
+
+## Caveats
+
+- **The samples are not random.** They are the first 37–40 files of one listing per office, so they lean towards the newest files and one section. The MoPA circulars list also includes Gazette reprints, and these drive its legacy count.
+- **MoPA came up 3 files short** (37): its pages 1–4 held only 37 PDF links.
+- **Image notices on the New Portal aren't counted:** the crawler takes images only from `/uploads/` paths.
+- **The crawler's User-Agent has no contact address yet**, unlike what §5.3 asks for. Add the team's project address before crawling regularly.
+
+## §14 status (for the user to tick)
+
+| Check | Result |
+|---|---|
+| Find where the top 5 offices publish; capture 40 from each | **Done for the provisional five** (197 files). The five are provisional until the impersonation ranking is done |
+| Measure the format mix | **Done** (table above) |
+| Test a legacy-font converter on 30 PDFs | Not started: there are 32 legacy PDFs to test against |
+| OCR character error rate on 50 screenshots | **Blocked:** Tesseract isn't installed, and it needs hand-typed ground truth |
+| Check National Portal framework versions | **Partly:** the New Portal (MoPA, MoHPW, Rajshahi) and the old Portal (Dhaka board, behind a challenge) were both seen |

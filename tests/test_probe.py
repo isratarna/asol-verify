@@ -39,6 +39,9 @@ class ProbeTest(unittest.TestCase):
         scan.new_page().insert_image(pymupdf.Rect(0, 0, 200, 200), pixmap=pix)
         self.assertEqual(probe(scan.tobytes())["bucket"], "scanned")
 
+        scan.new_page().insert_text((72, 72), "q(rfitr{ s <trr[FFrI qlfuE " * 3, render_mode=3)
+        self.assertEqual(probe(scan.tobytes())["bucket"], "ocr-layer")
+
     def test_non_pdf(self):
         self.assertEqual(probe(b"<!DOCTYPE html><html>")["bucket"], "not-a-file")
         self.assertEqual(probe(b"\xff\xd8\xff\xe0rest")["bucket"], "image")
