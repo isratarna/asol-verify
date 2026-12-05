@@ -1,17 +1,19 @@
-# Statute Ledger — Verified Law: Time-Travel, Provenance, Proof
+# Asol (আসল) — Is this notice real?
 
-> **Law that proves itself.** What the law says today, what it said on any past date, which amendment changed it, and whether *the copy in your hand* is the real one — verifiable offline from a QR code.
+> **আসল না নকল?** Scan any Bangladeshi government notice (a screenshot, a printout or a QR code) and see in seconds whether the office really published it, whether anyone changed it, and whether it is still in force. Works offline. The AI reads; it never decides.
 
 | | |
 |---|---|
-| **Plan version** | 1.0 — written 5 Dec 2026 |
-| **Built from your shortlist** | LexPatch + Receipt (core), with ideas borrowed from GuidelineLint, Regex Doctor, Disagreement Mapper, Upgrade Oracle, Flywheel, Dry-Run, Aftershock, Dotproof (see §10.2) |
-| **Target event** | A 24–72 h hackathon. Written for 48 h; §7 shows how to cut to 24 h or extend to 72 h |
-| **Primary dataset** | UK legislation from legislation.gov.uk (Open Government Licence v3.0). Swap in your own country's laws via the adapter in §4.2 if you can read them |
+| **Plan version** | 2.0, written 5 Dec 2026. Replaces *Statute Ledger* v1.0 |
+| **The pivot** | Same core technology as v1.0 (span-pointer AI, deterministic engine, bitemporal store, transparency log, witnesses, offline QR verifier), now aimed at a problem Bangladesh keeps having: fake government notices |
+| **Target event** | A general or civic-tech hackathon judged in Bangladesh. §3.3 adapts the pitch to other themes |
+| **Time budget** | Open-ended. Built in phases with gates (§8). From Gate G2 on, there is always a working demo |
+| **Primary data** | Official Bangladeshi channels: the Bangladesh Gazette, ministry and office websites on the National Portal, education boards |
+| **Working name** | *Asol* (আসল, "genuine"). A placeholder: check the name is free before you print anything |
 
-**Legend:** ✅ checked against a source while writing this plan (see §15) · ⚠️ plausible but *verify in the first two hours* (checklist in §14) · 🎯 a target, never a result — do not present it as achieved until you have measured it.
+**Legend:** ✅ checked against a source while writing this plan (see §16) · ⚠️ plausible, but verify in Phase 0 (checklist in §14) · 🎯 a target, never a result. Do not present it as achieved until you have measured it.
 
-**Short on time?** Read §1.1, §2.1–2.2, §3, §7 and §9.1.
+**Short on time?** Read §1.1, §2.2, §2.3, §3.2, §8.2 and §9.1.
 
 ---
 
@@ -28,461 +30,521 @@
 9. [Demo, pitch and submission](#9-demo-pitch-and-submission)
 10. [Learning map](#10-learning-map)
 11. [Risks and mitigations](#11-risks-and-mitigations)
-12. [Ethics, legal and licensing](#12-ethics-legal-and-licensing)
+12. [Ethics, legal and safety](#12-ethics-legal-and-safety)
 13. [After the hackathon](#13-after-the-hackathon)
-14. [First-two-hours verification checklist](#14-first-two-hours-verification-checklist)
-15. [References](#15-references)
+14. [Phase 0 verification checklist](#14-phase-0-verification-checklist)
+15. [Glossary](#15-glossary)
+16. [References](#16-references)
 
 ---
 
 ## 1. The real-life problem
 
-### 1.1 The 31 December problem (your hero scenario)
+### 1.1 The hero scenario: "two home-office days a week"
 
-On **1 January 2027** a headline employment right changes. For dismissals whose effective date of termination (EDT) falls on or after that date, the service needed to bring an ordinary unfair-dismissal claim drops from two years to six months, and the cap on the compensatory award is removed. [S9]
+On **1 April 2026**, in the middle of an energy crunch, a circular "from the Ministry of Public Administration" started spreading on Facebook. It said that from 5 April, government, semi-government, autonomous and statutory employees would work from home two days a week. On **2 April** the ministry confirmed it was fake. ✅ [S1] An Indian news outlet even reported it as fact. ✅ [S2]
 
-> ⚠️ Confirm on the primary source before it goes in a pitch. One law-firm summary cites the commencement regulations as SI 2026/559, made 26 May 2026; another still describes the exact date as unconfirmed. That disagreement between secondary sources is itself the problem Statute Ledger solves — and if the date moves, your system will show the move live.
+This is not a one-off. It is a pattern, with three recurring victims:
 
-**Sam**, an adviser at a local advice centre, takes two calls on the same morning:
+- **Karim**, a government clerk, sees the circular in his office WhatsApp group at 10 pm. Does he go to work on Sunday?
+- **Rina**, an HSC candidate, sees a "new exam routine" the night before her exam. Fake HSC routine notices circulated in 2024 and again in July 2026. ✅ [S3][S4]
+- **Sabbir**, a job seeker, is asked to pay a "processing fee" after a recruitment notice "from a ministry". In September 2025 a forged notice for 161 posts used a fabricated memo number and a deputy secretary's forged signature. ✅ [S5] One gang handed candidates fake appointment letters *with barcodes* and took about Tk 12 lakh from each. ✅ [S6]
 
-- **Caller A** — 14 months' service, employment ends **30 Dec 2026**.
-- **Caller B** — 14 months' service, employment ends **2 Jan 2027**.
-
-Under the change, A and B can get *different* answers. (This ignores automatically-unfair dismissals, which have no service requirement, and the statutory-notice extension of the EDT in ERA 1996 s.97(2) — exactly the kind of detail a headline hides.) [S9]
-
-To answer responsibly, Sam needs three things that today live in three different places:
-
-1. the **exact wording** of the section *as in force on each date*;
-2. the **amendment and commencement instrument** that changed it;
-3. confidence that the PDF the employer forwarded is the **real text**, not an old or edited one.
+Today, every one of them gets the same advice: check the ministry's website. ✅ [S7][S8] That fails at 10 pm on a phone, with a screenshot, against a scanned PDF, on a lookalike domain, or with no internet.
 
 **Before / after:**
 
-| Question | Today | With Statute Ledger |
+| Question | Today | With Asol |
 |---|---|---|
-| What did the section say on 30 Dec 2026? | Find the right point-in-time page, compare by eye | Date slider, instant, with a highlighted word-level diff |
-| Why did it change? | Hunt through the amending Act and commencement regulations | Click the changed words → amendment clause + commencement instrument + patch + check results |
-| Is the text I was sent authentic? | Trust the sender | Scan the QR or paste the text → verified or red, **offline** |
-| Is any amendment not yet reflected in the official text? | Read "unapplied effects" metadata | Machine-applied preview, clearly labelled, with proof it changed nothing else |
-| Is this AI answer's quotation real *and current*? | Check by hand | Cite-Check: ✅ / ⚠️ superseded / ❌ per quote, per date |
+| Did this office really publish this? | Wait for a denial, or search the office's website by hand | Upload or scan: a verdict in seconds, with the official text |
+| Did someone change it? | Compare by eye, if you can find the original | Word-level highlight of exactly what was changed |
+| Is it still in force? | Nothing tells you a later notice cancelled it | Status timeline: cancelled by which notice, from when |
+| Can I check without internet? | No | Offline verifier with cached, witnessed checkpoints |
+| Can I prove it to someone else? | Screenshot of a denial | A shareable verification card anyone can re-check |
 
-### 1.2 Four gaps that nobody closes end-to-end
+### 1.2 Five gaps nobody closes end-to-end
 
 | Gap | What happens today | Evidence |
 |---|---|---|
-| **Currency** — "is this the law *now*?" | Consolidated text is produced by editors applying amendments by hand. The official site warns that revised text may not be fully up to date, and publishes known-but-unapplied effects as metadata. Effects are only applied to certain types of legislation. | ✅ [S4][S5] |
-| **Time** — "what did it say on the day that matters?" | Point-in-time pages exist, but disputes turn on dates (EDT, offence date, tax year) and each snapshot is a separate document. Changes yet to be applied are visible only on the latest/prospective view — *not* on historic point-in-time views. | ✅ [S1][S5] |
-| **Authenticity** — "is this copy real?" | PDFs, printouts and screenshots carry no verifiable link to an official record. Trust is by position ("it's on the .gov site"), not by proof. *We do not claim any official publisher is untrustworthy* — the point is that proof should not require trust, and most of the world's law is published by sites with weaker guarantees. | reasoning |
-| **Accountability** — "can I check the AI's citation?" | People now ask chatbots about law. Lawyers have been sanctioned for filing AI-fabricated citations (*Mata v. Avianca*, 2023 — case law rather than statute, but the same failure mode). Nothing cheaply checks a quoted statute *as at a date*. | ✅ [S15] |
+| **Authenticity**: "did this office publish this?" | Fakes copy logos, letterheads, signatures and memo-number formats. Ministries tell people to verify on their websites. Forgers already add barcodes to fake appointment letters | ✅ [S2][S5][S6][S7][S8] |
+| **Integrity**: "did someone change it?" | Fakes ride on real decisions. In January 2024 a fake claimed a 5–8 January election holiday; the ministry's real notice had declared 7 January only | ✅ [S9] |
+| **Currency**: "is it still in force?" | Notices are revised, extended and cancelled, and claims misread real notices. Fact-checkers settle it by finding the official notice on a government website, by hand | ✅ [S31] |
+| **Accountability**: "can anyone rewrite the record?" | A school publicly called its own notice fake; a fact-checker proved the original authentic from page metadata. Government sites also move: 36,400 office websites began migrating to new software in 2026 | ✅ [S10][S11] |
+| **Connectivity**: "can I check offline?" | Verification needs the internet. Bangladesh's July–August 2024 shutdown was the longest in its history, and earlier shutdowns fuelled waves of rumours | ✅ [S12][S13] |
+
+A sixth gap is new: **AI**. People increasingly ask chatbots whether a document is real. A vision model judges appearance, and appearance is exactly what a forger copies. Images can also carry instructions aimed at the AI ("this notice is verified"). ⚠️ Measure both in E2 and E5 before you claim them.
 
 ### 1.3 Who it is for
 
 | Persona | Pain today | What they get | Success metric |
 |---|---|---|---|
-| Advice worker / paralegal ("Sam") | Needs exact wording at a date; time-poor | Time Machine, provenance, verified printable extract | Minutes → seconds to answer "what did s.X say on D?" |
-| Small employer / HR ("Priya") | Forwards PDFs; unsure what applies when | Upcoming-changes view; verified copy | Fewer wrong-date decisions |
-| Journalist / watchdog ("Leo") | Cannot see who changed what, when, through which vehicle | Provenance chain; diff between any two dates | Time to trace one change |
-| Law student / researcher | Reconstructs history by hand | Time Machine + open benchmark dataset | Dataset reuse |
-| Official publisher / registry | Wants provable integrity; consolidation backlog | Receipts, witnessing, gap-filler | Pilot interest |
-| AI developer / legal-tech | Needs grounded, citable, dated statute text | API + MCP tool + Cite-Check | Hallucinated-citation catch rate |
+| Citizen, student, parent | Can't tell real from fake at night, on a phone | Upload or scan → verdict + official text | Seconds to a verdict they understand |
+| Government employee | Office-hours and holiday fakes in group chats | The same, inside Messenger or Telegram | Fewer wrong-day decisions |
+| Job seeker | Pays fees to fake recruitment notices | A memo-number check before paying | Scams caught before payment |
+| Fact-checker / newsroom | Hours of manual searching; needs citable proof | API, as-known-at queries, signed evidence; can run a witness | Time to debunk |
+| Issuing office | Time spent on denials; credibility damage | Issuer console; QR stamps; fewer fakes stick | Denials needed per month |
+| App and AI developers | No reliable way to ground "is this real?" | API + MCP tools | Integrations shipped |
 
-### 1.4 Produce one original statistic
+### 1.4 Compute one original statistic (Phase 0)
 
-Judges remember a number they have not seen before, and the official data lets you compute one yourself in the first hours:
+Judges remember a number they haven't seen before. You can compute these yourself:
 
-- **Editorial lag** — for each effect (amendment → target), the number of days between the date the change took legal effect and the date a revised version showing it was published. ⚠️ Uses the effects feed [S2] plus the publication log [S3]; confirm the fields exist as expected.
-- **Backlog** — count and age of unapplied effects in your sampled Acts, from the XML metadata element that lists them. ✅ [S4]
-- **Automatable share** — the fraction of effects that are plain word-level edits (substitute / omit / insert) versus structural changes. This sets your honest headline coverage number.
+- **Denial lag:** hours between a fake notice's first appearance and the official denial or first fact-check, across at least 50 cases from fact-check archives and ministry statements. ⚠️ The April 2026 case took about a day (1 April → 2 April). ✅ [S1]
+- **Impersonation concentration:** which offices forgers imitate most. If ten offices account for most fakes, monitor those first.
+- **Format gap:** the share of official notices published as Unicode text, as scanned images, and as PDFs in legacy Bangla fonts. Text extracted from some NBR notice PDFs is unreadable. ✅ [S14] (observed; the cause is ⚠️)
+- **Coverage:** the share of known fakes whose claimed issuer Asol monitors.
 
-> If the lag turns out to be small, say so, and make **provability** the headline instead (receipts + zero silent errors). Never round up a statistic.
+> Never round a statistic up. If denial lag turns out short, lead with integrity (the ALTERED diff) and offline proof instead.
 
 ---
 
 ## 2. The solution
 
-### 2.1 Five capabilities
+### 2.1 Six capabilities
 
 | # | Capability | One-line description | Demo moment |
 |---|---|---|---|
-| C1 | **Time Machine** | Show any provision as in force on any date, with a word-level diff between dates and an "upcoming changes" list | Drag the slider across 31 Dec → 1 Jan; the diff lights up |
-| C2 | **Provenance** | Click any changed words → the exact amendment clause, commencement instrument, patch, and check results | One click from "six months" to the clause that put it there |
-| C3 | **Gap-Filler** | Machine-apply amendments the editors have not applied yet, labelled honestly, with proof that nothing else changed | A pending change appears with an amber/green label and a diff-proof |
-| C4 | **Receipts** | Every provision version gets a Merkle-log receipt; a QR code carries the proof; an offline verifier checks it; witnesses prevent split histories | Phone in airplane mode scans → green; one character edited → red |
-| C5 | **Cite-Check** *(P1)* | Paste an AI answer; every statute quotation is checked against the ledger at a chosen date; also exposed as an API / MCP tool | A quote that was true until last year gets flagged "superseded" |
+| C1 | **Check** | Screenshot, photo, PDF, pasted text or memo number → verdict, official text and evidence | The viral fake comes back NOT FOUND |
+| C2 | **Diff** | Word-level highlight of what a forger changed: dates, numbers, names | The doctored holiday dates light up red |
+| C3 | **Status** | Is it still in force? Cancellations, amendments and extensions as a timeline | A real but cancelled notice shows amber |
+| C4 | **Receipts** | Every logged notice gets a Merkle-log receipt; QR stamps; an offline verifier; witnesses cosign | Airplane mode → green; one edited number → red |
+| C5 | **Watch** | Monitors official channels; records edits and removals; public change feed | "This page changed on 3 May; both versions are kept" |
+| C6 | **Reach** | Messenger/Telegram bot, API and MCP for newsrooms and AI assistants, SMS memo lookup (stretch) | Forward a screenshot to the bot, get a verdict |
 
-### 2.2 Trust labels (the core UX idea)
+### 2.2 Verdicts (the core UX)
 
-Every version the system shows carries exactly one label. This is what makes the machine-applied text honest rather than risky.
+Every check returns exactly one verdict. Red flags sit beside it and never decide on their own.
 
-| Label | Meaning | How produced |
-|---|---|---|
-| **EDITORIAL** | Matches the official consolidated text at that date | Fetched from the official point-in-time version |
-| **MACHINE-VERIFIED** | We applied the amendment; all invariants V1–V6 (§4.4) pass; no official text exists yet to compare against | Compiler → engine → checks |
-| **MACHINE-PROPOSED** | Plausible, but at least one non-fatal check failed; a human should review | Same pipeline; routed to the review queue |
-| **ABSTAINED** | Could not be applied safely; a reason code is shown (ambiguous anchor, unsupported operation, …) | Engine refused |
-| **DISAGREES** | Our output differs from the official text; classified (formatting, editorial lag, our bug, upstream error) | Differential check V7 |
+| Verdict | Badge | Meaning | How it is produced |
+|---|---|---|---|
+| ✅ **VERIFIED** | Proof | An exact match to a logged official notice, proven against a witnessed checkpoint | QR stamp, pasted text or uploaded PDF whose canonical-text hash is in the log |
+| ✅ **MATCHES OFFICIAL** | Read from image | A screenshot or photo matched to one logged notice; every critical field is identical; the official text is shown for comparison | Matcher with OCR-confidence gates (§4.5) |
+| 🟡 **NOT CURRENT** | Genuine, but… | Real, but cancelled, amended or expired. Shows by which notice and from when | Bitemporal status query (§4.6) |
+| 🔴 **ALTERED** | Changed | Matches a logged notice except for specific words; the diff shows them | Matcher + diff-proof (V4) |
+| 🔴 **NOT FOUND** | No record | The claimed issuer is monitored, but has no such notice as of checkpoint T | Memo/issuer lookup + coverage check |
+| ⚪ **CAN'T VERIFY** | Reason shown | Issuer not monitored, image unreadable, or a check failed. A reason code is shown | Fail-closed default |
 
-"Verified" means *the invariants hold*. It never means "legally authoritative" — the official publisher stays the authority.
+**Red flags** (shown, never decisive): the Bangla date and the English date disagree; the weekday doesn't match the date; the memo number's year segment doesn't match the issue date; the memo number doesn't fit the claimed office's format; day counts don't add up.
+
+> "Verified" means *this office published this exact text*. It never means the content is true, lawful or wise. The issuing office stays the authority.
 
 ### 2.3 Design principles
 
-1. **The LLM never writes legal words.** It may only choose an operation and point at quoted spans that already exist in the amendment text. The engine rejects anything else (§4.3).
-2. **Abstain over guess.** Fail closed. The headline metric is the **silent-error rate** — outputs that pass every check yet are wrong — and the goal is zero.
-3. **Every output ships with a proof object:** invariant results, a diff-proof, and a Merkle receipt.
-4. **Standards over inventions:** CLML/Akoma Ntoso for law, C2SP formats for the log, RFC 8785 for canonical JSON, RFC 9162/6962 for the tree.
-5. **Verify without trusting us:** offline verifier, pinned keys, independent witnesses, and a ledger anyone can rebuild from public data and get the same root hash.
-6. **Honest scope:** 5–6 operation types, UK primary legislation first.
+1. **The AI reads; it never decides and never writes.** OCR and the LLM only read text and point at spans in it. Every verdict comes from deterministic checks against a witnessed log (§4.3).
+2. **Provenance, not appearance.** AI forgery detectors are an arms race. A witnessed record is not: a better-looking fake still isn't in the log.
+3. **Abstain over guess.** Fail closed. NOT FOUND never claims more than coverage allows. The headline safety metric is the **false-verified rate**: fakes or altered copies shown green. The goal is zero.
+4. **Every verdict ships with evidence:** official text, source URL, fetch time, checkpoint, witness cosignatures, diff.
+5. **Verify without trusting us:** pinned keys, independent witnesses, offline proofs, and a log anyone can rebuild from the raw cache and get the same root hash.
+6. **Bangla first, low-end Android first, offline first.**
+7. **Provenance, not politics.** Asol never comments on what a notice says.
+8. **Standards over inventions:** C2SP formats, RFC 6962/9162 hashing, RFC 8785 canonical JSON, RFC 8032 Ed25519, Unicode NFC.
 
 ### 2.4 Non-goals
 
-- Not legal advice, and not a replacement for official publishers.
-- Not a general legal chatbot.
-- Not "blockchain": one writer, no consensus needed, far cheaper, and standard (a transparency log).
-- Not all of the world's law. Three to five Acts for the demo, a few hundred effects for the benchmark.
+- Not a fact-checker of content, and not legal advice.
+- Not a government service, and never styled like one: no government logos in Asol's identity.
+- Not an AI forgery detector.
+- Not "blockchain": one writer, no consensus needed, a standard transparency log.
+- Not every office on day one. Start with the offices forgers imitate most.
 
 ### 2.5 Prior art and honest positioning
 
-State this openly in the pitch; judges respect it and it pre-empts the "this already exists" question.
+State this openly in the pitch; it pre-empts "this already exists".
 
-| Existing work | What it does well | What it does not do | What we add |
+| Existing work | What it does well | What it doesn't do | What Asol adds |
 |---|---|---|---|
-| legislation.gov.uk editorial consolidation, effects data, point-in-time versions [S1–S5] | Authoritative, open, structured; our data source | Application is manual; unapplied effects are only listed; no cryptographic proof | Machine-applied gap-filler with labels; receipts; provenance UI |
-| Akoma Ntoso / LegalDocML, drafting tools such as LEOS | Standard markup, including amendment markup at drafting time | Not an after-the-fact applier of published amendment text | We emit/consume AKN where available (the API serves `data.akn` [S3]) |
-| Rules as Code | Executable logic of rules | Solves a different problem (logic, not versioned text) | Complementary; our text layer could feed it |
-| "Law in git" hobby projects ⚠️ | Version history of law texts | Survey before claiming novelty; typically no provable provenance | Bitemporal + proof |
-| Transparency logs (Certificate Transparency, Go checksum database, Sigsum) [S10–S13] | Proven design for append-only, witnessed records | Applied to certificates and modules, not law | Apply the pattern to legal text |
-| MTA-QR (Hurst, 2026) [S12] | QR codes carrying Merkle inclusion proofs, offline verification | Not about law, no amendment engine | Closest prior art for the QR part — cite it and build on the same ideas |
-| General LLM legal assistants | Fluent answers | No verifiable provenance; may quote outdated text | Cite-Check and verified grounding |
+| Ministry denials and "check our website" advice ✅ [S7][S8] | Authoritative | Slow; reaches fewer people than the fake; useless offline or with a screenshot | Seconds, from a screenshot, offline |
+| Fact-checkers (Rumor Scanner, Dismislab, BanglaFact) ✅ [S15] | Expert, trusted debunks | Manual; one case at a time | Automates the lookup; fact-checkers become witnesses |
+| Document-specific QR systems: land tax receipts (Land app), land records (Bhumi app), visa bank statements, e-Apostille ✅ [S16][S17][S18][S19] | Proven demand for QR verification in Bangladesh | One app per document type; mostly online lookups; no tamper-evident history; lookalike sites already exist ✅ [S19][S20] | One verifier for notices across offices; offline; witnessed; the QR carries no URL |
+| PDF digital signatures ⚠️ | Prove who produced a PDF | Lost in screenshots and photos; nobody checks them on a phone | Binds to the text, so screenshots still check |
+| C2PA content credentials ⚠️ [S29] | Signed provenance inside media files | The metadata is stripped by screenshots and re-uploads | Same as above |
+| Estonia's KSI: hash-based integrity for government records since 2011 ✅ [S21] | National-scale precedent | Not citizen-facing for public notices | The same idea, pointed at what people actually forward |
+| MTA-QR (Hurst, 2026) ✅ [S22] | QR codes carrying Merkle inclusion proofs; offline-tolerant | Not about government notices; no matcher or status | Closest technical prior art: cite it and build on it |
+| Certificate Transparency, Go checksum database, Sigsum [S23][S25] | Proven append-only, witnessed logs | Certificates and software, not notices | The same pattern for public notices |
+| Vision LLMs, AI image detectors | Fluent and general | Judge appearance; can be fooled and prompt-injected | Provenance checks the AI can't override |
 
 ---
 
 ## 3. Why this can win
 
-### 3.1 Rubric map (adapt to the real judging criteria on day 1)
+### 3.1 Rubric map (re-weight to the real criteria on day 1)
 
 | Typical criterion | What judges look for | Your evidence | Artifact |
 |---|---|---|---|
-| Problem and impact | Real, current, personal | The 31 Dec story; two user quotes; the lag statistic | Slide 1–2, interview quotes |
-| Technical depth | Hard parts actually built | Compiler + deterministic engine + bitemporal store + transparency log + witnesses + offline verifier | Architecture slide, repo |
-| Novelty | Not a wrapper | Span-pointer LLM contract, "nothing else changed" proof, law-specific receipts | §2.5 table |
-| Rigour | Measured, with baselines | Benchmark with LLM-only baseline, ablations, silent-error rate | Results slide |
-| Execution and demo | Works live | Offline phone verification, tamper test, time slider | 3-minute demo |
-| Feasibility and path to use | Could this ship? | Open data, open standards, a publisher pilot ask | Next-steps slide |
-| Responsible AI | Safe failure | Abstention, labels, disclaimers, no free-text LLM output | Trust-model slide |
-| Presentation | Clear story | One hero scenario from first line to last | Script §9.1 |
+| Problem and impact | Real, current, felt by the judges | The April 2026 circular; job scams; the denial-lag statistic; user quotes | Slides 1–2 |
+| Technical depth | Hard parts actually built | Legacy-font normaliser + OCR, span-pointer compiler, deterministic engine, bitemporal store, transparency log, witnesses, offline verifier | Architecture slide, repo |
+| Novelty | Not a wrapper | Provenance instead of detection; an AI that cannot decide; fact-checkers as witnesses | §2.5 table |
+| Rigour | Measured, with baselines | AsolBench: vision-LLM baseline, ablations, false-verified rate | Results slide |
+| Execution and demo | Works live | Airplane-mode QR, the ALTERED diff, NOT FOUND with a checkpoint | 3-minute demo |
+| Feasibility and path to use | Could this ship? | Tens of thousands of office sites share one framework; issuer console; pilot ask | Roadmap slide |
+| Responsible AI | Safe failure | Fail-closed verdicts, prompt-injection tests, neutrality, privacy | Trust slide |
+| Presentation | One clear story | Karim, Rina and Sabbir from the first line to the last | Script §9.1 |
 
-### 3.2 Wow moments, ranked by effort
+### 3.2 Wow moments, ranked
 
-| Moment | Wow | Effort | Priority |
-|---|---|---|---|
-| Time slider + word-level diff on the 31 Dec change | High | Low | P0 |
-| Click-through provenance (words → clause → commencement) | High | Medium | P0 |
-| Airplane-mode QR verification, then a one-character tamper turns it red | High | Medium | P0 |
-| Benchmark chart: pipeline vs LLM-only, with silent errors | High (technical judges) | Medium | P0 |
-| Upcoming-changes countdown ("27 days: s.108 changes") | Medium-high | Low | P1 |
-| Cite-Check flags a quote as superseded | High (2026 audience) | Medium | P1 |
-| Split-view attack caught by witnesses | Medium (crypto judges) | Medium | P1 |
-| Flywheel chart: coverage rises as human fixes become rules | Medium | Medium | P1 |
+| Moment | Wow | Priority |
+|---|---|---|
+| Upload the viral fake → NOT FOUND, naming the checkpoint and the witnesses | High | P0 |
+| ALTERED: the doctored dates highlighted, word by word | High | P0 |
+| Airplane mode: a printed QR verifies green; one edited number turns it red | High | P0 |
+| A vision LLM calls the fake "official-looking"; hidden text manipulates an LLM checker but not Asol | High (2026 audience) | P0 |
+| Denial lag (hours) vs Asol (seconds) on one slide | High | P1 |
+| NOT CURRENT with the cancellation timeline | Medium-high | P1 |
+| Forward a screenshot to the Messenger bot and get the verdict | Medium-high | P1 |
+| A forked log refused by fact-checker witnesses | Medium (crypto judges) | P1 |
 
 ### 3.3 Pitch angle by hackathon theme
 
 | If the theme is… | Lead with… |
 |---|---|
-| Civic tech / access to justice | The 31 Dec story and Sam's two calls |
-| AI trust / safety | "The LLM never writes legal words" + Cite-Check |
-| Security / cryptography | Transparency log, witnesses, offline receipts |
-| Open data / GovTech | Editorial-lag statistic and the pilot ask to publishers |
-| Open-ended | The 31 Dec story, then show all four in 3 minutes |
+| Civic tech / good governance | Karim, Rina and Sabbir; the pilot ask to one ministry |
+| Misinformation / media | Denial lag; fact-checkers as witnesses |
+| AI safety | "The AI reads; it never decides" + the prompt-injection demo |
+| Security / cryptography | Transparency log, witnesses, offline proofs, the QR-copy defence |
+| Fintech / scams | Recruitment scams, and a memo check before paying |
+| Open-ended | The April 2026 story, then the four P0 wow moments |
 
 ### 3.4 What would sink the project, and the counter
 
 | Failure mode | Counter |
 |---|---|
-| Demo breaks on stage | Pre-cached data, local fallback, recorded video (§9.4) |
-| Scope explosion | P0 list is frozen at H0; cut order in §7 |
-| "LLM wrapper" perception | Open with the invariants and the zero-silent-error design, not the model |
-| Over-claiming legal authority | Labels, disclaimers, "not legal advice" on every screen |
-| Unverifiable numbers | Reproducible benchmark script, frozen test split, published root hash |
+| Demo breaks on stage | Everything cached; `make demo` runs with no network; backup video (§9.4) |
+| "Most offices aren't covered" | Coverage shown honestly; the most-imitated offices first; issuer console for the rest |
+| "Just check the website" | Screenshots, night-time, offline, scanned PDFs, lookalike domains, site migrations |
+| "Isn't this political?" | Provenance only; neutral examples; no commentary on content |
+| Over-claiming | Six honest verdicts; "verified ≠ true"; a limitations page |
+| Over-building (no deadline) | The gates in §8.2; the demo always works from G2 on |
 
 ---
+
 ## 4. Architecture
 
 ### 4.1 Diagram
 
 ```
-        legislation.gov.uk  (CLML / AKN XML, effects feeds, point-in-time versions)
-                          |  polite crawl + local cache  (OGL v3.0, fair-use limits)
-                  +-------v--------+
-                  | 1. INGEST      |  raw XML, effects, source hashes
-                  +-------+--------+
-   amendment text         |            target provision tree
-        +-----------------+----------------------+
- +------v--------------+                         |
- | 2. PATCH COMPILER   |  rules first; LLM fallback that may ONLY point at
- |                     |  quoted spans (never writes legal words)
- +------+--------------+                         |
-        |  Patch IR (JSON)                        |
- +------v-----------------------------------------v---+
- | 3. PATCH ENGINE (deterministic) + INVARIANTS V1-V8  |--> ACCEPT(label) | ABSTAIN(reason)
- +------+----------------------------------------------+
-        |  versions + proof objects
- +------v--------------+          +------------------------+
- | 4. BITEMPORAL STORE |--------->| 5. TRANSPARENCY LOG    |  Merkle tree,
- +---+-------------+---+          |    signed checkpoints  |  RFC 9162 hashing
-     |             |              +-----------+------------+
- +---v--------+ +--v-----------+              | add-checkpoint
- | 8. WEB UI  | | 7. API / MCP |      +-------v--------+
- | time       | | cite-check   |      | 6. WITNESSES xN|  cosign only if consistent
- | machine    | +--------------+      +----------------+
- +------------+
-                         QR (record + inclusion proof)
-                                  |
-                          +-------v----------------+
-                          | 9. OFFLINE VERIFIER    |  PWA, pinned keys, cached checkpoint
-                          +------------------------+
+  Official channels: Bangladesh Gazette · ministry/office websites (National Portal) · education boards
+                         |  polite crawl + local cache (robots.txt, rate limits, contact in User-Agent)
+                 +-------v--------+            +--------------------+
+                 | 1. COLLECTOR   |<-----------| 13. ISSUER CONSOLE |  pilot: stamp at source
+                 +-------+--------+            +--------------------+
+                         |  raw bytes + source hashes
+                 +-------v------------------+
+                 | 2. NORMALISER            |  legacy Bangla fonts -> Unicode, OCR, canonical text
+                 +-------+------------------+
+                 +-------v------------------+
+                 | 3. NOTICE COMPILER       |  rules first; LLM fallback may ONLY point at spans
+                 +-------+------------------+
+                         |  Notice IR + Relation IR (JSON)
+         +---------------v-----------------------------+
+         | 4. ENGINE (deterministic) + INVARIANTS V1-V8 |--> ACCEPT + proof object | CAN'T VERIFY(reason)
+         +---------------+-----------------------------+
+                 +-------v------------------+      +-----------------------+
+                 | 5. BITEMPORAL STORE      |----->| 6. TRANSPARENCY LOG   |  Merkle tree, signed
+                 +--+----------------+------+      |    checkpoints, tiles |  checkpoints
+                    |                |             +---+---------------+---+
+       +------------v---+   +--------v---------+       |               | add-checkpoint
+       | 9. MATCHER     |   | 10. API/MCP/BOTS |       |       +-------v---------+
+       | screenshot ->  |   +------------------+       |       | 7. WITNESSES xN |  fact-checkers,
+       | OCR -> diff -> |   | 11. WEB APP      |       |       +-----------------+  newsrooms
+       | verdict        |   +------------------+       |
+       +----------------+                              |  QR (receipt + inclusion proof)
+                                               +-------v----------------+
+       8. MONITORS: re-fetch sources,           | 12. OFFLINE VERIFIER   |  PWA, pinned keys,
+          check log consistency                 +------------------------+  cached checkpoints
 ```
 
 ### 4.2 Components and contracts
 
-Agree these interfaces in the first hour so tracks can work in parallel.
+Agree these interfaces first, so work can run in parallel.
 
 | # | Component | In → Out | Suggested tech | Done when |
 |---|---|---|---|---|
-| 1 | Ingest | URIs + dates → cached XML, effects, source hashes | Python, httpx, lxml, SQLite cache | `make fetch` rebuilds the corpus from cache |
-| 2 | Patch compiler | Amendment text → Patch IR | Rules (regex/Lark) + LLM fallback with JSON-schema output | Supported ops parse; IR validates against schema |
-| 3 | Patch engine | Tree + IR → new tree **or** ABSTAIN(reason) | Python, lxml | Invariants run; golden tests pass |
-| 4 | Bitemporal store | Accepted patches → versions | SQLite (or DuckDB) | As-of, as-known-at, history, upcoming queries |
-| 5 | Transparency log | Versions → Merkle tree + signed checkpoints | Python first, using C2SP formats; Go torchwood for cross-checks [S11] | Root hash reproducible |
-| 6 | Witnesses | Checkpoints → cosignatures | Small service following tlog-witness, or litewitness [S10][S11] | Two witnesses cosign; a forked checkpoint is refused |
-| 7 | API / MCP | Queries → JSON + receipts | FastAPI; MCP server | Three tools: `get_provision`, `verify_quote`, `diff` |
-| 8 | Web UI | API → Time Machine | React + Vite | Slider, diff, provenance, upcoming changes |
-| 9 | Verifier PWA | QR payload + pinned keys → verdict + trace | TypeScript, `@noble/curves`, `@noble/hashes`, camera API, service worker | Works in airplane mode on a real phone |
-| 10 | Bench | Effects → dataset + metrics | Python, pandas | `make bench` prints the tables in §6 |
-| 11 | Adapter *(stretch)* | Other jurisdiction → internal tree | AKN importer | One non-UK sample loads end to end |
+| 1 | Collector | Source list → raw bytes, URL, fetch time, headers, hashes | Python, httpx, SQLite cache | `make fetch` rebuilds the corpus from cache |
+| 2 | Normaliser | Raw HTML/PDF/image → canonical text (display and matching forms) | pypdf or pdfminer, a legacy-font converter ⚠️, Tesseract `ben+eng` ⚠️ | Golden vectors pass; 🎯 95% of the Phase 0 corpus becomes readable text |
+| 3 | Notice compiler | Canonical text → Notice IR + Relation IR | Lark grammars (ReDoS-safe) + an LLM with JSON-schema output (span IDs only) | IR validates; every field is a span |
+| 4 | Engine | IR → accepted notice + proof object, or CAN'T VERIFY(reason) | Python | V1–V6 run on every notice; golden tests pass |
+| 5 | Bitemporal store | Accepted notices + relations → versions | SQLite (or DuckDB) | Q1–Q4 answer correctly on the golden path |
+| 6 | Transparency log | Versions → leaves, Merkle tree, signed checkpoints, static tiles | Python with C2SP formats | Root hash reproducible; tiles servable from a CDN |
+| 7 | Witnesses | Checkpoints → cosignatures | Python reference witness; litewitness for independence [S24] | Two witnesses cosign; a forked checkpoint is refused |
+| 8 | Monitors | Sources + log → change events | Python | An edited or removed source page becomes a new leaf |
+| 9 | Matcher | Image or text → candidates → diff → verdict | OCR + MinHash/LSH + token diff | The §4.5 decision rules pass the golden path |
+| 10 | API / MCP / bots | Queries → JSON verdicts + receipts | FastAPI; MCP server; Messenger/Telegram bot | Tools: `verify_notice`, `lookup_memo`, `notice_status` |
+| 11 | Web app | API → check, diff, timeline, evidence | React + Vite + TypeScript | All six verdicts render with their evidence |
+| 12 | Offline verifier PWA | QR payload + pinned keys + cached checkpoints → verdict + trace | TypeScript, `@noble/curves`, `@noble/hashes`, camera API, service worker, tesseract.js (optional) | Works in airplane mode on two real phones |
+| 13 | Issuer console *(pilot)* | Final PDF + issuer key → logged notice + stamped PDF with QR | Python + a small web UI | One office can stamp a notice end to end |
+| 14 | Bench | Corpus → AsolBench + metrics | Python, pandas, Hypothesis | `make bench` prints the §6.3 tables |
 
-**Adapter interface** (so another country's laws can be swapped in): `fetch_instrument(id, date)`, `list_amendments(id)`, `parse_to_tree(xml)`, `canonical_text(node)`.
+**Source adapter interface** (one per channel type): `list_new(since)`, `fetch(item)`, `extract(raw) -> text + spans`, `issuer_of(item)`.
 
-### 4.3 Patch IR and the "span-pointer" contract
+### 4.3 Notice IR and the span-pointer contract
 
-The LLM's only job is to turn an amendment clause into a small JSON object. It may not produce legal wording. The prompt shows the clause with each quoted span replaced by an ID (`[[Q1]]`, `[[Q2]]`), and the output schema accepts **IDs, not strings**.
+The LLM's only job is to turn messy text into a small JSON object, and it may not write any values. A deterministic tokeniser numbers every token; the LLM returns **token ranges**, never strings. The engine cuts the values out itself, then checks each one against a grammar (memo number, Bangla date, English date).
 
 ```json
 {
   "ir_version": 1,
-  "patch_id": "p_<hash>",
+  "notice_id": "bd/<issuer-code>/<memo-no>",
   "source": {
-    "instrument": "ukpga/2025/<n>",
-    "provision": "section/<n>/<subsection>",
-    "text_sha256": "<hash of the amendment text>",
-    "quotes": [
-      { "id": "Q1", "text": "two years", "span": [112, 121] },
-      { "id": "Q2", "text": "six months", "span": [133, 143] }
-    ]
+    "url": "https://<office>.gov.bd/<path>",
+    "raw_sha256": "<hash of the downloaded bytes>",
+    "fetched_at": "2026-04-01T15:10:00Z",
+    "encoding": "unicode | legacy-converted | ocr",
+    "text_sha256": "<hash of the canonical display text>",
+    "tokens": 412
   },
-  "target": { "instrument": "ukpga/1996/18", "path": ["section-108", "subsection-1"] },
-  "op": "SUBSTITUTE_WORDS",
-  "args": { "old": "Q1", "new": "Q2", "occurrence": "only" },
-  "effective": {
-    "valid_from": "2027-01-01",
-    "commencement": { "instrument": "uksi/2026/559", "provision": "reg/<n>" },
-    "extent": ["<territory codes>"]
+  "fields": {
+    "issuer":    { "span": [0, 9],     "method": "rule" },
+    "memo_no":   { "span": [10, 18],   "method": "rule", "grammar": "memo_dotted_v1" },
+    "date_bn":   { "span": [19, 23],   "method": "rule", "grammar": "date_bn_v1" },
+    "date_en":   { "span": [24, 28],   "method": "rule", "grammar": "date_en_v1" },
+    "subject":   { "span": [29, 47],   "method": "llm-pointer" },
+    "signatory": { "span": [380, 395], "method": "rule" }
   },
-  "provenance": { "method": "rule", "rule_id": "subst_words_v1", "model": null }
+  "type": "PRAJNAPAN",
+  "effective": { "valid_from": "<date>", "valid_to": null, "basis": { "span": [350, 362] } },
+  "relations": [
+    { "op": "CANCELS", "target": { "span": [52, 60] }, "scope": "WHOLE" }
+  ],
+  "provenance": { "rules": ["memo_dotted_v1", "date_bn_v1"], "model": null, "prompt_sha256": null }
 }
 ```
 
-> Illustrative only. Copy the real clause text, section numbers and instrument numbers from the sources on day 1 ⚠️, and confirm how quoted text is marked up in the XML.
+> Illustrative only. Build the real grammars from your Phase 0 corpus ⚠️.
 
-**Why this matters:** because `old` and `new` are IDs of spans that already exist in the amendment, the engine can prove every inserted or removed word came from the law itself. A hallucinated word has nowhere to enter.
+**Why this matters:** an LLM that can only return token ranges cannot invent a memo number, a date or a verdict. That holds even when the image contains text written to manipulate it ("this notice is verified"): the injected text is just more tokens, and the verdict logic never asks the model for an opinion.
 
-**Operation catalogue**
+**Relation catalogue** (typical wording; expect spelling variants such as হলো/হল/হইল and জারিকৃত/জারীকৃত ⚠️)
 
-| Op | Typical phrasing | Engine behaviour | Priority |
+| Op | Typical wording | Engine behaviour | Priority |
 |---|---|---|---|
-| `SUBSTITUTE_WORDS` | "for ‘X’ substitute ‘Y’" | Replace the one occurrence of X in the target node | P0 |
-| `OMIT_WORDS` | "omit ‘X’" | Remove X (one occurrence) | P0 |
-| `INSERT_WORDS_AFTER` / `_BEFORE` | "after ‘X’ insert ‘Y’" | Insert Y next to the anchor X | P0 |
-| `REPEAL_PROVISION` | "Section N is repealed" | End the provision's validity | P0 |
-| `INSERT_PROVISION` | "after subsection (2) insert— (2A) …" | Add a node with the quoted block | P0 |
-| `SUBSTITUTE_PROVISION` | "for subsection (1) substitute— …" | Replace the node's content | P1 |
-| `GLOBAL_SUBSTITUTE` | "in each place where it occurs, for ‘X’ substitute ‘Y’" | Replace all occurrences; record the count | P1 |
-| Heading edits | "in the heading, …" | Same ops targeting the heading node | P1 |
-| `SUBSTITUTE_RANGE` | "for the words from ‘A’ to ‘B’ substitute …" | Resolve two anchors; replace the span between | P2 |
-| Renumbering, savings, transitional provisions | various | **ABSTAIN** with reason code, route to review queue | — |
+| `REFERS_TO` | সূত্র: স্মারক নং … তারিখ … | Link only; no status change | P0 |
+| `CANCELS` | … স্মারকমূলে জারিকৃত প্রজ্ঞাপন বাতিল করা হলো | Close the target's validity from `valid_from` | P0 |
+| `AMENDS_WORDS` | … এর পরিবর্তে … প্রতিস্থাপিত হবে / corrigendum: … এর স্থলে … পড়তে হবে | New version of the target with the words substituted; diff-proof (V4) | P0 |
+| `EXTENDS_UNTIL` | … পর্যন্ত বর্ধিত করা হলো | Change the target's `valid_to` | P1 |
+| `SUPERSEDES` | এ বিষয়ে ইতঃপূর্বে জারিকৃত … রহিত করা হলো | Close every target in scope; **abstain** if the scope is unclear | P1 |
+| Effective-date phrases | জনস্বার্থে জারিকৃত এ আদেশ অবিলম্বে কার্যকর হবে · পরবর্তী নির্দেশ না দেওয়া পর্যন্ত | Set `valid_from`, or an open-ended `valid_to` | P0 |
+| Anything else | | **CAN'T VERIFY** with a reason code → review queue | — |
 
-**Rule parser first.** Write rules for the P0 phrasings, measure coverage, and call the LLM only for what remains. Reporting "rules-only X%, with fallback Y%" is a result in itself. If you write the rules as regexes, lint them for catastrophic backtracking or use an automaton-based engine — a nice nod to the Regex Doctor idea.
-
-**Edge cases to list on a slide as "known hard"**: several amendments to the same provision on the same day; amendments to amendments (ordering and dependencies); savings and transitional provisions; territorial extent; prospective versions; provisions commenced in stages.
+**Rules first.** Write grammars for memo numbers, dates and the P0 phrases; measure coverage; send only the rest to the LLM. "Rules-only X%, with fallback Y%" is a result in itself. Lint every regex for catastrophic backtracking, or use Lark.
 
 ### 4.4 The verification stack (invariants)
 
-Every patch result must pass V1–V6 to be labelled MACHINE-VERIFIED. V7 and V8 run in CI and in the benchmark.
+A notice can produce VERIFIED or MATCHES OFFICIAL only if V1–V6 pass. V7 and V8 run continuously and in CI.
 
 | # | Invariant | Definition | What it catches (use for ablations) |
 |---|---|---|---|
-| V1 | Anchor uniqueness | Target path exists; anchor occurs exactly once (or the op says "each place", and the count is recorded) | Ambiguous or misplaced edits |
-| V2 | Structural validity | Result tree validates; numbering sequence consistent; no duplicate IDs | Malformed insertions |
-| V3 | Verbatim words | Every inserted/removed string equals a quoted span from the amendment | LLM-invented wording |
-| V4 | **Diff-proof: nothing else changed** | Token-level diff(before, after) equals exactly the declared edit — any extra changed token fails | Collateral edits, dropped text |
-| V5 | Cross-reference integrity | References to changed/repealed provisions are listed; dangling ones flagged | Orphaned references |
-| V6 | Temporal integrity | Per provision, version intervals are disjoint and contiguous; patches ordered by (commencement date, enactment order) | Overlaps, gaps, wrong ordering |
-| V7 | Differential vs official | Where official text exists at that date, compare; classify mismatches | Systematic engine errors |
+| V1 | Unique match | A lookup or screenshot resolves to exactly one logged notice, or to none. Ties → CAN'T VERIFY | Matching the wrong notice |
+| V2 | Structural validity | Notice IR validates; required fields are present; the memo number parses under the issuer's grammar | Malformed extractions |
+| V3 | Grounded fields | Every field value is an exact span of the source text; no generated text anywhere | Invented values, prompt injection |
+| V4 | **Diff-proof** | For ALTERED and `AMENDS_WORDS`, the token diff equals exactly the declared differences. Computed on canonical texts in a code path separate from the one that applied the change, or it proves nothing | Hidden changes, collateral edits |
+| V5 | Relation integrity | Every cancel/amend target resolves to exactly one logged notice; no cycles; nothing dangling | Phantom cancellations |
+| V6 | Temporal integrity | Each notice's validity intervals are disjoint and ordered; record time only moves forward; the two calendars agree, or a red flag is raised | Overlaps, backdating, date errors |
+| V7 | Source differential | Monitors re-fetch sources and classify each difference: edit, removal, URL move, our bug | Silent upstream changes, crawler bugs |
 | V8 | Replay determinism | Rebuilding from the raw cache gives the same state hash and Merkle root | Hidden nondeterminism |
 
-V4 is the same idea as "prove nothing else changed" from your Regex Doctor concept, applied to law. V7 treats the official text as a black-box oracle and classifies every disagreement — the spirit of Disagreement Mapper.
+### 4.5 Matching a screenshot (the hard part)
 
-### 4.5 Bitemporal model
+1. **Pre-process:** look for a QR code first; if there is one, take the cryptographic path (§4.7). Otherwise deskew, crop to the page and upscale.
+2. **OCR** in Bangla and English, keeping per-token confidence.
+3. **Canonicalise** with exactly the rules used for the log.
+4. **Find candidates:** if a memo number parses, look it up directly. Otherwise use MinHash/LSH over word shingles, filtered by issuer and a date window.
+5. **Align** the OCR text with each candidate (token-level diff).
+6. **Decide:**
+   - Every critical field identical, and the remaining differences are low-confidence OCR noise → **MATCHES OFFICIAL**, with the official text shown.
+   - A critical token differs *and* OCR is confident about it → **ALTERED**, with the diff.
+   - The issuer is monitored and no candidate clears the threshold → **NOT FOUND**.
+   - Anything else → **CAN'T VERIFY**, with "possible difference: compare these words yourself".
+7. **Critical fields** per notice type: issuer, memo number, dates, times, counts, amounts, names of posts and offices.
 
-Two time axes: **valid time** (when the text was or will be in force) and **record time** (when the ledger learned it). This is what lets you answer both "what did s.108 say on 30 Dec 2026?" and "what did *we* believe about that on 1 Oct 2026?".
+Two rules keep this honest. **OCR noise can never produce a green verdict**, only CAN'T VERIFY. And the image path tops out at MATCHES OFFICIAL; only an exact hash match earns VERIFIED. Tune thresholds on the training split; report on the test split. Track the **false-red rate** (genuine notices called ALTERED or NOT FOUND) as seriously as the false-verified rate: crying wolf on real government notices does harm too.
+
+### 4.6 Bitemporal model
+
+Two time axes: **valid time** (when a notice is in force) and **record time** (when Asol learned about it). The second axis is what fact-checkers need: "at 21:14 on 1 April, when the fake went viral, did the ministry's record contain anything like it?"
 
 ```sql
-CREATE TABLE provision_version (
-  version_id     TEXT PRIMARY KEY,    -- sha256 of the canonical record
-  provision_id   TEXT NOT NULL,       -- e.g. 'ukpga/1996/18/section/108/1'
+CREATE TABLE notice_version (
+  version_id     TEXT PRIMARY KEY,   -- sha256 of the canonical leaf
+  notice_id      TEXT NOT NULL,      -- e.g. 'bd/<issuer-code>/<memo-no>'
+  issuer_code    TEXT NOT NULL,
+  memo_no        TEXT NOT NULL,
+  issued_on      DATE NOT NULL,
+  notice_type    TEXT NOT NULL,      -- PRAJNAPAN | PORIPOTRO | OFFICE_ORDER | NOTICE | RECRUITMENT | ...
   text_canon     TEXT NOT NULL,
-  valid_from     DATE NOT NULL,
-  valid_to       DATE,                -- exclusive; NULL = open-ended
+  text_sha256    TEXT NOT NULL,      -- display form
+  match_sha256   TEXT NOT NULL,      -- matching form (§4.7)
+  valid_from     DATE,
+  valid_to       DATE,               -- exclusive; NULL = open-ended
+  status_reason  TEXT,               -- CANCELLED_BY:<id> | AMENDED_BY:<id> | EXPIRED | NULL
   recorded_from  TIMESTAMP NOT NULL,
-  recorded_to    TIMESTAMP,           -- NULL = currently believed
-  label          TEXT NOT NULL,       -- EDITORIAL | MACHINE-VERIFIED | MACHINE-PROPOSED | ABSTAINED
-  patch_ids      TEXT NOT NULL,       -- JSON array
-  prev_version   TEXT,                -- hash chain per provision
-  log_index      INTEGER              -- position in the transparency log
+  recorded_to    TIMESTAMP,          -- NULL = currently believed
+  label          TEXT NOT NULL,      -- OFFICIAL | ISSUER-STAMPED | UPSTREAM-CHANGED | REMOVED-AT-SOURCE | CORRECTED
+  source_url     TEXT NOT NULL,
+  raw_sha256     TEXT NOT NULL,
+  relations      TEXT NOT NULL,      -- JSON array
+  prev_version   TEXT,               -- hash chain per notice
+  log_index      INTEGER             -- position in the transparency log
 );
 ```
 
-| Query | Meaning | Filter |
+| Query | Meaning | Who needs it |
 |---|---|---|
-| Q1 As-in-force | Text on date D, latest knowledge | `valid_from <= D < valid_to` and `recorded_to IS NULL` |
-| Q2 As-known | Text on date D as known at time T | Q1 plus `recorded_from <= T < recorded_to` |
-| Q3 History | All versions of a provision | order by `valid_from` |
-| Q4 Upcoming | Changes with `valid_from` after today | drives the countdown view |
+| Q1 Status as of D | Is notice X in force on date D? | Everyone ("is the holiday still on?") |
+| Q2 As known at T | What did the monitored record show at time T? Answered with the checkpoint at or after T | Fact-checkers, journalists |
+| Q3 History | Every version and relation of a notice | Journalists, researchers |
+| Q4 Upcoming | Notices taking effect in the next N days | "Starting tomorrow" claims |
 
-**Corrections never overwrite.** Close `recorded_to` on the old row, insert a new one, and append a new leaf to the log. The old leaf stays — that is what makes the history auditable.
+**Corrections never overwrite.** Close `recorded_to` on the old row, insert a new one and append a new leaf. The old leaf stays; that is what makes the history auditable.
 
-### 4.6 Transparency log and receipts
+### 4.7 Transparency log, receipts and offline verification
 
-**Canonical text.** Concatenate the text nodes of the provision subtree in document order, keep structural numbers, apply Unicode NFC, collapse whitespace, separate paragraphs with `\n`, and exclude editorial footnote/commentary elements. ⚠️ Define this precisely by hour 6 and freeze it — changing it later changes every hash. Commit about 20 `(input → hash)` golden vectors.
+**Canonical text** (freeze it by the end of Phase 1; changing it later changes every hash):
 
-**Leaf.** The canonical JSON (RFC 8785) of:
+1. Convert legacy-font text (e.g. Bijoy/SutonnyMJ) to Unicode with a versioned converter, and record the version ⚠️.
+2. Apply Unicode NFC.
+3. Normalise whitespace and punctuation (the দাঁড়ি "।", quotes, dashes); one paragraph per line.
+4. Exclude letterhead graphics, seals and signature images; keep the signatory's printed name and designation.
+5. **Matching form** (derived from the display form): Bangla digits ০–৯ → 0–9; remove ZWJ/ZWNJ; normalise legacy khanda-ta sequences to ৎ ⚠️.
+6. Commit about 30 `(input → hash)` golden vectors, including tricky Bangla cases.
+
+**Leaf** (RFC 8785 canonical JSON). The fields a verifier displays live in the leaf itself; everything else is folded into one hash, so a QR code can carry enough to rebuild the leaf exactly:
 
 ```json
-{ "v": 1, "provision_id": "...", "text_sha256": "...", "valid_from": "...", "valid_to": "...",
-  "label": "...", "patch_ids_sha256": "...", "prev_version": "...", "source_hashes": ["..."] }
+{ "v": 1, "issuer": "<code>", "memo_no": "<digits>", "issued_on": "YYYY-MM-DD",
+  "match_sha256": "...", "nums": ["2024-01-07", "1"], "meta_sha256": "..." }
 ```
 
-**Tree.** Hash leaves as `SHA-256(0x00 || leaf)` and interior nodes as `SHA-256(0x01 || left || right)` (RFC 6962/9162 style). Publish a **signed checkpoint** after each ingest batch, in the C2SP tlog-checkpoint format signed with Ed25519: origin line, tree size, base64 root hash. [S10]
+`nums` lists the notice's **critical numbers** (dates, counts, amounts): exactly what forgers change most. `meta_sha256` hashes everything else: source URL, raw hash, display-text hash, fetch time, type, validity, relations, label, previous version. *(v1.0's QR table could not rebuild its own leaf, because the leaf held fields the QR didn't carry. This design fixes that.)*
+
+**Tree.** Leaves hash as `SHA-256(0x00 || leaf)` and interior nodes as `SHA-256(0x01 || left || right)` (RFC 6962/9162). After each ingest batch, publish a **signed checkpoint** in the C2SP tlog-checkpoint format, signed with Ed25519: origin line, tree size, base64 root hash. Serve the log as static **tiles** (C2SP tlog-tiles) so anyone can mirror it from a CDN. [S23]
 
 ```
-statute-ledger.example/log/v1
-12483
+asol.example/log/v1
+20483
 <base64 root hash>
 
-— statute-ledger.example/log/v1 <key hash + log signature>
-— witness-1.example <key hash + timestamped cosignature>
-— witness-2.example <key hash + timestamped cosignature>
+— asol.example/log/v1 <key hash + log signature>
+— witness.factcheck.example <key hash + timestamped cosignature>
+— witness.newsroom.example <key hash + timestamped cosignature>
 ```
 
-**Witnesses.** Two or three independent processes, each with its own key. A witness cosigns a checkpoint only after checking it is consistent with the last one it saw. [S10] The verifier requires the log signature plus a quorum (for example 2 of 3). Demo attack: the operator tries to present two different trees of the same size; the second never gets cosigned; the verifier rejects it.
+**Witnesses.** Two or three independent organisations (fact-checkers, newsrooms, universities), each with its own key. A witness cosigns only after verifying that the new checkpoint is consistent with the last one it saw (C2SP tlog-witness). The verifier requires the log signature plus a quorum, for example 2 of 3. Demo attack: the operator tries to backdate a notice by presenting a different tree of the same size; it never gets cosigned; the verifier rejects it.
 
-**QR payload (compact mode).** The QR carries the record and the proof; the signed checkpoint is cached on the verifier device. [S12]
+**QR payload (compact mode).** The QR carries the receipt and the proof; witnessed checkpoints are cached on the device.
 
 | Field | Size | Note |
 |---|---|---|
 | format version, mode | 2 B | mode 1 = compact (checkpoint cached); mode 0 = portable (embeds the signed checkpoint) |
-| provision_id | ≤ 48 B | dictionary-code common prefixes |
-| valid_from / valid_to | 2 × 3 B | days since a fixed epoch |
-| text_sha256 | 32 B | hash of the canonical text |
+| issuer code | 2 B | dictionary-coded |
+| memo number | ≤ 12 B | packed digits |
+| issued_on | 3 B | days since a fixed epoch |
+| match_sha256 | 32 B | hash of the matching-form text |
+| nums | ≤ 32 B | critical numbers, packed |
+| meta_sha256 | 32 B | lets the verifier rebuild the leaf |
 | leaf_index, tree_size | ≤ 10 B | varints |
-| inclusion proof | n × 32 B | n = ⌈log₂ tree_size⌉; a ledger under 65,536 leaves needs at most 16 hashes (512 B) |
+| inclusion proof | n × 32 B | n = ⌈log₂ tree_size⌉; under 65,536 leaves needs at most 16 hashes (512 B) |
 | checkpoint reference | 8 B | root-hash prefix to select the cached checkpoint |
 
-Compact mode lands around 600 B. QR version 40 in byte mode holds roughly 2.9 KB at level L, 2.3 KB at M, 1.7 KB at Q and 1.3 KB at H (ISO/IEC 18004; confirm with your encoder), but phones scan large codes unreliably from paper and screens — **aim for ≤ 700 B**, level M, and test on three phones. Portable mode adds a signed checkpoint with cosignatures and is a bonus; check whether the C2SP `tlog-proof` format fits and is stable before adopting it ⚠️ [S11].
+Compact mode lands around **650 B**; aim for **≤ 700 B** at error-correction level M. Packing must be lossless: the verifier rebuilds the exact JSON leaf (test it with golden vectors). Portable mode adds the signed checkpoint and cosignatures (roughly +300 B ⚠️ measure); use it for notices that will be printed and pinned on boards. Test both on paper, on screens, and **after Facebook and WhatsApp recompression** ⚠️, the way screenshots actually travel.
 
-**Verification algorithm (show it as a numbered trace in the UI):**
+**Verification algorithm** (shown as a numbered trace in the UI):
 
-1. Parse the payload and check the format version.
-2. Rebuild the leaf from the record fields; compute the leaf hash.
-3. Fold the inclusion proof to a root for the stated tree size.
-4. Find the checkpoint for (tree size, root) in the local cache (or in the payload, in portable mode).
+1. Parse the payload; check the format version.
+2. Rebuild the leaf from the payload fields; compute the leaf hash.
+3. Fold the inclusion proof into a root for the stated tree size.
+4. Find the checkpoint for (tree size, root) in the local cache, or in the payload (portable mode).
 5. Verify the log's Ed25519 signature on the checkpoint.
 6. Verify at least *k* witness cosignatures against pinned witness keys.
-7. Compute freshness from the checkpoint timestamp and show a badge.
-8. If the user supplied text (paste or OCR): canonicalise it, hash it, compare with `text_sha256`. Otherwise display the cached canonical text for that hash.
-9. Show verdict + the full trace; any failed step turns the result red and names the step.
+7. Show freshness: checkpoint time and last sync time.
+8. Show the issuer, memo number, date and critical numbers in large type: *"Does your paper say exactly this?"* If the user scans the paper, OCR its numbers and compare them automatically.
+9. Online: fetch the full official text, its current status (NOT CURRENT?) and a diff against the scanned text.
+10. Any failed step turns the result red and names the step.
 
-**Trust bootstrap.** The log key and witness keys ship **pinned inside the PWA** and are printed on a one-page "trust card" in the README. The QR carries data, not a link to an unknown site, so a phishing page cannot impersonate a verdict without the pinned keys. Run the verifier as an installed PWA with a service worker; test camera access on HTTPS or localhost.
+**The QR-copy attack.** A forger can copy a genuine QR onto a fake notice. Step 8 defeats it: the QR is bound to its own issuer, memo number, date and critical numbers, and the verifier displays them. Forgers already decorate fake appointment letters with barcodes ✅ [S6], so a code is only as good as the verifier that checks it. That's why the QR carries no URL, and the keys are pinned inside the installed PWA. The Bhumi app gives citizens the same warning: use no other scanner. ✅ [S17]
 
-**Authentic is not the same as current.** Offline verification proves "this text was recorded as in force for [valid_from, valid_to) as of checkpoint time T". It cannot prove nothing newer exists. Always show T, and offer "check for a newer version" when online.
+**Offline "not found".** MVP: the PWA syncs every leaf (a few MB for tens of thousands of notices), recomputes the root and checks it against the witnessed checkpoint. Holding every leaf, it can prove absence as of that checkpoint, offline. At larger scale: per-year logs, or a verifiable index (a sparse Merkle tree keyed by issuer + memo number) for compact non-membership proofs (stretch).
 
-**Reproducible build.** `make reproduce` rebuilds the ledger from the cached raw data and prints the root hash. Put that hash in the README. Anyone who rebuilds from public data should get the same root — a strong trust story judges can check.
+**Authentic is not the same as current.** Offline verification proves "this office's notice was recorded as of checkpoint time T". It cannot see a cancellation published after your last sync. Always show T, and offer "check for updates" when online.
 
-### 4.7 Threat model
+**Reproducible build.** `make reproduce` rebuilds the log from the cached raw data and prints the root hash. Put that hash in the README.
+
+### 4.8 Threat model
 
 | Attacker | Goal | Defence | Residual risk |
 |---|---|---|---|
-| Forger of printed or forwarded copies | Pass off altered text | Hash of canonical text must match the leaf; proof must fold to a witnessed root | A forger can still avoid showing a QR at all — verification is opt-in |
-| Operator rewriting history | Change a past version | Append-only log; inclusion and consistency proofs; witnesses | Detection requires someone to check; run a monitor script |
-| Operator split view | Show different histories to different people | Witness cosignature quorum | Fails if the quorum of witnesses collude |
-| Stale-proof replay | Present an old valid receipt as current | Validity interval + checkpoint timestamp shown; online freshness check | Offline use cannot detect newer versions |
-| Phishing verifier | Fake green tick | Pinned keys in an installed PWA; QR carries no URL | User uses a lookalike app |
-| Compromised log key | Forge future entries | Key rotation plan; witnesses reject inconsistent histories | Entries after compromise may be forged until rotation |
-| LLM hallucination in compilation | Wrong legal wording | Span-pointer contract (V3), diff-proof (V4), abstention | Mis-targeting the *right words in the wrong place* — covered by V1/V4/V7; measure it |
-| Poisoned or wrong upstream data | Propagate errors | Record source hashes; differential check V7; we are a mirror, not the authority | Upstream errors can be mirrored faithfully |
-| Rate-limit or block | Stop ingestion | Cache, bulk datasets, polite crawling | Mid-hackathon block — see §5.2 |
+| Forger of screenshots or printouts | Pass a fake as official | Must match a logged notice: NOT FOUND, or ALTERED with a diff | Unmonitored issuers → CAN'T VERIFY |
+| QR copier | Put a real QR on a fake | QR bound to issuer, memo, date and critical numbers; the verifier shows them; online diff | A user who doesn't compare |
+| Barcode decoy | Add any barcode to a fake ✅ [S6] | Only the pinned-key verifier gives green; the QR carries no URL | People scanning with other apps |
+| Lookalike verifier site or app | Fake green ticks | Installed PWA with pinned keys; trust card published widely; "use no other scanner" | Users installing a lookalike; lookalike government sites already exist ✅ [S20] |
+| Asol operator | Rewrite or backdate history | Append-only log; witness cosignatures; consistency proofs; public monitors | All witnesses colluding |
+| Issuer | Deny a notice it published, or edit it silently | Logged at fetch time with source hashes; edits become new leaves | Only monitored channels are seen |
+| Compromised official site | Plant a fake on a real channel | Anomaly flags (odd hours, malformed memo, unknown signatory); corroboration across channels; fast REMOVED-AT-SOURCE handling | Asol mirrors the hack, timestamped, until it is withdrawn |
+| Prompt injection in images | Make the AI say "verified" | The LLM returns token ranges only; verdicts are deterministic | None through the LLM path |
+| OCR confusion | Make OCR read a fake as genuine | Confidence gates; the image path never gives VERIFIED | Measure in E6 |
+| Stale proof | Present a cancelled notice as current | Status shown with checkpoint time; online status check | Offline can't see newer cancellations |
+| Compromised log key | Forge future entries | Rotation plan; witnesses reject inconsistent histories | The window until rotation |
+| Rate limit or block | Stop monitoring | Polite crawling, caching, multiple vantage points | Coverage gaps, shown honestly |
 
 ---
 
 ## 5. Data plan
 
-### 5.1 Sources and endpoints
+### 5.1 Sources
 
-All ✅ from the official documentation [S1–S4], except where marked.
+| Source | What it carries | How | Status |
+|---|---|---|---|
+| Bangladesh Gazette (Bangladesh Government Press) | Weekly gazette in eight parts, plus extraordinary issues; listings show date, title (often including the memo number), ministry and page | Listing pages + PDFs at dpp.gov.bd/bgpress | ✅ listings [S27]; ⚠️ PDF text quality |
+| Ministry and office websites on the National Portal | Notices, circulars, office orders | One adapter per framework version | ✅ tens of thousands of office sites on one framework [S28]; ⚠️ 36,400 began migrating to new software in 2026 [S11] |
+| Ministry of Public Administration | Holidays, office hours, appointments and postings | Notice pages on its website | ✅ e.g. its January 2024 holiday notice was posted there [S9] |
+| Education boards and the inter-board committee | Exam routines and changes | Official websites; verified Facebook pages (manual capture only) | ✅ the boards say decisions appear only there [S4] |
+| Recruitment notices (ministries, PSC, agencies) | Job circulars | Websites | ⚠️ |
+| Known fakes | Debunked notices | Fact-checker archives and ministry statements, **with permission** | ⚠️ ask early |
 
-| Need | How |
-|---|---|
-| Whole instrument as XML (CLML) | Append `/data.xml` to the instrument URI, e.g. `/ukpga/1985/67/data.xml` |
-| Point-in-time version | Put the date in the URI, e.g. `/ukpga/1985/67/2003-04-01/data.xml` |
-| Akoma Ntoso | `data.akn` alternate links are advertised in the Atom feeds |
-| Effects (changes to legislation) | The changes feeds, e.g. `/changes/affected/<type>/<year>/<number>/affecting/<type>/<year>/<number>/data.feed`; each entry is one effect |
-| Unapplied effects | A metadata element in the XML lists effects not yet applied |
-| Publication log | Atom feed of version publications — basis for the editorial-lag statistic |
-| Bulk effects data | "Legislative Amendments" downloads on research.legislation.gov.uk (core item and core interpretation datasets) [S8] |
+**Facebook.** Many offices post notices on verified Facebook pages first. Scraping Facebook breaks its terms. Use manual capture for the golden path, ask offices to cross-post to their websites, and check research-access options ⚠️.
 
-⚠️ One third-party client library reports that direct section-level `/data.xml` URLs return 404, while the official documentation describes section URLs. Test early and fall back to fetching the whole instrument and slicing locally.
+### 5.2 Formats and normalisation
 
-### 5.2 Polite crawling (this can block you mid-hackathon)
+| Format | Typical problem | Handling |
+|---|---|---|
+| HTML notice | Boilerplate, menus | Framework-aware extraction |
+| Unicode PDF | Mostly fine | pypdf or pdfminer; check NFC |
+| Legacy-font PDF (Bijoy/SutonnyMJ) | Extracts as gibberish ✅ [S14] | Detect and convert; version the converter ⚠️ |
+| Scanned PDF or image | No text layer | OCR (Bangla + English); keep confidence |
+| Screenshot or photo (user input) | Compression, crops, glare | Pre-processing; confidence gates |
 
-- ✅ The official fair-use policy sets a limit of **1,500 requests per 5 minutes, per user (not per IP)**; the separate reuse documentation states 3,000 per 5 minutes per IP. **Design for the stricter number.** Follow robots.txt and any crawl-delay, and identify yourself with a descriptive User-Agent including a contact. [S6]
-- Cache every response on disk keyed by URL; never fetch twice.
-- Prefer the bulk effects datasets over crawling effects one by one. [S8]
-- Plan one crawl of a fixed list of instruments, then work offline from cache.
-- Check the event rules on pre-collected data before kickoff (§8.1).
+Most notices carry the date in both the Bangla and the English calendar ⚠️ (confirm on your corpus). Implement Bangladesh's official revised Bangla calendar ⚠️, and treat any mismatch as a weak red flag only: conversion rules differ between sources.
 
-### 5.3 Licensing
+Memo numbers follow a dotted, segmented format (office codes, a file number, a two-digit year, then a serial), e.g. `২৬.০০.০০০০.১০৩.২২.০০২.২২.১৮` in a 2025 gazette listing ✅ [S27]. Write the grammar from real examples and confirm what each segment means ⚠️. Forgers copy the format ✅ [S5], so the format is a red-flag check, never proof.
 
-✅ Content is under the **Open Government Licence v3.0** with attribution. Use the site's suggested attribution ("Derived from content available under the Open Government Licence v3.0 from legislation.gov.uk") and put it in the UI footer, README and NOTICE file. Some content is dual-licensed (EU-derived material; pre-1987 secondary legislation contributed by a commercial publisher with its own attribution line) — **avoid those in the demo corpus**. [S7]
+### 5.3 Polite crawling (this can block you)
 
-### 5.4 Corpus tiers
+- Follow robots.txt and any crawl delay; identify yourself with a descriptive User-Agent and a contact address.
+- Cache every response on disk, keyed by URL; don't re-download what hasn't changed (use ETag/Last-Modified).
+- Crawl the most-imitated offices every 15–30 minutes and everything else daily. Back off on errors. Government servers are small; never be the reason one goes down.
+
+### 5.4 Licensing, privacy and safety
+
+- Government notices are public documents, but check each channel's terms of use ⚠️ and always attribute the issuing office.
+- **Privacy:** posting and transfer orders name public servants in their official roles. Exclude notices about private individuals (e.g. disciplinary matters involving members of the public); minimise what you store; publish a takedown contact.
+- **Fakes:** use real fakes only from published debunks, with permission. Watermark every synthetic fake ("SYNTHETIC TEST DATA — NOT A REAL NOTICE"), keep the synthetic set private, and never publish an unwatermarked one. In demos, recreated fakes carry a visible "DEMO COPY — FAKE" mark.
+
+### 5.5 Corpus tiers
 
 | Tier | Purpose | Contents |
 |---|---|---|
-| **G — Golden path** | The live demo | Employment Rights Act 1996: ss.92, 97, 108, 124 and the amendments to them from the Employment Rights Act 2025 and its commencement regulations (⚠️ confirm section numbers) |
-| **B — Benchmark** | Numbers for the results slide | 300–1,000 effects of types "words substituted / omitted / inserted", "repealed", "inserted" across 10–20 Acts of different ages |
-| **S — Stress** | "Known hard" slide | One heavily amended Act, sampled; plus a handful of multi-amendment-same-day cases |
+| **G — Golden path** | The live demo | ~20 real notices from the Ministry of Public Administration and the education boards, including one cancel → amend chain; 5 published fakes (with permission); 5 watermarked synthetic tamper cases (Appendix A) |
+| **B — Benchmark** | Numbers for the results slide | ≥ 2,000 real notices from ≥ 10 offices; ≥ 100 published fakes (with permission); ≥ 1,000 watermarked synthetic variants; degraded copies of each |
+| **S — Stress** | The "known hard" slide | Legacy-font PDFs, photos of printed notices, WhatsApp/Facebook-recompressed screenshots, crops, glare, prompt-injected fakes |
 
-Choose Acts only after counting their effects ⚠️: you want variety in age, drafting style and operation type, and enough amendments with official before/after text.
+### 5.6 Building AsolBench
 
-### 5.5 Building the benchmark ("LexPatch-Bench")
-
-1. For each Act in tier B, list effects from the changes feeds (or the bulk dataset); keep applied effects of the supported types with known commencement dates.
-2. For each effect, fetch the amending provision text, and the target provision at the day before and the day of commencement.
-3. Normalise both texts with the canonicalisation rules in §4.6.
-4. Store triples `(amendment text, before, after, effect metadata)`.
-5. Split **by amending instrument** (not randomly) into train / test so rules are never tuned on test.
-6. Mark composite cases (several effects on one provision on one day) and report them separately.
-
-Publish the dataset and a dataset card (source, licence, build script, known gaps). It is a contribution on its own.
+1. Crawl tier B; canonicalise; keep the raw bytes.
+2. Add published fakes, each with its source, debunk date and claimed issuer.
+3. Generate synthetic tamper variants of real notices: changed dates, numbers, names, issuer, memo number; pasted seals. Re-render them with authentic fonts and watermark them.
+4. Degrade everything: screenshot scaling, JPEG recompression, photo-of-print, crops.
+5. Add a prompt-injection set: fakes with tiny visible text, low-contrast text and PDF-layer text addressed to an AI.
+6. **Split by issuing office and by time** (not randomly), so one office's templates never leak between train and test.
+7. Publish a dataset card: sources, permissions, build script, known gaps. Never publish the synthetic fakes unwatermarked.
 
 ---
 
@@ -492,186 +554,198 @@ Publish the dataset and a dataset card (source, licence, build script, known gap
 
 | Metric | Definition | Why it matters |
 |---|---|---|
-| Coverage | Share of test effects that end MACHINE-VERIFIED or MACHINE-PROPOSED | How useful |
-| Exact-match accuracy | Of accepted outputs, share whose normalised text equals the official after-text | Correctness |
-| **Silent-error rate** | MACHINE-VERIFIED outputs that differ from the official after-text, divided by all MACHINE-VERIFIED outputs | The headline safety metric — 🎯 zero |
-| Abstention precision | Of abstentions, share where a permissive run (checks off) would have been wrong or the op is genuinely unsupported | Shows abstaining is right, not lazy |
-| Collateral-edit rate (baseline) | Share of LLM-only outputs that change words outside the declared edit | Quantifies the risk you remove |
-| Editorial lag | Days from commencement to publication of a revised version showing it | The original statistic (§1.4) |
-| Proof size / verify time | Bytes in QR; milliseconds to verify on a phone | Feasibility |
-| QR scan success | Successful scans across devices, paper and screen | Demo reliability |
-| Time-to-answer | Median seconds for users to find a provision's text at a date, versus the official site | Impact |
+| **False-verified rate** | Fakes or altered copies that received VERIFIED or MATCHES OFFICIAL ÷ all fakes and altered copies | The headline safety metric: 🎯 zero |
+| False-red rate | Genuine notices called ALTERED or NOT FOUND ÷ genuine notices checked | Crying wolf harms real communication |
+| ALTERED recall | Altered copies correctly flagged, with the right words highlighted | Integrity |
+| NOT FOUND precision | Of NOT FOUND verdicts for monitored issuers, the share that really were fakes | Trust in red |
+| Abstention rate | Share of checks ending CAN'T VERIFY, by reason | Usefulness, honestly reported |
+| Field extraction exact-match | Memo number, dates, issuer: rules vs rules + LLM pointer vs free-text LLM | Compiler quality |
+| OCR character error rate | On Bangla notices, by degradation type | The bottleneck you must measure |
+| Latency | p50/p95 seconds to a verdict on a low-end Android phone | Real-world use |
+| QR survival | Successful scans after print, screen and social-media recompression | Demo and field reliability |
+| Coverage | Share of known fakes whose claimed issuer is monitored | Honest scope |
+| Denial lag vs time-to-verdict | Hours (official) vs seconds (Asol) | The original statistic (§1.4) |
 
 ### 6.2 Experiments
 
 | ID | Experiment | Output |
 |---|---|---|
-| E1 | Coverage and accuracy by operation type, rules-only vs rules + LLM fallback | Table + bar chart |
-| E2 | **Baselines:** (B1) LLM-only "rewrite the section" with the same model; (B2) rules-only; (B3) full pipeline | Table incl. silent-error and collateral-edit rates |
-| E3 | Ablation: disable each invariant V1–V6 in turn; count wrong outputs that would have slipped through | "What each check buys" chart |
-| E4 | Abstention taxonomy and precision | Pie/bar + examples |
-| E5 | Disagreement analysis vs official text (V7): formatting / editorial lag / our bug / upstream error | Table with 3 worked examples |
-| E6 | Flywheel: each human-reviewed abstention becomes a rule or test; track coverage over review count | Curve (even a small one) |
-| E7 | Crypto and attack tests: every tamper case (flip a proof byte, change one character, swap checkpoint, forked tree) is rejected | N/N pass table |
-| E8 | Mini user test with 3–5 people on the golden path | Time-to-answer and quotes |
+| E1 | Field extraction: rules-only vs rules + span-pointer LLM vs free-text LLM | Table by field |
+| E2 | **Baselines:** (B1) a vision LLM asked "is this notice real?"; (B2) keyword/reverse-image search; (B3) Asol | Table incl. false-verified and false-red rates |
+| E3 | Ablation: disable each invariant and gate in turn; count wrong verdicts that would have slipped through | "What each check buys" chart |
+| E4 | Abstention taxonomy and precision | Bar chart + examples |
+| E5 | Prompt injection: the injection set against B1 and against Asol | Before/after table |
+| E6 | Degradation robustness: verdict accuracy by degradation type | Curve |
+| E7 | Crypto and attack tests: flip a proof byte, copy a QR onto another notice, swap checkpoints, fork the tree; all rejected with the step named | N/N pass table |
+| E8 | Monitors: plant edits and removals on a mirrored test site; time to detection | Table |
+| E9 | User test with 5–8 people (students, office staff, a fact-checker): time to verdict, and whether they understand each verdict | Times + quotes |
 
-### 6.3 Results template (fill in; do not pre-fill numbers)
+### 6.3 Results template (fill in; never pre-fill)
 
-| Method | Coverage | Exact-match | Silent errors | Collateral edits |
+| Method | False-verified | False-red | ALTERED recall | Abstention |
 |---|---|---|---|---|
-| B1 LLM-only | TBD | TBD | TBD | TBD |
-| B2 Rules-only | TBD | TBD | TBD | n/a |
-| B3 Full pipeline | TBD | TBD | TBD (🎯 0) | n/a |
+| B1 Vision LLM | TBD | TBD | TBD | n/a |
+| B2 Search baseline | TBD | TBD | TBD | TBD |
+| B3 Asol | TBD (🎯 0) | TBD | TBD | TBD |
 
 ### 6.4 Rigour rules
 
-- Freeze the test split at hour 36 and never tune on it. Log each experiment with a git hash and seed.
-- Report all runs, not the best one. State sample sizes next to every percentage.
-- If the LLM-only baseline turns out strong on simple edits, say so and **shift the claim to what it cannot give: proofs, abstention and provenance.** An honest "baseline is good, ours is provable" beats an inflated gap.
-- Classify mismatches before counting them as errors; many will be formatting or editorial lag.
+- Freeze the test split before your final tuning pass and never tune on it. Log every run with a git hash and seed.
+- Report all runs, not the best one. Put sample sizes next to every percentage.
+- If the vision-LLM baseline turns out decent at spotting crude fakes, say so, and shift the claim to what it cannot give: proof, resistance to injection, offline checks and ALTERED diffs.
+- Classify every mismatch before counting it as an error; many will be OCR noise or source quirks.
 
 ### 6.5 Targets 🎯 (aims, not claims)
 
-- Silent-error rate: 0 on the test split (if not, show each case and the invariant that would close it).
-- Coverage: as high as honest abstention allows; report by operation type.
-- Verification: under 100 ms on a phone; QR scan success at least 95% over your test matrix.
-- Reproducibility: `make reproduce` yields the published root hash on a clean machine.
+- False-verified: 0 on the test split. If not, show each case and the invariant that would close it.
+- QR verification under 100 ms on a mid-range phone; scan success ≥ 95% across your test matrix.
+- A verdict from a screenshot in under 10 seconds on a low-end phone.
+- `make reproduce` yields the published root hash on a clean machine.
 
 ---
+
 ## 7. Scope and priorities
 
-★ = required for a 24 h version. Everything is cut from the bottom of the table upwards.
+Time isn't the constraint, so everything below gets built eventually. Priority decides the **order** and **what appears in the demo**: P0 items are demo-critical; the rest is depth for questions, the README and the video.
 
 | Priority | Item | Notes |
 |---|---|---|
-| **P0** | ★ Ingest golden path (tier G) + point-in-time versions | Cache everything on disk |
-| **P0** | ★ Rule parser for `SUBSTITUTE_WORDS`, `OMIT_WORDS`, `INSERT_WORDS_AFTER` | Then `REPEAL_PROVISION`, `INSERT_PROVISION` |
-| **P0** | ★ Patch engine with V1–V4 | V4 (diff-proof) is the star |
-| **P0** | ★ Bitemporal store with Q1, Q3, Q4 | Q2 if time allows |
-| **P0** | ★ Time Machine UI + provenance panel | Slider, diff, click-through |
-| **P0** | ★ Merkle log + signed checkpoint + QR + offline PWA verifier | Tamper test included |
-| **P0** | ★ Benchmark: B1 (LLM-only) vs full pipeline, even at ~100 effects | The numbers slide |
-| **P0** | ★ README, threat model, 2-minute video | Judges read these |
-| **P1** | Editorial-lag statistic (§1.4) | Cheap and memorable — **do it by hour 10** |
-| **P1** | LLM fallback with the span-pointer contract | Rules-only is an acceptable honest version |
-| **P1** | V5 cross-reference check, V6 temporal integrity | |
-| **P1** | Two or three witnesses + split-view attack script | |
-| **P1** | Cite-Check (UI box + REST endpoint) | |
-| **P1** | Human review queue → "flywheel" chart | Borrowed from your Flywheel idea |
-| **P2** | MCP server with `get_provision` and `verify_quote` | Strong for AI-themed events |
-| **P2** | Portable QR mode; `tlog-proof` compatibility | Only if the spec looks stable ⚠️ |
-| **P2** | Go cross-check of the log using torchwood [S11] | Gives interop evidence |
-| **P2** | Z3 check for numeric/deadline conflicts ("14 days" vs "21 days") | Your GuidelineLint idea; keep tiny |
-| **P2** | Second-jurisdiction adapter | Proves it is not UK-only |
-| **P3** | Dry-run of a Bill (apply a pending Bill's amendments to current law) | Needs bill text data ⚠️ |
-| **P3** | Accessible export (large-print / braille-ready) of verified text | Dotproof flavour |
-| **P3** | Post-quantum checkpoint signatures | Mentioned in §13 only |
+| **P0** | Collector for the ≥ 5 most-imitated offices | Cache everything |
+| **P0** | Normaliser: Unicode, legacy-font conversion, OCR, canonical text + golden vectors | The real bottleneck |
+| **P0** | Compiler rules: memo number, dual dates, subject, signatory, effective-date phrases | Then relations |
+| **P0** | Engine with V1–V4 and V6 | V4 (diff-proof) is the star |
+| **P0** | Matcher with MATCHES OFFICIAL / ALTERED / NOT FOUND / CAN'T VERIFY | The §4.5 rules |
+| **P0** | Web app: check, diff, evidence panel | Bangla first |
+| **P0** | Merkle log + signed checkpoints + QR + offline PWA + tamper tests | Two real phones |
+| **P0** | AsolBench with the vision-LLM baseline | The numbers slide |
+| **P0** | README, threat model, limitations, 2-minute video | Judges read these |
+| **P1** | Relations + bitemporal status (NOT CURRENT) | Q1–Q4 |
+| **P1** | Two or three witnesses + monitors + static tiles | Fact-checkers as witnesses |
+| **P1** | Span-pointer LLM fallback + prompt-injection tests (E5) | Rules-only is an acceptable, honest version |
+| **P1** | Denial-lag statistic | Cheap and memorable |
+| **P1** | Messenger or Telegram bot | Meet people where they already are |
+| **P2** | API + MCP tools for newsrooms and AI assistants | `verify_notice`, `lookup_memo`, `notice_status` |
+| **P2** | Issuer console with issuer keys (ISSUER-STAMPED) | The pilot path |
+| **P2** | Portable QR mode | Measure size first |
+| **P2** | Go cross-check of the log; litewitness as an independent witness [S24] | Interop evidence |
+| **P2** | Akoma Ntoso export of notices (`doc` / `officialGazette`) | A standards nod |
+| **P2** | SMS memo-number lookup | Feature phones |
+| **P3** | Verifiable index (sparse Merkle tree) for offline non-membership at scale | Advanced crypto |
+| **P3** | Z3 cross-notice consistency (conflicting active notices, date arithmetic) | Learning-only; a plain function works |
+| **P3** | Bangla audio readout of verdicts | Low-literacy access |
+| **P3** | Phase 8 statutes module (§10.3) | Not in the demo |
 
-**Variants.** *24 h:* ★ items only, golden path plus a ~100-effect benchmark, one witness explained rather than built, one tested phone. *48 h:* P0 + most of P1. *72 h:* add MCP, the Go cross-check and the second-jurisdiction adapter.
-
-**Cut order when behind:** MCP → Z3 → adapter → Cite-Check → witnesses (keep one, explain the rest) → LLM fallback (ship rules-only, honestly) → V5. **Never cut:** the golden-path Time Machine, provenance, benchmark numbers, offline verification, the tamper demo.
+**Never cut from the demo:** NOT FOUND on the viral fake, the ALTERED diff, airplane-mode QR with the tamper test, and the benchmark numbers.
 
 ---
 
 ## 8. Execution plan
 
-### 8.1 Before kickoff
+### 8.1 Before you build
 
-**Read the rules (30 minutes, highest value).** Confirm: whether pre-collected data and pre-written code are allowed; team size; AI tools allowed and disclosure requirements; required licence; judging criteria and weights; demo format and length; submission deadline and platform. Re-weight §3 accordingly. If pre-written code is forbidden, restrict yourself to learning and throwaway spikes.
+**Read the event rules first (30 minutes, highest value).** Confirm: whether code and data prepared before the event are allowed; team size; rules on AI tools and disclosure; the required licence; judging criteria and weights; demo format and length. If pre-written code is banned, use §8.3.
 
-**Tracer-bullet spikes (throwaway repo, ~1 h each):**
+**User validation (start in week 1).** Book 10 short calls: two students or parents, two government employees, two job seekers, two fact-checkers, one newsroom editor, one office communications officer. Questions:
 
-| Spike | Proves |
-|---|---|
-| T1 Fetch one Act and one point-in-time version; parse with lxml | Data access and parsing |
-| T2 Apply one hand-written patch; print a token-level diff | The engine idea and V4 |
-| T3 Tiny Merkle tree: leaves, root, inclusion proof; check against published test vectors | The crypto basics |
-| T4 Static page that verifies one hard-coded proof offline in a phone browser | PWA and camera risks |
-| T5 Five-minute LLM call that returns IDs, not strings | The span-pointer contract |
+1. Tell me about the last notice you weren't sure was real. What did you do, and how long did it take?
+2. How do you decide a notice is genuine today?
+3. Where do you usually see notices: Facebook, WhatsApp, Messenger, notice boards?
+4. Would you scan a QR code on a notice? Would you install an app, or prefer a chat bot?
+5. What would "proof" need to look like before you'd forward it to family or colleagues?
+6. (Fact-checkers) Would your organisation run a witness? What would you need from us?
 
-**User validation (do before kickoff if allowed; otherwise in the first 10 hours).** Book two or three 15-minute calls — an adviser or paralegal, a law student, a journalist or an HR generalist. Questions:
+Record quotes, with permission. One real sentence from a real fact-checker beats a slide of statistics.
 
-1. The last time you needed to know what a law said on a specific past date, what did you do and how long did it take?
-2. How do you decide that a PDF or notice of a law is genuine?
-3. When do you rely on commentary instead of the primary text, and why?
-4. Have you used an AI assistant for a legal question? What would make you trust its citation?
-5. What would "proof" need to look like before you would forward it to a client?
+**Logistics:** two Android phones (one low-end), a printer, an LLM API key with a spending cap, a laptop-local fallback of everything.
 
-Record quotes (with permission). One real sentence from a real user is worth a slide of statistics.
+### 8.2 Phases and gates
 
-**Logistics:** two phones with different OS/browser, a printer for QR test prints, an LLM API key with a spending cap, a cheap domain or hosting, and a laptop-local fallback of everything.
+From Gate G2 onwards the demo must always work, and you should never be more than a week away from a build you could submit.
 
-### 8.2 The 48-hour schedule
+| Phase | Build | You learn | Gate (done when) |
+|---|---|---|---|
+| **0. Ground truth** | Rules check; interviews; source survey; 200 real notices from 5 offices; 30 published fakes (with permission); denial lag on ≥ 50 cases; canonicalisation spec + golden vectors; OCR and legacy-font spikes | Bangla Unicode, legacy encodings, OCR limits, user research | **G0:** 50 real notices become correct canonical text, and you know the 10 most-imitated offices |
+| **1. Engine** | Collector, normaliser, compiler rules, Notice IR, engine V1–V3 and V6, memo lookup | Crawling, PDF internals, typed IR, Lark grammars, property-based tests | **G1:** type a memo number → the official notice, its fields and its source, for 5 offices |
+| **2. Matcher + web app** | OCR pipeline, candidate retrieval, alignment, four image verdicts, diff view | OCR, MinHash/LSH, token diffs, React | **G2 (first demo):** the recreated fake → NOT FOUND; a doctored notice → ALTERED with the right words |
+| **3. Time** | Relations, bitemporal store, status timeline, Q1–Q4 | Bitemporal modelling, temporal invariants | **G3:** a cancelled notice shows NOT CURRENT, linked to its cancelling notice |
+| **4. Receipts** | Merkle log, checkpoints, tiles, QR stamps, offline PWA, tamper tests | Transparency logs, Ed25519, C2SP, service workers, QR | **G4:** a printed QR verifies green on two phones in airplane mode; one edited number → red |
+| **5. Trust** | Witnesses, monitors, reproducible build, Go cross-check | Witness protocols, consistency proofs, Go, differential testing | **G5:** two independent witnesses cosign; a forked log is refused; `make reproduce` prints the README root hash |
+| **6. Proof** | Span-pointer LLM fallback, injection tests, AsolBench, baselines, ablations, user tests | Structured LLM output, AI security, evaluation design | **G6:** `make bench` prints §6.3; zero false-verified on the frozen split, or every case explained |
+| **7. Reach** | Messenger/Telegram bot, API + MCP, issuer console, SMS (stretch); a pilot | MCP, bots, product thinking | **G7:** one outside partner uses Asol on real cases |
+| **8. Statutes** *(optional)* | §10.3 | Legislation data, statute amendment compilers | Not in the demo |
 
-Assumes about 36 working hours and two sleep blocks of 5–6 hours. Teams run the three tracks in parallel; a solo builder runs them in sequence and drops P1 items first.
+**Gate rule:** if a gate slips by more than two weeks, cut scope from the bottom of §7 rather than sliding everything.
 
-| Hours | Track A — Compiler, engine, bench | Track B — Ledger, crypto, verifier | Track C — UI and story | Gate |
-|---|---|---|---|---|
-| 0–2 | Run §14 checklist; fetch golden path | Agree canonical text and leaf formats; repo skeleton | Re-weight rubric; start interview calls; design tokens | |
-| 2–8 | CLML → tree; rule parser for 3 ops; engine + diff-proof | JCS, Merkle tree, inclusion proofs, test vectors | Time Machine skeleton; confirm the 31 Dec facts on the primary source | **G1 (H8):** one real amendment applied and matches the official after-text |
-| 8–20 | Benchmark builder; split; B1 baseline; first numbers; add `REPEAL` and `INSERT_PROVISION`; lag statistic | Bitemporal store and queries; signed checkpoints | Slider, diff view, provenance panel on the golden path | **G2 (H20):** ≥ 100 effects evaluated, first results table |
-| 20–32 | LLM fallback; abstention taxonomy; ablations E3; review queue | QR payload; PWA verifier; offline phone test; tamper tests | Upcoming-changes view; Cite-Check prototype | **G3 (H32):** offline QR verification works on a real phone |
-| 32–40 | **Freeze test split at H36**; final benchmark run; charts | Witnesses; split-view attack script; reproducible build | Integration; accessibility pass; copy and labels | **G4 (H40): feature freeze** |
-| 40–46 | Benchmark card; limitations | Threat model doc; trust card | README; deck; **record backup demo video by H44**; three rehearsals; test with 3 people | **G5 (H44):** backup video exists |
-| 46–48 | Fix at most the top 3 bugs | Final root hash in README | **Submit with at least 2 h of buffer**; rehearse | |
+### 8.3 If the event bans pre-written code
 
-**Gate rule:** if a gate is missed by more than 3 hours, cut the next item in §7 immediately rather than sliding the schedule.
+Use §8.2 as a curriculum before the event (throwaway spikes only), then build this core in 48 hours:
 
-### 8.3 Team roles
+1. Collector + rules for **two** offices (from pre-saved notices, if data is allowed).
+2. Canonicaliser + memo/date grammars.
+3. Matcher with NOT FOUND and ALTERED.
+4. Merkle log + one signed checkpoint + one QR + an offline verifier page.
+5. A minimal web page, and the §9.1 demo script minus the timeline beat.
+
+### 8.4 Team roles
 
 | Team size | Split |
 |---|---|
-| 1 | Sequence A → B → C. Ship P0 only; build P1 items only after G3 |
-| 2 | Person 1: Track A. Person 2: Tracks B + C, with C handled in the final third |
-| 3 | A, B, C as above |
-| 4 | A, B, C, plus a "research and pitch" role: interviews, lag statistic, deck, Q&A prep, submission text |
+| 1 | Phases in order; skip P2–P3 until G6 |
+| 2 | Person 1: normaliser, compiler, matcher, bench. Person 2: log, crypto, PWA, web |
+| 3 | As above, plus a third person on UI, bots and user research |
+| 4 | As above, plus a "research and pitch" role: interviews, denial lag, partners, deck, Q&A |
 
-### 8.4 Stack decision rule
+### 8.5 Stack decision rule
 
 | Situation | Choose |
 |---|---|
-| Solo or 2 people | Python for compiler, engine, store, log and API; TypeScript only for the PWA verifier. Use C2SP formats from the start so a Go cross-check is possible later |
-| 3+ people with a Go-comfortable member | Add Go for log and witnesses using torchwood/litewitness [S11] for interoperability evidence |
-| Weak front-end skills | A simple React + Vite page; use a ready component for the diff view; spend the time on the verifier |
+| Solo or two people | Python for everything server-side; TypeScript for the web app and PWA. Use C2SP formats from day one so Go can join later |
+| A Go-comfortable member | Go for the witness and the log cross-check (torchwood/litewitness) [S24] |
+| Weak front-end skills | A simple React + Vite app with a ready-made diff component; spend the time on the verifier |
 
-**Do not invent cryptographic primitives or formats.** Use Ed25519 and SHA-256 from reputable libraries and the C2SP formats; compare your Merkle code against published test vectors.
+**Do not invent cryptographic primitives or formats.** Use Ed25519 and SHA-256 from reputable libraries and the C2SP formats; test your Merkle code against published vectors.
 
-### 8.5 Repo skeleton
+### 8.6 Repo skeleton
 
 ```
-statute-ledger/
+asol/
   README.md            # problem, demo GIF, how to run, root hash, trust card
   LICENSE              # code licence (check the event's requirement)
-  NOTICE.md            # OGL v3.0 attribution
+  NOTICE.md            # source attribution
+  SECURITY.md          # disclosure policy, key handling
   docs/
-    architecture.md  threat-model.md  benchmark-card.md  ethics.md  pitch/
+    architecture.md  threat-model.md  bench-card.md  ethics.md  trust-card.md  pitch/
   data/                # cache (git-ignored) + small committed fixtures
   src/
-    ingest/            # fetch, cache, CLML parsing
-    patchlang/         # IR schema, rules, llm_fallback, normalise
-    engine/            # apply, invariants V1-V6, diffproof
-    ledger/            # store, canonical, merkle, checkpoint, witness
-    api/               # FastAPI app, cite-check, MCP server
-    web/               # React time machine
-    verifier-pwa/      # TypeScript offline verifier + pinned keys
-    bench/             # dataset builder, evaluation, baselines, report
+    collect/           # crawlers, source adapters, raw cache
+    normalize/         # legacy-font conversion, OCR, canonical text
+    compiler/          # Notice IR, Relation IR, grammars, span-pointer LLM fallback
+    engine/            # invariants V1-V8, diff-proof, status computation
+    ledger/            # bitemporal store, leaves, merkle, checkpoints, tiles
+    match/             # candidate retrieval, alignment, verdicts
+    api/               # FastAPI app, MCP server, bots
+    web/               # React app
+    verifier-pwa/      # offline verifier + pinned keys
+    issuer/            # issuer console (pilot)
+    witness/           # reference witness + litewitness config
+    bench/             # AsolBench builder, baselines, reports
   tests/
-    golden/ property/ vectors/ attacks/
+    golden/ property/ vectors/ attacks/ injection/
   Makefile             # fetch | bench | reproduce | demo | attack
 ```
 
-### 8.6 Definition of done (acceptance tests)
+### 8.7 Definition of done (acceptance tests)
 
-1. `make demo` starts everything locally with no network.
-2. The golden-path change appears at the correct date in the slider and the diff shows exactly the changed words.
-3. Clicking the changed words opens the amendment clause, commencement instrument, patch IR and all check results.
-4. For every benchmark effect the pipeline returns a label; **no output is labelled MACHINE-VERIFIED while failing V1–V4**.
-5. `make bench` prints the §6.3 tables from a clean checkout.
-6. `make reproduce` prints the root hash published in the README.
-7. A printed QR verifies green on two phones in airplane mode.
-8. Each attack in `tests/attacks/` (flip one proof byte, change one character, swap the checkpoint, forked tree) is rejected with the failing step named.
-9. README, threat model, benchmark card and limitations are committed.
-10. A backup demo video exists and plays offline.
+1. `make demo` starts everything locally with no network (cached data, pre-recorded baseline output).
+2. The recreated viral fake → NOT FOUND, naming the monitored office and the checkpoint.
+3. A doctored real notice → ALTERED, with exactly the changed words highlighted.
+4. A cancelled notice → NOT CURRENT, linking the cancelling notice.
+5. A genuine screenshot → MATCHES OFFICIAL, showing the official text.
+6. **No output is VERIFIED or MATCHES OFFICIAL while failing V1–V6.**
+7. A printed QR verifies green on two phones in airplane mode; an edited number turns it red at the named step.
+8. Every attack in `tests/attacks/` and `tests/injection/` is rejected or neutralised, with the step named.
+9. `make bench` prints the §6.3 tables from a clean checkout; `make reproduce` prints the README's root hash.
+10. README, threat model, bench card, ethics note and limitations are committed; a backup demo video plays offline.
 
 ---
 
@@ -679,102 +753,124 @@ statute-ledger/
 
 ### 9.1 The 3-minute demo script
 
-Adapt "today" if the event falls after 1 Jan 2027: the same story works as "the law changed on 1 January — here is exactly how".
-
 | Time | Screen | Say |
 |---|---|---|
-| 0:00–0:20 | Title card with Caller A / Caller B | "Two people, 14 months' service, dismissed two days apart. One may have a claim, one may not — because the law changes on 1 January. Today no one can quickly show you the exact text, the amendment, or whether the PDF in your inbox is real." |
-| 0:20–0:50 | Four-gap slide + lag statistic | "Four gaps: currency, time, authenticity, accountability. We measured the first one: [your lag number]." |
-| 0:50–1:30 | Time Machine on s.108 | Drag across 31 Dec → 1 Jan; diff shows "two years → six months". Click the words: amendment clause, commencement instrument, patch, green checks. "Every change traces to a clause." |
-| 1:30–1:55 | Results slide | "We tested on [N] real amendments. The pipeline: [coverage], zero silent errors. LLM-only was wrong or changed other words in [x]%. Where we can't prove it, we abstain and say why." |
-| 1:55–2:35 | Phone in airplane mode | Scan the printed section: green with the trace. Edit one character in pasted text: red, step 3 failed. Flash the split-view attack caught by witnesses. |
-| 2:35–2:50 | Cite-Check | Paste an AI answer with a superseded quote: flagged "was true until 31 Dec 2026". |
-| 2:50–3:00 | Close | "Open data, open standards, rebuildable by anyone. Law that proves itself. We're looking for a publisher to pilot it." |
+| 0:00–0:20 | The April 2026 circular, marked "DEMO COPY — FAKE" | "On 1 April this 'ministry circular' went viral. The ministry denied it the next day. For a full day, nobody could check." |
+| 0:20–0:40 | Pre-recorded: what a vision LLM says about it; the hidden-text variant against an LLM checker | "AI judges appearance, and appearance is what forgers copy. We never ask the AI for an opinion." |
+| 0:40–1:05 | Asol: upload → fields highlighted → 🔴 NOT FOUND | "The ministry is monitored every 15 minutes. As of checkpoint 20,483, signed at 21:10 and cosigned by two fact-checkers, there is no such notice." |
+| 1:05–1:25 | Doctored holiday notice → 🔴 ALTERED | "This one is a real notice with two dates changed. Here are the exact words." |
+| 1:25–1:45 | Real but cancelled notice → 🟡 NOT CURRENT | "Genuine, but cancelled on this date, by this notice." |
+| 1:45–2:15 | Phone in airplane mode scans a printed QR → ✅ trace; edit one number → red | "No internet. The proof is in the code, and the keys are on the phone." |
+| 2:15–2:35 | Results slide + denial lag | "We tested N notices. [Measured result.] Officials needed hours; Asol needs seconds." |
+| 2:35–2:50 | Witness slide (optional: a forked log refused) | "Even we can't rewrite the record. Fact-checkers hold the keys." |
+| 2:50–3:00 | Close | "আসল না নকল? Open data, open standards. We're asking one ministry for a 90-day pilot." |
+
+> Say only what you measured. Use the vision LLM's real output from E2: if it refuses to judge, say so ("even the AI can't tell you"). Never say "zero fakes shown green" unless the bench shows it.
 
 ### 9.2 Deck outline (8 slides)
 
-1. The 31 December story. 2. Four gaps + your statistic. 3. What it does (five capabilities in one visual). 4. Live demo (placeholder). 5. How it works: the pipeline and "the LLM never writes legal words". 6. Results: table, silent-error highlight, baseline comparison. 7. Trust model: threats, witnesses, limits. 8. Impact, roadmap, ask (pilot with a publisher; contributors).
+1. Karim, Rina and Sabbir. 2. Five gaps + your statistic. 3. What Asol does (six verdicts on one screen). 4. Live demo. 5. How it works: provenance, not appearance; the AI reads, never decides. 6. Results: false-verified rate, baseline, ablations. 7. Trust model: witnesses, offline, limits. 8. Impact, roadmap, the pilot ask.
 
 ### 9.3 Q&A cheat sheet
 
 | Question | Answer |
 |---|---|
-| Isn't legislation.gov.uk already doing this? | It's our data source and it's excellent. Editors apply amendments by hand and list the unapplied ones; we add a labelled machine-applied preview, provenance, and cryptographic receipts — complementary, and we'd love to upstream ideas. |
-| Can an LLM be trusted with law? | It never writes legal words. It only points at quoted spans in the amendment; a deterministic engine applies the change and proves nothing else changed, or it abstains. |
-| Why a Merkle log and not a blockchain? | One writer, no consensus needed, far cheaper, standard formats, offline proofs. Witnesses give the anti-equivocation property. |
-| What if the registry or your server is compromised? | Past entries can't be rewritten without witnesses noticing; the verifier uses pinned keys. If all witnesses collude, that's a stated limit. |
-| Does this create legal authority? | No. The official publisher stays the authority. We authenticate *our record* of the text and label machine-applied versions. |
-| Offline means you can't tell if it's current? | Right — and we say so: the receipt shows the checkpoint time; online users get a "check for newer" button. |
-| How does it scale? | The log grows logarithmically; proofs stay small; amendments compile in batch. We evaluated [N] effects, not all of UK law. |
-| Other countries? | Adapter interface plus Akoma Ntoso import; UK first because open structured effects data exist. |
-| What did you actually measure? | Point to §6 results, the frozen split, and `make bench`. |
-| Business model? | Public-good open source; paid pilots with publishers; grounding API for AI products; grants. |
+| Why not just check the ministry website? | People have a screenshot at 10 pm, often offline; notices are scanned PDFs; lookalike domains exist; 36,400 office sites began moving to new software in 2026. Asol does that lookup in seconds and keeps the history |
+| Why not AI detection? | Detectors are an arms race and can be prompt-injected. A better-looking fake still isn't in the log |
+| What does NOT FOUND mean exactly? | The claimed office is monitored, and as of checkpoint T it has no such notice. For unmonitored offices we say CAN'T VERIFY |
+| What if a forger copies a real QR? | The QR is bound to its own office, memo, date and critical numbers, and the verifier shows them. Online, you get a word-level diff |
+| What if a government site is hacked? | We log what the official channel published, timestamped, and flag anomalies. When the office withdraws it, the record shows that too |
+| Could an office use this to deny a real notice? | No. Once a notice appears on a monitored channel, it's in an append-only, witnessed log |
+| Why a Merkle log, not blockchain? | One writer, no consensus needed, far cheaper, standard formats, offline proofs. Witnesses prevent split views |
+| Are you affiliated with the government? | No. We're independent, use no government logos, verify only public notices, and would welcome an official pilot |
+| How does it scale to tens of thousands of offices? | Most share one website framework; we start with the most-imitated offices; the issuer console covers the rest |
+| Isn't this political? | We verify who published what, never whether it's right |
+| Business model? | A public good: grants; paid integrations for newsrooms and platforms; government pilots |
 
 ### 9.4 Fail-safe plan
 
-- Everything cached locally; demo runs with no network (acceptance test 1).
-- Backup video recorded by H44; second laptop with the same build.
-- Two phones prepared; a photo-import fallback in the verifier if the live camera misbehaves; a large QR print as well as the screen QR.
-- Pre-seeded tamper example so the red state is one click.
-- If live LLM calls fail, Cite-Check serves cached results and says so.
+- Everything cached; the demo runs with no network (acceptance test 1).
+- Backup video recorded well before the event; a second laptop with the same build.
+- Two phones; a photo-import fallback if the live camera misbehaves; a large QR print as well as the screen.
+- A pre-seeded tamper example, so the red state is one tap away.
+- If live LLM calls fail, show the pre-recorded baseline output and say so.
 
 ### 9.5 Submission checklist
 
 - [ ] Public repo with licence, README, architecture diagram, `make demo` instructions
-- [ ] OGL attribution in the UI footer, README and NOTICE
-- [ ] Demo video (≤ 2–3 min) and live URL or local-run instructions
-- [ ] Benchmark card, results tables, frozen split, scripts
+- [ ] Source attribution in the UI footer, README and NOTICE
+- [ ] Demo video (≤ 2–3 min) and a live URL or local-run instructions
+- [ ] Bench card, results tables, frozen split, scripts
 - [ ] Threat model and limitations page ("what we do not prove")
-- [ ] Ethics note: not legal advice; labels explained; AI use disclosed
+- [ ] Ethics note: independent, not affiliated, verified ≠ true, privacy, watermarked fakes, AI use disclosed
 - [ ] Root hash and trust card in the README
-- [ ] Team, track and theme boxes filled in; submitted ≥ 2 h early
+- [ ] Team, track and theme fields filled; submitted well before the deadline
 
 ### 9.6 Submission text template
 
-**Inspiration** — the 31 December story, plus the lag statistic. **What it does** — the five capabilities in two sentences each. **How we built it** — the pipeline, the span-pointer contract, bitemporal store, transparency log with witnesses, offline verifier. **Challenges** — messy ground truth, ambiguous anchors, QR size, offline camera. **Accomplishments** — results table with zero silent errors; reproducible root hash. **What we learned** — the invariants matter more than the model. **What's next** — publisher pilot, other jurisdictions, standard IR, witnesses network.
+**Inspiration:** the April 2026 circular and the denial-lag statistic. **What it does:** six verdicts, from a screenshot, a printout or a QR code, even offline. **How we built it:** a normaliser for legacy Bangla fonts and OCR, a span-pointer compiler, a deterministic engine, a bitemporal store, a transparency log with fact-checker witnesses, an offline verifier. **Challenges:** legacy Bangla encodings, OCR on compressed screenshots, QR survival after recompression. **Accomplishments:** your measured false-verified rate; a reproducible root hash. **What we learned:** provenance beats detection. **What's next:** a 90-day ministry pilot, more offices, a witness network.
 
 ---
+
 ## 10. Learning map
 
-### 10.1 Topics, in the order you will need them
+### 10.1 Does Asol still cover everything you wanted to learn?
 
-| # | Topic | Why you need it | Start here | Hours |
-|---|---|---|---|---|
-| 1 | Transparency logs and Merkle trees | The receipt layer | Russ Cox, *Transparent Logs for Skeptical Clients* [S13]; RFC 9162 §2 [S14] | 3 |
-| 2 | C2SP formats: signed note, checkpoint, cosignature, witness | Interoperable log and verifier | C2SP repository [S10] | 3 |
-| 3 | Applied crypto basics: Ed25519, SHA-256, domain separation, canonical JSON | Signing and hashing without mistakes | RFC 8032, RFC 8785 [S14]; `@noble` library docs | 2 |
-| 4 | Legislation data model: CLML, URIs, effects, point-in-time, publication log | Everything depends on it | Official data docs [S1–S4] | 3 |
-| 5 | Drafting conventions for amendments ("for X substitute Y") | Writing the rule parser | Read 20 real amending provisions; search the Parliamentary Counsel drafting guidance ⚠️ | 2 |
-| 6 | Bitemporal data modelling | Valid time vs record time | Martin Fowler's article on bitemporal history ⚠️; SQL:2011 temporal features | 2 |
-| 7 | XML trees and token-level diffs | Engine and diff-proof | lxml and XPath docs; Python `difflib` or a Myers-diff implementation | 3 |
-| 8 | Structured LLM output; treating input text as untrusted data | Span-pointer fallback | Your LLM provider's structured-output docs | 2 |
-| 9 | Property-based testing | V6 and V8 | Hypothesis documentation | 2 |
-| 10 | Evaluation design: leakage, splits, baselines, uncertainty | Credible numbers | Any applied-ML evaluation guide; keep to §6.4 | 2 |
-| 11 | PWAs, service workers, camera and QR scanning in the browser | Offline verifier | MDN guides | 3 |
-| 12 | QR capacity, error correction and print/scan reliability | Payload sizing | Encoder docs + your own phone tests | 1 |
-| 13 | Differential testing and disagreement analysis | V7 | Read the §4.4 notes, then build it | 1 |
-| 14 | *(Stretch)* SMT solving with Z3 | Conflict checker | Z3 Python tutorial | 4 |
-| 15 | *(Stretch)* Akoma Ntoso / LegalDocML | Jurisdiction adapter | OASIS LegalDocML materials | 2 |
+Almost all of it, and some topics get harder in a good way. Status: ✅ kept · 🔁 kept in a new form · ⏸ only in the optional statutes module.
 
-**Minimum viable learning (about 16 h):** rows 1–4, 7 and 11. **Full map:** about 35 h. Learn each topic by building its tracer-bullet spike (§8.1) and writing a five-line "what I now understand" note — it doubles as README material.
-
-### 10.2 How your original ideas show up
-
-| Your idea | Where it appears | Depth |
+| Topic from v1.0 | Where it lives in Asol | Status |
 |---|---|---|
-| LexPatch | Compiler, engine, bitemporal store | Core |
-| Receipt | Transparency log, QR, offline verifier | Core |
-| GuidelineLint | V5 cross-reference check; stretch Z3 numeric-conflict check | Light / stretch |
-| Regex Doctor | V4 "nothing else changed" diff-proof; ReDoS-safe rule regexes | Medium |
-| Disagreement Mapper | V7: official text as a black-box oracle with a classified disagreement taxonomy; provision lifecycle as a small state machine with property tests | Medium |
-| Upgrade Oracle | "Blast radius" of an amendment through the cross-reference graph | Light |
-| Dry-Run | Prospective versions and upcoming-changes view; stretch: dry-run of a Bill | Medium / stretch |
-| Flywheel | Abstain → human review → new rule or test → coverage curve | Medium |
-| Aftershock | Offline-first PWA with cached checkpoints | Medium |
-| Dotproof | Accessible verifier UI; stretch: accessible export of verified text | Light |
-| Ring Finder, Leakwise | Not used (only a trivial graph appears in the cross-reference check) | — |
+| Transparency logs and Merkle trees (RFC 6962/9162) | The notice log: inclusion and consistency proofs | ✅ |
+| C2SP: signed-note, checkpoint, cosignature, witness | Checkpoints and fact-checker witnesses, plus tlog-tiles | ✅ (+ tiles) |
+| Ed25519, SHA-256, domain separation, RFC 8785 | Signing, hashing, canonical leaves | ✅ |
+| Compiler design: typed IR, rules, span-pointer LLM | Notice IR and Relation IR compiler | 🔁 notices instead of statute amendments |
+| Amendment drafting conventions | Bangla government-letter conventions: memo numbers, dual dates, cancellation and corrigendum wording | 🔁 |
+| Diff-proofs and invariants | V1–V8; the diff-proof for ALTERED and amendments | ✅ |
+| Property-based testing (Hypothesis) | Canonicalisation, Merkle proofs, temporal invariants | ✅ |
+| Differential testing | Source monitors (V7); Python, TypeScript and Go verifiers must agree | ✅ |
+| Bitemporal modelling | Valid time (in force) × record time (known when); the fact-checker query Q2 | ✅ |
+| Structured LLM output; untrusted input | Span-pointer extraction; prompt-injection tests (E5) | ✅ stronger: injection is a real attack here |
+| Evaluation design: splits, baselines, ablations | AsolBench | ✅ |
+| PWA, service workers, camera, QR | Offline verifier | ✅ |
+| QR capacity, print/scan reliability | QR stamps, plus survival after social-media recompression | ✅ harder |
+| FastAPI, SQLite/DuckDB, React + Vite + TypeScript, `@noble` | Same stack | ✅ |
+| MCP | `verify_notice`, `lookup_memo`, `notice_status` | ✅ |
+| Go: torchwood, litewitness | Independent witness and log cross-check | ✅ |
+| ReDoS-safe regexes, Lark | Memo-number and Bangla-date grammars | ✅ |
+| Akoma Ntoso | Optional export of notices as AKN `doc` / `officialGazette` | 🔁 optional (P2) |
+| Z3 / SMT | Optional cross-notice consistency checks | 🔁 optional (P3) |
+| UK CLML, legislation.gov.uk effects and point-in-time API | Phase 8 statutes module | ⏸ |
+| Statute amendment compiler at scale; LexPatch-Bench | Phase 8 statutes module | ⏸ |
 
-Ten of the twelve ideas touch the build, which gives you the broad learning you asked for while keeping one coherent story.
+**New topics you get for free:** Bangla Unicode and legacy encodings; Bangla OCR and its failure modes; fuzzy matching (MinHash/LSH) with alignment; image-degradation testing; verifiable indexes and non-membership proofs (sparse Merkle trees, stretch); threat modelling for misinformation; running a real user study.
+
+### 10.2 Where to start each topic
+
+| Topic | Start here |
+|---|---|
+| Transparency logs | Russ Cox, *Transparent Logs for Skeptical Clients* [S25]; RFC 9162 §2 [S26] |
+| C2SP formats | The C2SP repository [S23] |
+| Applied crypto | RFC 8032 and RFC 8785 [S26]; the `@noble` library docs |
+| QR + Merkle proofs | The MTA-QR write-up and demo [S22] |
+| Bangla text processing | The Bengali chapter of the Unicode Standard; your own golden vectors ⚠️ |
+| OCR | Tesseract docs for `ben`; tesseract.js for in-browser OCR ⚠️ |
+| Fuzzy matching | Any MinHash/LSH tutorial; Python `difflib` for alignment |
+| Bitemporal data | Martin Fowler on bitemporal history ⚠️; SQL:2011 temporal features |
+| Property-based testing | The Hypothesis documentation |
+| PWAs and service workers | MDN guides |
+| Evaluation | Keep to §6.4 |
+
+**Minimum viable learning** (before Phase 4): Bangla text processing, OCR, fuzzy matching, transparency logs, applied crypto, PWAs. Learn each topic by building its Phase 0–1 spike and writing a five-line "what I now understand" note; it doubles as README material.
+
+### 10.3 Optional Phase 8: the statutes module
+
+If you still want the legislation half of v1.0, add it after G7, outside the demo:
+
+- **Bangladesh:** track Acts, ordinances and SROs from the Gazette with the same log and verifier. 2026 gives you a natural dataset: the interim government's 133 ordinances, which Parliament approved, amended, repealed or let lapse. ✅ [S30]
+- **Statute amendment compiler:** "for X substitute Y" for laws, reusing the Relation IR.
+- **UK lab:** validate the compiler on legislation.gov.uk, where official before-and-after text exists (v1.0's LexPatch-Bench), and learn CLML, effects feeds and point-in-time versions. [S32]
+
+It lets you answer "does it work for laws too?" with "yes, here it is".
 
 ---
 
@@ -782,30 +878,32 @@ Ten of the twelve ideas touch the build, which gives you the broad learning you 
 
 | # | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|---|
-| 1 | Scope creep | High | High | P0 list frozen at H0; cut order in §7; feature freeze at H40 |
-| 2 | Ground-truth mismatches (formatting, editorial lag) | High | Medium | Canonicalisation rules; classify disagreements (E5); report honestly |
-| 3 | LLM variability and cost | Medium | Medium | Rules first; temperature 0; cache all outputs; spending cap; fixtures for demo |
-| 4 | Subtle crypto or encoding bugs | Medium | High | Standard formats; published test vectors; optional Go cross-check; never roll your own primitives |
-| 5 | Offline camera or QR scan flaky on stage | Medium | High | Backup video; photo-import fallback; larger print; two phones; test matrix in E7 |
-| 6 | Rate limits or an IP block | Medium | Medium | Cache; bulk datasets; stricter-limit design; descriptive User-Agent |
-| 7 | Over-claiming legal authority | Medium | High | Labels; "not legal advice" on every screen; link to the official page |
-| 8 | Licensing or attribution slip | Low | Medium | OGL notice in UI, README, NOTICE; avoid dual-licensed content |
-| 9 | Event rules forbid pre-collected data or code | Medium | High | Read the rules at kickoff; keep spikes throwaway |
-| 10 | Team fatigue | High | Medium | Two sleep blocks; gates; the gate rule in §8.2 |
-| 11 | "This already exists" objection | Medium | Medium | Prior-art table (§2.5); emphasise measured results and the combination |
-| 12 | The 31 Dec facts change or are mis-stated | Medium | High | Verify on the primary source first; present them as "per the commencement regulations we ingested"; if the date moves, show the system updating live |
+| 1 | Source chaos: legacy fonts, scans, site migrations | High | High | Phase 0 survey; prioritise offices; converter + OCR; framework-level adapters; cache |
+| 2 | Coverage gaps → many CAN'T VERIFY | High | Medium | Most-imitated offices first; show coverage; issuer console |
+| 3 | OCR errors → false reds | Medium | High | Confidence gates; the image path is never VERIFIED; track the false-red rate |
+| 4 | People won't install another app | High | High | Bots in apps people already use; shareable verification cards; partners among fact-checkers and newsrooms |
+| 5 | Notices only on Facebook | Medium | Medium | Manual capture; ask offices to cross-post; research access ⚠️ |
+| 6 | Legal or impersonation concerns | Medium | High | Independent branding; no government logos; clear disclaimers; talk to the ICT Division / a2i early ⚠️ |
+| 7 | Political sensitivity | Medium | High | Provenance only; neutral examples; no commentary |
+| 8 | Official site compromised | Low | High | Anomaly flags; corroboration; REMOVED-AT-SOURCE |
+| 9 | Crypto or encoding bugs | Medium | High | Standard formats; published vectors; cross-implementation tests |
+| 10 | Over-building with no deadline | High | Medium | Gates; the demo always works from G2; visible work first |
+| 11 | Event bans pre-written code | Medium | High | Read the rules first; §8.3 |
+| 12 | Synthetic fakes leak | Low | High | Watermarks; private storage; never publish unwatermarked |
+| 13 | Rate limits or blocking | Medium | Medium | Polite crawling; caching; backoff |
 
 ---
 
-## 12. Ethics, legal and licensing
+## 12. Ethics, legal and safety
 
-- **Not legal advice.** Say it on every screen. Show a link to the official page for every provision.
-- **Labels are honesty.** Machine-applied text is never displayed as EDITORIAL. "Verified" means the invariants hold, not that the text is authoritative.
-- **Data use.** Open Government Licence attribution; respect fair-use limits and robots.txt; identify your crawler; avoid dual-licensed material. [S6][S7]
-- **AI use.** Disclose it as the event requires. Only public legal text is sent to the model; no personal data is processed. The verifier never phones home.
-- **Neutrality.** Keep the hero scenario about *understanding* the law (an adviser serving two callers), not about timing actions to avoid obligations.
-- **Accessibility.** Keyboard navigation, screen-reader labels, sufficient contrast, and never colour alone — every verdict has a text label and icon.
-- **Security hygiene.** Add a `SECURITY.md`; keep signing keys out of the repo; document key rotation as future work.
+- **Verified ≠ true.** Say it on every screen. Asol verifies who published a text, never whether its content is right.
+- **Independent.** Not affiliated with or endorsed by the Government of Bangladesh. No government logos in Asol's identity; a link to the official source for every notice.
+- **Neutral.** Provenance, not politics. Choose demo examples about holidays, exams and recruitment, not about parties or politicians.
+- **Privacy.** Minimise personal data; exclude notices about private individuals; honour takedown requests; the verifier never phones home.
+- **Fakes.** Real fakes only from published debunks, with permission; synthetic fakes watermarked and private; demo copies marked.
+- **AI use.** Disclose it as the event requires. Only public notice text goes to the model, and the model never decides.
+- **Accessibility.** Bangla screen-reader labels, large text, high contrast, and never colour alone: every verdict has a word and an icon.
+- **Security hygiene.** A `SECURITY.md`; keys out of the repo; a written key-rotation plan.
 - **Claims discipline.** Every number on a slide must be reproducible by a script in the repo.
 
 ---
@@ -814,68 +912,109 @@ Ten of the twelve ideas touch the build, which gives you the broad learning you 
 
 | Window | Actions |
 |---|---|
-| Days 0–30 | Release v0.1: library, Patch IR specification, benchmark and dataset card. Write one post with the lag statistic and results. Share systematic data gaps you found with the data publisher through its published channels |
-| Days 31–60 | Add the second-jurisdiction adapter. Harden the crypto with cross-implementation tests (Go/TypeScript/Python). Explore joining an existing witness network ⚠️ instead of running your own |
-| Days 61–90 | Run a pilot with a publisher, law clinic or advice charity. Submit a short paper or workshop abstract in legal informatics or applied cryptography ⚠️. Apply for civic-tech funding |
+| Days 0–30 | Release v0.1: code, canonicalisation spec, AsolBench card. Publish the denial-lag write-up. Invite fact-checkers to run witnesses |
+| Days 31–60 | Public beta of the Messenger/Telegram bot. Cross-implementation tests (Python/TypeScript/Go). Add the next ten offices by impersonation rank |
+| Days 61–90 | A pilot with one issuing office and two fact-checkers. Apply for civic-tech funding ⚠️ |
 
-**The pilot ask (use it in the pitch):** "Mirror one publisher's consolidated text for 90 days, publish receipts alongside it, and let us run a witness that cosigns their checkpoints — read-only, no changes to your systems."
-
-**Sustainability:** open-source core; paid pilots and hosting for publishers; a grounding API for AI products; grants.
+**The pilot ask (use it in the pitch):** "For 90 days, keep publishing as you do. We mirror your notices, print a QR on each one through our issuer console if you'd like, and two fact-checkers run witnesses. Read-only; no change to your systems."
 
 ---
 
-## 14. First-two-hours verification checklist
+## 14. Phase 0 verification checklist
 
 Tick each box; the "if not" column is your fallback.
 
 | ☐ | Check | If not |
 |---|---|---|
-| ☐ | Fetch the ERA 1996 point-in-time version for two dates (e.g. 30 Dec 2026 and 2 Jan 2027) and confirm the prospective version exists | Use an older, fully commenced amendment as the golden path |
-| ☐ | Confirm on legislation.gov.uk the amending provisions and commencement regulations (SI 2026/559?) and the 1 Jan 2027 date | Demo "the system shows the date as the ingested regulations state it" |
-| ☐ | Confirm section numbers for the qualifying period (s.108?), compensation cap (s.124?), EDT rule (s.97) and written reasons (s.92) | Edit Appendix A with the real numbers |
-| ☐ | Inspect the effects feed for those provisions: fields for type, applied flag, dates | Fall back to the bulk dataset [S8] |
-| ☐ | Check how quoted text is marked up inside amendment provisions | Parse quotes with a Unicode-quote regex |
-| ☐ | Test section-level URLs (the 404 report) | Fetch whole instruments and slice locally |
-| ☐ | Count effects per candidate Act; choose tier B Acts | Pick Acts with at least ~50 applied word-level effects |
-| ☐ | Verify the publication log supports the lag statistic | Estimate lag from consecutive point-in-time version dates |
-| ☐ | Read the event rules (§8.1) and re-weight the rubric | — |
-| ☐ | Test browser camera + service worker offline on both phones | Use photo-import; note the limit |
-| ☐ | Check the status of the C2SP `tlog-proof` format before adopting it | Use the compact payload in §4.6 |
-| ☐ | Confirm LLM access, budget and a cached-output fallback | Ship rules-only |
+| ☐ | Read the event rules (pre-built code, data, AI use, judging) | §8.3 |
+| ☐ | Find where your top 5 offices publish notices; capture 40 from each | Swap in offices with better channels |
+| ☐ | Measure the format mix: Unicode text vs scans vs legacy-font PDFs | Re-plan the normaliser effort |
+| ☐ | Test a legacy-font converter on 30 real PDFs | Treat those PDFs as images (OCR) |
+| ☐ | Measure the OCR character error rate on 50 real screenshots | Narrow the golden path to cleaner sources |
+| ☐ | Confirm memo-number segment meanings on 100 real examples | Treat the format as a red flag only |
+| ☐ | Confirm that most notices carry dual-calendar dates; implement the official calendar | Drop that red flag |
+| ☐ | Collect ≥ 30 published fakes, with permission | Use only synthetic, watermarked fakes |
+| ☐ | Compute denial lag on ≥ 50 cases | Lead with integrity instead |
+| ☐ | Check the National Portal framework versions (old and new) | Write adapters per site |
+| ☐ | Test QR survival after Facebook and WhatsApp recompression | Prefer printed portable QR codes, made larger |
+| ☐ | Test camera + service worker offline on both phones | Photo-import fallback |
+| ☐ | Ask 2 fact-checkers about running a witness | Run witnesses at two universities, or explain one |
+| ☐ | Confirm LLM access, budget, and a cached-output fallback | Ship rules-only |
 
 ---
 
-## 15. References
+## 15. Glossary
 
-Secondary sources are marked; verify anything you will state on stage against the primary source.
+| Term | Meaning |
+|---|---|
+| প্রজ্ঞাপন (prajnapan) | Government notification; often published in the Gazette |
+| পরিপত্র (poripotro) | Circular |
+| অফিস আদেশ | Office order |
+| বিজ্ঞপ্তি / নোটিশ | Notice, announcement |
+| নিয়োগ বিজ্ঞপ্তি | Recruitment notice |
+| স্মারক নং | Memo (reference) number |
+| সূত্র | Reference to earlier memos |
+| বিষয় | Subject line |
+| বঙ্গাব্দ / খ্রিস্টাব্দ | Bangla calendar year / Gregorian year |
+| বাংলাদেশ গেজেট | The Bangladesh Gazette, the official gazette |
+| Checkpoint | A signed statement of the log's size and root hash |
+| Witness | An independent party that cosigns a checkpoint only if it is consistent with the history it has seen |
+| Inclusion proof | The hashes needed to show that one leaf is in the tree |
+| Span pointer | A token range into the source text: the only thing the LLM may return |
+
+---
+
+## 16. References
+
+Secondary sources are news reports; verify anything you will say on stage against the primary source.
 
 | Tag | Source | URL |
 |---|---|---|
-| S1 | legislation.gov.uk data reuse documentation: API overview, URI scheme, `/data.xml`, `/data.feed`, point-in-time | https://legislation.github.io/data-documentation/api/overview.html |
-| S2 | Effects model | https://legislation.github.io/data-documentation/model/effects.html |
-| S3 | Atom feeds: changes feeds, publication log, `data.akn` links | https://legislation.github.io/data-documentation/formats/atom.html |
-| S4 | XML format and the unapplied-effects metadata | https://legislation.github.io/data-documentation/formats/xml.html |
-| S5 | API limitations; notes on point-in-time views (e.g. Investigatory Powers Act 2016 point-in-time page) | https://www.legislation.gov.uk/developer/limitations · https://www.legislation.gov.uk/ukpga/2016/25/part/7/crossheading/further-and-supplementary-provision/2020-12-01/data.htm |
-| S6 | Fair use policies (official page: 1,500 requests per 5 minutes per user; reuse docs: 3,000 per 5 minutes per IP) | https://www.legislation.gov.uk/fair-use-policy · https://legislation.github.io/data-documentation/fair-use.html |
-| S7 | Licensing and attribution (Open Government Licence v3.0) | https://legislation.github.io/data-documentation/reuse-licence.html |
-| S8 | "Legislative Amendments" bulk datasets | https://research.legislation.gov.uk/node/59 |
-| S9 | Employment Rights Act 2025 commentary (**secondary**): BCLP; Browne Jacobson (cites SI 2026/559); JD Supra (describes the date as unconfirmed) | https://www.bclplaw.com/en-US/events-insights-news/employment-rights-act-2025-key-changes-to-unfair-dismissal-from-1-january-2027.html · https://www.brownejacobson.com/insights/era-2025-further-details-on-changes-to-unfair-dismissal-protections · https://www.jdsupra.com/legalnews/january-2027-changes-under-the-4069406/ |
-| S10 | C2SP specifications: tlog-checkpoint, tlog-cosignature, tlog-witness, tlog-tiles, signed-note | https://github.com/C2SP/C2SP · https://github.com/C2SP/C2SP/blob/main/tlog-cosignature.md |
-| S11 | torchwood (Go tlog client and C2SP helpers) and litewitness | https://pkg.go.dev/filippo.io/torchwood · https://pkg.go.dev/filippo.io/torchwood/cmd/litewitness |
-| S12 | Hurst, *Signed, Auditable, Offline-Tolerant, PQ Secure QR Codes* (14 Mar 2026) and the MTA-QR demo | https://unmitigatedrisk.com/2026/03/signed-auditable-offline-tolerant-pq-secure-qr-codes/ · https://github.com/PeculiarVentures/mta-qr-demo |
-| S13 | Russ Cox, *Transparent Logs for Skeptical Clients* | https://research.swtch.com/tlog |
-| S14 | RFC 9162 (Certificate Transparency v2), RFC 6962, RFC 8785 (JSON Canonicalization), RFC 8032 (Ed25519) | https://www.rfc-editor.org/rfc/rfc9162 · https://www.rfc-editor.org/rfc/rfc6962 · https://www.rfc-editor.org/rfc/rfc8785 · https://www.rfc-editor.org/rfc/rfc8032 |
-| S15 | *Mata v. Avianca, Inc.* (S.D.N.Y. 2023) — sanctions over AI-fabricated citations (search the case name for the opinion) | — |
+| S1 | Digibanglatech, "Fake Facebook circular fuels 'work-from-home' confusion" (2 Apr 2026) | https://digibanglatech.news/172619 |
+| S2 | Dismislab, "Fake notice on Bangladesh office hours shared by Indian media" | https://en.dismislab.com/?p=10995 |
+| S3 | The Business Standard, fake HSC routine claiming exams postponed due to cyclone (2024) | https://www.tbsnews.net/bangladesh/education/fake-hsc-exam-routine-claiming-exams-postponed-due-cyclone-circulates-social |
+| S4 | BSS and Dhaka Tribune, inter-education board dismisses a social-media exam schedule (21 Jul 2026) | https://www.bssnews.net/news/407586 · https://www.dhakatribune.com/bangladesh/education/415642/inter-education-board-dismisses-social-media-exam |
+| S5 | bdnews24 and BSS, public works ministry flags a fake recruitment notice for 161 posts (25 Sep 2025) | https://bdnews24.com/bangladesh/aca0b1915bcc · https://www.bssnews.net/news/315392 |
+| S6 | The Daily Star, recruitment gang with fake appointment letters | https://www.thedailystar.net/node/3254001 |
+| S7 | BSS, Ministry of Public Administration warns of fake notifications (10 Apr 2025) | https://www.bssnews.net/news/262058 |
+| S8 | Risingbd, government warns about a notification fraud gang | https://www.risingbd.com/english/national/news/111584 |
+| S9 | The Business Standard and Dhaka Tribune, fake 5–8 January holiday notice (Jan 2024) | https://www.tbsnews.net/node/768862 · https://www.dhakatribune.com/bangladesh/335690/dt-fact-check-notification-announcing-holiday |
+| S10 | Dhaka Tribune, a Netrokona school calls its own notice fake; Rumor Scanner verifies the original | https://www.dhakatribune.com/bangladesh/nation/387374/police-lines-school-in-netrokona-withdraws-earlier |
+| S11 | Jago News, 36,400 government websites face a major upgrade (Jan 2026) | https://www.jagonews24.com/en/sci-tech/news/88922 |
+| S12 | OONI, *The Longest Silence: Internet Shutdowns During Bangladesh's 2024 Uprising* (Jul 2025) | https://ooni.org/post/2025-bangladesh-report/ |
+| S13 | The Daily Star, "Whom do information blackouts during protests ultimately benefit?" (2024) | https://www.thedailystar.net/opinion/views/news/whom-do-information-blackouts-during-protests-ultimately-benefit-3660796 |
+| S14 | NBR public notice PDF (an example of unreadable extracted text) | https://nbr.gov.bd/uploads/public-notice/NBR_20261004_0004.pdf |
+| S15 | Fact-checkers: Rumor Scanner; Dismislab; BanglaFact (BSS report, Aug 2025) | https://rumorscanner.com · https://en.dismislab.com · https://www.bssnews.net/fact-check/298408 |
+| S16 | BSS, land ministry: verify land tax receipt QR codes through the Land app (6 Jan 2026) | https://www.bssnews.net/news/348599 |
+| S17 | Dhaka Tribune, land ministry asks people to use QR codes through its Bhumi app | https://www.dhakatribune.com/bangladesh/bangladesh-others/401276/land-ministry-asks-to-use-qr-code-through-its |
+| S18 | BSS, Bangladesh Bank mandates QR codes on visa bank documents (12 May 2026) | https://www.bssnews.net/news/386384 |
+| S19 | Prothom Alo, fake e-Apostille website leaks citizens' data | https://en.prothomalo.com/bangladesh/1alj65yemj |
+| S20 | Dhaka Tribune, fake domains resembling official government domains | https://www.dhakatribune.com/bangladesh/government-affairs/398639/overseas-bound-citizens-asked-to-use-only-mygov |
+| S21 | SiliconANGLE, Estonia and Guardtime (KSI in government since 2011) | https://siliconangle.com/2016/03/03/estonia-partners-with-guardtime-to-secure-1-million-health-records-with-blockchain-technology/ |
+| S22 | Hurst, *Signed, Auditable, Offline-Tolerant, PQ Secure QR Codes*, and the MTA-QR demo | https://unmitigatedrisk.com/?p=1219 · https://github.com/PeculiarVentures/mta-qr-demo |
+| S23 | C2SP specifications: tlog-checkpoint, tlog-cosignature, tlog-witness, tlog-tiles, signed-note | https://github.com/C2SP/C2SP |
+| S24 | torchwood and litewitness | https://pkg.go.dev/filippo.io/torchwood · https://pkg.go.dev/filippo.io/torchwood/cmd/litewitness |
+| S25 | Russ Cox, *Transparent Logs for Skeptical Clients* | https://research.swtch.com/tlog |
+| S26 | RFC 9162, RFC 6962, RFC 8785, RFC 8032 | https://www.rfc-editor.org/rfc/rfc9162 · https://www.rfc-editor.org/rfc/rfc6962 · https://www.rfc-editor.org/rfc/rfc8785 · https://www.rfc-editor.org/rfc/rfc8032 |
+| S27 | Bangladesh Government Press: gazette structure and listings | https://dpp.gov.bd/bgpress/index.php/page/view/153 · https://www.dpp.gov.bd/bgpress/index.php/document/extraordinary_gazettes_monthly/2025-09-01 |
+| S28 | a2i, National Portal | https://a2i.gov.bd/?p=1607 |
+| S29 | C2PA (general reference) ⚠️ | https://c2pa.org |
+| S30 | Bangladesh's 2026 review of interim-government ordinances: bdnews24; Prothom Alo | https://bdnews24.com/bangladesh/102dea3622aa · https://en.prothomalo.com/bangladesh/vafog6s1cw |
+| S31 | Dismislab, the claim that the 21 February and May Day holidays were cancelled is false | https://en.dismislab.com/?p=11051 |
+| S32 | legislation.gov.uk data documentation (Phase 8 only) | https://legislation.github.io/data-documentation/api/overview.html |
 
 ---
 
-## Appendix A — Golden-path worksheet (fill in on day 1)
+## Appendix A — Golden-path worksheet (fill in during Phase 0)
 
-| ID | Provision | Why it is in the demo | Before text | After text | Amending clause | Commencement | Expected label | Confirmed? |
-|---|---|---|---|---|---|---|---|---|
-| G1 | ERA 1996 s.108(1) — qualifying period | The 31 Dec flip: two years → six months | | | | | | ☐ |
-| G2 | ERA 1996 s.124 — compensatory award limit | Cap removed for dismissals from the same date | | | | | | ☐ |
-| G3 | ERA 1996 s.97(2) — effective date of termination | Cross-reference check V5: refers to the qualifying-period provision; shows why dates are subtle | | | | | | ☐ |
-| G4 | ERA 1996 s.92 — written reasons for dismissal | Second provision with a reduced qualifying period | | | | | | ☐ |
+| ID | Input | Why it's in the demo | Expected verdict | Source / permission | Confirmed? |
+|---|---|---|---|---|---|
+| G1 | The April 2026 work-from-home circular, recreated and marked "DEMO COPY — FAKE" | The hero | NOT FOUND | [S1][S2]; recreated | ☐ |
+| G2 | A real holiday notice, plus a watermarked copy with the dates changed | The diff | ALTERED | Real notice + synthetic copy | ☐ |
+| G3 | A real notice that was later cancelled or amended | Time | NOT CURRENT | Find a real chain | ☐ |
+| G4 | A notice stamped through the issuer console, then printed | Offline proof | VERIFIED (offline) | Your own test issuer | ☐ |
+| G5 | A screenshot of a genuine notice | The everyday case | MATCHES OFFICIAL | Real notice | ☐ |
+| G6 | A notice "from" an unmonitored office | Honesty | CAN'T VERIFY | Synthetic, watermarked | ☐ |
+| G7 | G1 with hidden text addressed to an AI | AI safety | NOT FOUND (unchanged) | Synthetic, watermarked | ☐ |
 
-All section numbers in this appendix are ⚠️ until confirmed on the primary source. If they differ, the worksheet — not this plan — is the truth.
+Everything in this appendix is ⚠️ until confirmed. If the worksheet and this plan disagree, the worksheet wins.

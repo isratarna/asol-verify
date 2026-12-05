@@ -1,113 +1,171 @@
-# Statute Ledger
+# Asol (আসল) — Is this notice real?
 
-> **Law that proves itself.** What the law says today, what it said on any past date, which amendment changed it, and whether the copy in your hand is the real one — verifiable offline from a QR code.
+> **আসল না নকল?** Scan any Bangladeshi government notice (a screenshot, a printout or a QR code) and see in seconds whether the office really published it, whether anyone changed it, and whether it is still in force. Works offline. **The AI reads; it never decides.**
 
 ## Status
 
-**Planning phase.** This repository currently holds the project blueprint in [`plan.md`](./plan.md); implementation has not started yet.
+**Planning phase.** The full blueprint is in [`plan.md`](./plan.md); implementation has not started yet.
+
+*This project was first planned as "Statute Ledger". On 5 Dec 2026 it pivoted: same technology, aimed at a problem Bangladesh keeps having. "Asol" is a working name.*
 
 ---
 
-## Core Capabilities (Planned)
+## The problem
 
-- **Time Machine:** Inspect any provision as in force on any date, with token/word-level diffs across dates and an upcoming-changes countdown.
-- **Provenance:** Trace any changed words back to the amending clause, commencement instrument, compiled Patch IR, and verification checks.
-- **Gap-Filler:** Machine-apply unapplied amendments under explicit trust labels (`EDITORIAL`, `MACHINE-VERIFIED`, `MACHINE-PROPOSED`, `ABSTAINED`, `DISAGREES`) — never silently overwriting or mimicking official editorial text.
-- **Receipts & Offline Verifier:** Issue compact Merkle-log receipts embedded in QR codes (~600 B, targeting `<= 700 B`) and verify them offline in a PWA using pinned keys and witnessed checkpoints.
-- **Cite-Check & Grounding API / MCP:** Check quoted statute passages against the ledger at a specific date via REST API and Model Context Protocol (MCP) tools (`get_provision`, `verify_quote`, `diff`).
+- **Fake circulars go viral before anyone can check.** On 1 April 2026 a fake "Ministry of Public Administration" circular announcing two work-from-home days a week spread on Facebook. The ministry confirmed it was fake the next day. ([Digibanglatech](https://digibanglatech.news/172619), [Dismislab](https://en.dismislab.com/?p=10995))
+- **Fake recruitment notices cost people money.** A forged notice for 161 posts used a fabricated memo number and a forged signature ([bdnews24](https://bdnews24.com/bangladesh/aca0b1915bcc)). One gang handed candidates fake appointment letters with barcodes ([The Daily Star](https://www.thedailystar.net/node/3254001)).
+- **The official advice is "check the ministry's website"** ([BSS](https://www.bssnews.net/news/262058)). That doesn't help with a screenshot at 10 pm, a scanned PDF, a lookalike domain, or no internet. Bangladesh's July–August 2024 shutdown was the longest in its history ([OONI](https://ooni.org/post/2025-bangladesh-report/)).
 
 ---
 
-## System Architecture
+## What Asol tells you
 
-Statute Ledger is designed around a deterministic, fail-closed pipeline: **LLMs never generate legal wording** — they only map ambiguous amendment clauses to span IDs (`[[Q1]]`, `[[Q2]]`) referencing verbatim quotes from the source text, while a deterministic engine enforces invariants and produces cryptographic proofs.
+Every check returns exactly one verdict, with evidence: the official text, its source, the fetch time, the signed checkpoint and the witnesses.
+
+| Verdict | Meaning |
+|---|---|
+| ✅ **VERIFIED** | An exact match to a logged official notice, proven against a witnessed checkpoint (QR stamp, pasted text or original PDF) |
+| ✅ **MATCHES OFFICIAL** | A screenshot or photo matched to one logged notice, with every critical field identical. The official text is shown so you can compare |
+| 🟡 **NOT CURRENT** | Genuine, but cancelled, amended or expired. Shows by which notice and from when |
+| 🔴 **ALTERED** | Matches a logged notice except for specific words, which are highlighted |
+| 🔴 **NOT FOUND** | The claimed office is monitored, but has no such notice as of the latest checkpoint |
+| ⚪ **CAN'T VERIFY** | Office not monitored, image unreadable, or a check failed. The reason is shown |
+
+**Red flags** (shown, never decisive): the Bangla and English dates disagree, the weekday doesn't match the date, the memo number's format or year looks wrong, or day counts don't add up.
+
+> **Verified means "this office published this exact text".** It never means the content is true, lawful or wise.
+
+---
+
+## How it works
+
+Asol is a deterministic, fail-closed pipeline. **The AI never decides and never writes**: OCR and the LLM only read text and point at token ranges in it. Verdicts come from deterministic checks against a transparency log that independent witnesses (fact-checkers, newsrooms, universities) cosign. A better-looking fake still isn't in the log.
 
 ```mermaid
 flowchart TD
-    SRC["legislation.gov.uk (CLML / AKN XML, effects and publication feeds)"]
-    ING["1. Ingest and Cache (raw XML, effects, source hashes)"]
-    COMP["2. Patch Compiler (rules first + span-pointer LLM fallback)"]
-    ENG["3. Deterministic Patch Engine + Invariants V1-V8"]
-    ABS["ABSTAIN(reason) -> Human Review Queue"]
-    BT["4. Bitemporal Store (valid time x record time)"]
-    TLOG["5. Transparency Log (Merkle tree + signed checkpoints)"]
-    WIT["6. Witnesses xN (consistency check + cosignatures)"]
-    API["7. FastAPI and MCP Server (queries + Cite-Check)"]
-    UI["8. Time Machine Web UI (slider, diffs, provenance)"]
-    PWA["9. Offline Verifier PWA (QR scan, pinned keys, trace)"]
+    SRC["Official channels: Bangladesh Gazette, ministry and office websites, education boards"]
+    ISS["13. Issuer console (pilot): stamp notices at source"]
+    COL["1. Collector: polite crawl, raw bytes, source hashes"]
+    NORM["2. Normaliser: legacy Bangla fonts to Unicode, OCR, canonical text"]
+    COMP["3. Notice compiler: rules first, span-pointer LLM fallback"]
+    ENG["4. Deterministic engine + invariants V1-V8"]
+    CANT["CAN'T VERIFY (reason) to review queue"]
+    BT["5. Bitemporal store: in force when x known when"]
+    TLOG["6. Transparency log: Merkle tree, signed checkpoints, tiles"]
+    WIT["7. Witnesses xN: fact-checkers, newsrooms, universities"]
+    MON["8. Monitors: re-fetch sources, check consistency"]
+    USER["Citizen: screenshot, photo, printout, memo number"]
+    WEB["11. Web app: verdict, diff, timeline, evidence"]
+    API["10. API, MCP tools, chat bots"]
+    MATCH["9. Matcher: OCR, candidates, diff, verdict"]
+    PWA["12. Offline verifier PWA: QR scan, pinned keys, trace"]
 
-    SRC -->|polite crawl + local cache| ING
-    ING -->|amendment text| COMP
-    ING -->|target provision tree| ENG
-    COMP -->|Patch IR JSON| ENG
-    ENG -->|check fails| ABS
-    ENG -->|ACCEPTED + proof object| BT
-    BT --> API
-    BT --> UI
+    SRC -->|polite crawl + local cache| COL
+    ISS --> COL
+    COL --> NORM
+    NORM --> COMP
+    COMP -->|Notice IR + Relation IR| ENG
+    ENG -->|check fails| CANT
+    ENG -->|accepted + proof object| BT
     BT --> TLOG
     TLOG -->|add checkpoint| WIT
-    TLOG -->|QR: record + inclusion proof| PWA
-    WIT -.->|pinned witness keys & cached checkpoint| PWA
+    MON -.->|re-fetch and compare| SRC
+    MON -.->|consistency proofs| TLOG
+    USER -->|upload or memo number| WEB
+    USER -->|forward to bot| API
+    WEB --> API
+    API --> MATCH
+    MATCH -->|lookup + status| BT
+    TLOG -->|QR: receipt + inclusion proof| PWA
+    WIT -.->|pinned witness keys + cached checkpoints| PWA
 ```
 
-### Component Breakdown
+### Component breakdown
 
-| # | Component | Responsibility | Planned Stack / Interface |
+| # | Component | Responsibility | Planned stack |
 |---|---|---|---|
-| 1 | **Ingest** | Polite crawling within fair-use limits, local caching by URL, CLML XML parsing, and source hashing | Python, `httpx`, `lxml`, SQLite cache |
-| 2 | **Patch Compiler** | Parse amendment clauses into **Patch IR** JSON (`SUBSTITUTE_WORDS`, `OMIT_WORDS`, `INSERT_WORDS_AFTER/_BEFORE`, `REPEAL_PROVISION`, `INSERT_PROVISION`, etc.) using rules first and span-pointer LLM fallback | Rules (ReDoS-safe regex / `Lark`) + structured-output LLM (`IDs`, not strings) |
-| 3 | **Patch Engine** | Deterministically apply Patch IR to provision XML trees and verify invariants **V1–V6** (with **V7–V8** in CI/benchmarking), failing closed with `ABSTAIN(reason)` | Python, `lxml`, token-level `difflib` / Myers diff |
-| 4 | **Bitemporal Store** | Append-only storage across **valid time** (legal effect) and **record time** (ledger knowledge) supporting As-in-force (`Q1`), As-known (`Q2`), History (`Q3`), and Upcoming (`Q4`) queries | SQLite (or DuckDB) |
-| 5 | **Transparency Log** | Canonicalize leaves, build SHA-256 Merkle tree, and publish Ed25519-signed checkpoints | Python (C2SP formats); optional Go `torchwood` cross-check |
-| 6 | **Witnesses** | Independent cosigning services that verify log consistency across checkpoints to detect split-view attacks | `tlog-witness` service / Go `litewitness` |
-| 7 | **API & MCP Server** | Expose dated provision queries, diffs, receipts, and `Cite-Check` for AI/web clients | Python, `FastAPI`, MCP server |
-| 8 | **Web UI** | Interactive Time Machine slider, word-level diffs, click-through provenance panel, and upcoming changes | React, Vite, TypeScript |
-| 9 | **Offline Verifier PWA** | Scan QR codes in airplane mode, fold Merkle inclusion proofs, check log + witness quorum signatures against pinned keys, and show a step-by-step verification trace | TypeScript, `@noble/curves`, `@noble/hashes`, Service Worker, Camera API |
-| 10 | **Benchmark (`LexPatch-Bench`)** | Build split-by-instrument evaluation dataset and measure coverage, exact match, silent-error rate, collateral edits, and editorial lag | Python, `pandas`, `Hypothesis` |
+| 1 | **Collector** | Polite crawling of official channels, local cache, source hashes | Python, `httpx`, SQLite |
+| 2 | **Normaliser** | Legacy Bangla font (Bijoy) conversion, OCR, canonical text in display and matching forms | `pypdf`/`pdfminer`, Tesseract `ben+eng` |
+| 3 | **Notice compiler** | Parse notices into a typed **Notice IR** (issuer, memo number, dual dates, subject, signatory) and **Relation IR** (`CANCELS`, `AMENDS_WORDS`, `EXTENDS_UNTIL`, `SUPERSEDES`, `REFERS_TO`) | Lark grammars + structured-output LLM that returns token ranges, never strings |
+| 4 | **Engine** | Apply relations deterministically, enforce invariants **V1–V8**, fail closed | Python, token-level diff |
+| 5 | **Bitemporal store** | Valid time (in force) × record time (known when): status as of a date, "what did the record show at 21:14?", history, upcoming | SQLite (or DuckDB) |
+| 6 | **Transparency log** | Canonical leaves, SHA-256 Merkle tree, Ed25519-signed checkpoints, static tiles | Python, C2SP formats |
+| 7 | **Witnesses** | Independent organisations cosign checkpoints after consistency checks, which stops split views and backdating | Python reference witness; Go `litewitness` |
+| 8 | **Monitors** | Re-fetch sources, record edits and removals, check log consistency | Python |
+| 9 | **Matcher** | Screenshot → OCR → candidates → alignment → verdict, with OCR-confidence gates | MinHash/LSH, token diff |
+| 10 | **API, MCP, bots** | `verify_notice`, `lookup_memo`, `notice_status`; Messenger/Telegram bot | `FastAPI`, MCP server |
+| 11 | **Web app** | Upload, verdict, word-level diff, status timeline, evidence panel; Bangla first | React, Vite, TypeScript |
+| 12 | **Offline verifier PWA** | Scan QR stamps in airplane mode, fold inclusion proofs, check log + witness signatures against pinned keys, show a step-by-step trace | TypeScript, `@noble/curves`, `@noble/hashes`, service worker, camera API |
+| 13 | **Issuer console** *(pilot)* | Lets an office stamp its notices at the source with a QR receipt | Python + web UI |
+| 14 | **AsolBench** | Real notices, published fakes (with permission), watermarked synthetic tampering, degraded screenshots, prompt-injection set | Python, `pandas`, `Hypothesis` |
 
-### Verification Invariants (V1–V8)
+### Verification invariants (V1–V8)
 
-A machine-applied version is only labelled `MACHINE-VERIFIED` if **V1–V6** pass:
+A check can only end **VERIFIED** or **MATCHES OFFICIAL** if V1–V6 pass:
 
-- **V1 — Anchor uniqueness:** Target path exists and the anchor occurs unambiguously.
-- **V2 — Structural validity:** Resulting XML tree validates with consistent numbering and unique IDs.
-- **V3 — Verbatim words:** Every inserted or removed string matches a quoted span in the source amendment.
-- **V4 — Diff-proof ("nothing else changed"):** Token-level `diff(before, after)` equals strictly the declared edit.
-- **V5 — Cross-reference integrity:** Impacted/dangling references to amended or repealed provisions are tracked.
-- **V6 — Temporal integrity:** Per-provision intervals are disjoint, contiguous, and ordered by `(commencement date, enactment order)`.
-- **V7 — Differential check *(CI/Bench)*:** Compare against official consolidated text where available and classify mismatches.
-- **V8 — Replay determinism *(CI/Bench)*:** Rebuilding from raw cached sources yields the identical state hash and Merkle root.
+- **V1 — Unique match:** the input resolves to exactly one logged notice, or to none.
+- **V2 — Structural validity:** the Notice IR validates, and the memo number parses under the issuing office's grammar.
+- **V3 — Grounded fields:** every extracted value is an exact span of the source text; nothing is generated.
+- **V4 — Diff-proof:** for ALTERED and amendments, the token diff equals exactly the declared differences, computed on a separate code path.
+- **V5 — Relation integrity:** every cancellation or amendment points to exactly one logged notice; no cycles.
+- **V6 — Temporal integrity:** validity intervals are disjoint and ordered, record time only moves forward, and the two calendars agree (or a red flag is raised).
+- **V7 — Source differential *(continuous)*:** monitors classify every change at the source.
+- **V8 — Replay determinism *(CI)*:** rebuilding from the raw cache yields the identical Merkle root.
 
 ---
 
-## CS Technologies, Standards & Foundations
+## Technologies & standards
 
-### Languages & Core Libraries
+### Languages & core libraries
 
-- **Backend & Engine (Python):** `httpx`, `lxml`, `Lark` / ReDoS-safe regexes, `SQLite` (or `DuckDB`), `FastAPI`, `pandas`, `Hypothesis` (property-based testing), plus optional **Z3** (stretch SMT check for numeric/deadline conflicts).
-- **Frontend & Offline Verifier (TypeScript):** `React` + `Vite` for the Time Machine UI; standalone offline-first **PWA** (Service Worker + Browser Camera API) using `@noble/curves` and `@noble/hashes` for browser-side Ed25519 and SHA-256 verification.
-- **Cross-Check & Witnesses (Go, optional/P2):** `filippo.io/torchwood` and `litewitness` for independent C2SP transparency log and witness interoperability.
+- **Backend (Python):** `httpx`, `pypdf`/`pdfminer`, Tesseract OCR, `Lark` / ReDoS-safe regexes, SQLite (or DuckDB), `FastAPI`, `pandas`, `Hypothesis`; optional Z3 for cross-notice consistency checks.
+- **Frontend & offline verifier (TypeScript):** React + Vite for the web app; an installable offline-first PWA (service worker + camera API) using `@noble/curves` and `@noble/hashes` for Ed25519 and SHA-256 in the browser; optional `tesseract.js` for on-device OCR.
+- **Witnesses & cross-checks (Go, optional):** `filippo.io/torchwood` and `litewitness` for independent C2SP interoperability.
 
-### Applied CS & Cryptographic Standards
+### Applied CS & standards
 
-| Domain | Technologies & Standards | Role in Statute Ledger |
+| Domain | Technologies & standards | Role in Asol |
 |---|---|---|
-| **Compiler Design & Neuro-Symbolic Safety** | Typed Patch IR (JSON Schema), deterministic AST/XML tree rewriting, span-pointer LLM contract | Constrains AI to pointer selection (`Q1`, `Q2`) so hallucinated legal text cannot enter the AST |
-| **Formal Verification & Testing** | Token-level Myers/`difflib` diff-proofs, property-based testing (`Hypothesis`), differential testing, *(stretch)* Z3 SMT solver | Targets zero silent errors; proves no collateral text was modified |
-| **Bitemporal Data Modelling** | Dual-axis SQL (`valid_from`/`valid_to` × `recorded_from`/`recorded_to`), append-only hash-chained rows | Auditable point-in-time legal queries without destructive overwrites |
-| **Transparency Logs & Applied Crypto** | SHA-256 Merkle trees (`0x00` leaf / `0x01` node domain separation per **RFC 6962 / RFC 9162**), **RFC 8785** (JSON Canonicalization Scheme / JCS), **Ed25519** (**RFC 8032**), **C2SP** (`signed-note`, `tlog-checkpoint`, `tlog-cosignature`, `tlog-witness`) | Tamper-evident, append-only ledger with witness quorum anti-equivocation and reproducible root hashes |
-| **Offline Verification & Compact Proofs** | **ISO/IEC 18004** binary QR payloads (~600 B compact mode, inspired by MTA-QR), installed PWA with Service Worker & pinned public keys | Offline cryptographic verification on mobile devices without trusting a live server |
-| **Legal Data & AI Tooling** | UK `legislation.gov.uk` **CLML XML**, Atom feeds, **Akoma Ntoso** (`data.akn` / LegalDocML), **Model Context Protocol (MCP)** | Interoperable statutory ingestion and grounded legal citation checking (`Cite-Check`) |
+| **Compiler design & neuro-symbolic safety** | Typed Notice/Relation IR (JSON Schema), Lark grammars, span-pointer LLM contract | The AI can only point at text, so invented values and prompt injection never reach a verdict |
+| **Formal checks & testing** | Token-level diff-proofs, invariants V1–V8, property-based testing, differential testing | Prove exactly what changed; target zero fakes shown green |
+| **Bitemporal data modelling** | `valid_from`/`valid_to` × `recorded_from`/`recorded_to`, hash-chained rows | "Is it still in force?" and "what did the record show when the fake went viral?" |
+| **Transparency logs & applied crypto** | SHA-256 Merkle trees (`0x00` leaf / `0x01` node, **RFC 6962 / RFC 9162**), **RFC 8785** canonical JSON, **Ed25519 (RFC 8032)**, **C2SP** `signed-note`, `tlog-checkpoint`, `tlog-cosignature`, `tlog-witness`, `tlog-tiles` | A tamper-evident, witnessed, mirrorable record |
+| **Offline verification & compact proofs** | **ISO/IEC 18004** QR (~650 B compact receipts), installed PWA, pinned keys | Verification in airplane mode, resistant to QR copying and phishing |
+| **Bangla document processing** | Unicode NFC, legacy-font conversion, Bangla OCR, MinHash/LSH matching | Turn real notices and compressed screenshots into checkable text |
+| **AI tooling** | **Model Context Protocol (MCP)** tools, structured outputs | Let chatbots and newsroom tools ground "is this real?" |
 
 ---
 
-## Planned Repository Structure
+## What we do not prove
 
-See [`plan.md`](./plan.md#85-repo-skeleton) for the full execution roadmap and planned layout (`src/ingest`, `src/patchlang`, `src/engine`, `src/ledger`, `src/api`, `src/web`, `src/verifier-pwa`, `src/bench`, and `tests/`).
+- That a notice's content is true or lawful.
+- That an **unmonitored** office didn't publish something: that's why CAN'T VERIFY exists.
+- Anything published after your last sync, when you're offline. Offline checks show the checkpoint time.
+- That an official channel wasn't hacked: we record what it published, with timestamps, and flag anomalies.
+- Exact-text proof from a photo: image matches top out at MATCHES OFFICIAL.
 
 ---
 
-## Disclaimers & Data Licensing
+## Trust card *(published at first release)*
 
-- **Not legal advice:** Statute Ledger is not legal advice and does not replace official legislative publishers. `MACHINE-VERIFIED` indicates that structural and diff invariants hold, not legal authority.
-- **Source data licensing:** Target UK legislative data is planned to be derived from content available under the **Open Government Licence v3.0** from `legislation.gov.uk` (excluding dual-licensed material).
+| Item | Value |
+|---|---|
+| Log origin | `asol.example/log/v1` (placeholder) |
+| Log public key | TBD |
+| Witness keys | TBD (target: 2 of 3, from fact-checkers, newsrooms and universities) |
+| Reproducible root hash | TBD: run `make reproduce` |
+
+---
+
+## Planned repository structure
+
+See [`plan.md` §8.6](./plan.md#86-repo-skeleton) for the full layout (`src/collect`, `src/normalize`, `src/compiler`, `src/engine`, `src/ledger`, `src/match`, `src/api`, `src/web`, `src/verifier-pwa`, `src/issuer`, `src/witness`, `src/bench`, and `tests/`), the phased roadmap and the acceptance tests.
+
+---
+
+## Disclaimers & data use
+
+- **Independent project.** Not affiliated with or endorsed by the Government of Bangladesh. Asol never uses government logos as its own branding.
+- **Provenance, not truth.** Asol verifies who published a text, not whether it is correct. Not legal advice.
+- **Source data.** Public notices from official government channels, mirrored for verification under polite-crawling rules, always attributed to the issuing office. Personal data is minimised; a takedown contact will be published at first release.
+- **Test data.** Synthetic fakes used for testing are watermarked and never published unwatermarked.
