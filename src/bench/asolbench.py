@@ -1,0 +1,174 @@
+"""AsolBench v1 (plan §5.6, §6): verdicts on degraded genuine copies and on tampered copies of logged notices.
+
+    python -I src/bench/asolbench.py [dev|test] [n] [seed]    # default: dev 40 0
+
+For each sampled logged notice, page 1 of its own PDF is rendered at 300 dpi and turned into two queries:
+  GENUINE  downscaled and JPEG-compressed like a shared screenshot. Expected: MATCHES OFFICIAL (or NOT CURRENT).
+  TAMPERED one confidently read word with digits gets one digit changed, painted into the word's OCR box;
+           stamped "DEMO COPY — FAKE" (plan §5.6: never an unwatermarked fake); then degraded the same way.
+           Expected: ALTERED, with the changed word in the diff.
+Queries live in memory only; nothing is written but the report (data/cache/bench/).
+
+Split (§5.6 step 6), by office and by time: per issuer, notices sorted by issue date; the latest 30% are test.
+Tune on dev only (§6.4); the report records the split, the seed and the git commit.
+"""
+import collections
+import hashlib
+import json
+import random
+import re
+import subprocess
+import sys
+import time
+from datetime import date
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))  # runs under -I
+
+import pymupdf  # noqa: E402
+
+from src.ingest import CACHE, DB  # noqa: E402
+from src.ledger.store import Store  # noqa: E402
+from src.match import matcher as m  # noqa: E402
+from src.normalize import canon, ocr  # noqa: E402
+
+OUT = CACHE / "bench"
+TEST_SHARE = 0.3
+FONT = Path("C:/Windows/Fonts/Nirmala.ttc")  # shortcut: Windows only; point at a Noto Bengali file elsewhere
+SCREEN_DPI, JPEG_QUALITY = 110, 60  # roughly a phone screenshot of an A4 page, recompressed by a chat app
+TAMPER_CONF = 90.0
+BN, EN = "০১২৩৪৫৬৭৮৯", "0123456789"
+NUMBER = re.compile(r"[০-৯0-9][০-৯0-9.,/:\-]*")  # digits and punctuation only: drawable without shaping
+GREEN = (m.VERIFIED, m.MATCHES, m.NOT_CURRENT)  # a tampered copy given any of these was let through
+
+
+def split(rows):
+    """{notice_id: 'dev' | 'test'}: per issuer, the latest TEST_SHARE of notices by issue date are test."""
+    out, by_issuer = {}, collections.defaultdict(list)
+    for r in rows:
+        by_issuer[r["issuer_code"]].append(r)
+    for group in by_issuer.values():
+        group.sort(key=lambda r: (r["issued_on"], r["notice_id"]))
+        cut = len(group) - round(len(group) * TEST_SHARE)
+        for i, r in enumerate(group):
+            out[r["notice_id"]] = "dev" if i < cut else "test"
+    return out
+
+
+def bump(word):
+    """Change the last digit of word by one, in its own script. None if it has no digit."""
+    for i in range(len(word) - 1, -1, -1):
+        for digits in (BN, EN):
+            if word[i] in digits:
+                return word[:i] + digits[(digits.index(word[i]) + 1) % 10] + word[i + 1:]
+    return None
+
+
+def degrade(page_pix):
+    """A 300 dpi page -> what a shared screenshot looks like: downscaled, then JPEG."""
+    small = pymupdf.Pixmap(page_pix, round(page_pix.width * SCREEN_DPI / ocr.DPI),
+                           round(page_pix.height * SCREEN_DPI / ocr.DPI), None)
+    return small.tobytes("jpeg", jpg_quality=JPEG_QUALITY)
+
+
+def tamper(page_pix, word):
+    """Paint bump(word["text"]) over the word's box; stamp the watermark. Returns a 300 dpi Pixmap."""
+    doc = pymupdf.open()
+    page = doc.new_page(width=page_pix.width, height=page_pix.height)  # 1 unit = 1 pixel at 300 dpi
+    page.insert_image(page.rect, pixmap=page_pix)
+    l, t, w, h = word["box"]
+    new = bump(word["text"])
+    page.draw_rect(pymupdf.Rect(l - 2, t - 2, l + w + 2, t + h + 2), color=None, fill=(1, 1, 1))
+    # Digits and punctuation need no shaping: plain text, as wide as the old word, on its baseline.
+    page.insert_font(fontname="bn", fontfile=str(FONT))
+    size = w / pymupdf.Font(fontfile=str(FONT)).text_length(new, fontsize=1)
+    page.insert_text((l, t + h), new, fontname="bn", fontsize=size)
+    page.insert_text((page_pix.width * 0.2, page_pix.height * 0.93), "DEMO COPY — FAKE",
+                     fontsize=page_pix.width / 18, color=(0.8, 0, 0))
+    return page.get_pixmap(dpi=72, colorspace=pymupdf.csGRAY)  # 72 dpi of a pixel-sized page = 300 dpi
+
+
+def target_word(words, rng):
+    """A confidently read number (a date, a memo, an amount) from the page's own OCR (the text the log holds)."""
+    pool = [w for w in words if NUMBER.fullmatch(w["text"]) and bump(w["text"]) and w["conf"] >= TAMPER_CONF
+            and w["box"][3] >= 20]
+    return rng.choice(pool) if pool else None
+
+
+def run(part="dev", n=40, seed=0, today=None):
+    store = Store(str(DB))
+    rows = store.current()
+    parts = split(rows)
+    rng = random.Random(seed)
+    sample = [r for r in rows if parts[r["notice_id"]] == part]
+    sample = rng.sample(sample, min(n, len(sample)))
+    fp, cases = ocr.fingerprint(), []
+    for r in sample:
+        data = (CACHE / "raw" / r["raw_sha256"]).read_bytes()
+        page_pix = pymupdf.open(stream=data, filetype="pdf")[0].get_pixmap(dpi=ocr.DPI, colorspace=pymupdf.csGRAY)
+        t0 = time.monotonic()
+        res = m.check_image(store, degrade(page_pix), today=today)
+        cases.append(_case(r, "GENUINE", res, time.monotonic() - t0))
+        word = target_word(ocr.ocr_pdf(data, fp)["pages"][0], rng)
+        if word is None:
+            cases.append({**_case(r, "TAMPERED", None, 0), "verdict": "SKIPPED_NO_DIGIT_WORD"})
+            continue
+        t0 = time.monotonic()
+        res = m.check_image(store, degrade(tamper(page_pix, word)), today=today)
+        case = _case(r, "TAMPERED", res, time.monotonic() - t0)
+        old, new = canon.match(word["text"]), canon.match(bump(word["text"]))
+        case.update(changed=[old, new], right_words=any(old in d["official"] and new in d["shown"]
+                                                        for d in res["diff"]))
+        cases.append(case)
+    return report(part, n, seed, parts, cases)
+
+
+def _case(r, kind, res, secs):
+    if res is None:
+        return {"notice_id": r["notice_id"], "issuer": r["issuer_code"], "kind": kind}
+    return {"notice_id": r["notice_id"], "issuer": r["issuer_code"], "kind": kind, "verdict": res["verdict"],
+            "reason": res.get("reason"), "matched": (res.get("notice") or {}).get("notice_id"),
+            "seconds": round(secs, 1)}
+
+
+def report(part, n, seed, parts, cases):
+    gen = [c for c in cases if c["kind"] == "GENUINE"]
+    tam = [c for c in cases if c["kind"] == "TAMPERED" and c["verdict"] != "SKIPPED_NO_DIGIT_WORD"]
+
+    def share(k, total):
+        return {"n": k, "of": total, "pct": round(100 * k / total, 1) if total else None}
+    summary = {
+        "false_verified": share(sum(c["verdict"] in GREEN for c in tam), len(tam)),
+        "false_red": share(sum(c["verdict"] in (m.ALTERED, m.NOT_FOUND) for c in gen), len(gen)),
+        "genuine_matched_right_notice": share(sum(c["verdict"] in GREEN and c["matched"] == c["notice_id"]
+                                                  for c in gen), len(gen)),
+        "altered_recall": share(sum(c["verdict"] == m.ALTERED for c in tam), len(tam)),
+        "altered_with_right_words": share(sum(c["verdict"] == m.ALTERED and c["right_words"] for c in tam), len(tam)),
+        "abstention": share(sum(c["verdict"] == m.CANT for c in cases if c in gen or c in tam), len(gen) + len(tam)),
+        "abstention_reasons": dict(collections.Counter(c["reason"] for c in gen + tam if c["verdict"] == m.CANT)),
+        "verdicts": {k: dict(collections.Counter(c["verdict"] for c in cases if c["kind"] == k))
+                     for k in ("GENUINE", "TAMPERED")},
+    }
+    commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, cwd=ROOT)
+    dirty = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], capture_output=True,
+                           text=True, cwd=ROOT).stdout.strip()
+    split_sha = hashlib.sha256(json.dumps(sorted(parts.items())).encode()).hexdigest()[:16]
+    out = {"part": part, "n": n, "seed": seed, "commit": commit.stdout.strip() + ("+dirty" if dirty else ""),
+           "split_sha256": split_sha, "split_sizes": dict(collections.Counter(parts.values())),
+           "ocr_fingerprint": ocr.fingerprint(), "settings": {"screen_dpi": SCREEN_DPI, "jpeg": JPEG_QUALITY,
+                                                              "tamper_conf": TAMPER_CONF},
+           "run_at": date.today().isoformat(), "summary": summary, "cases": cases}
+    OUT.mkdir(parents=True, exist_ok=True)
+    path = OUT / f"{part}-n{n}-s{seed}-{out['commit']}.json"
+    path.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    out["path"] = str(path.relative_to(ROOT))
+    return out
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    a = sys.argv[1:]
+    res = run(a[0] if a else "dev", int(a[1]) if len(a) > 1 else 40, int(a[2]) if len(a) > 2 else 0)
+    print(json.dumps({k: res[k] for k in ("part", "n", "seed", "commit", "split_sizes", "summary", "path")},
+                     ensure_ascii=False, indent=1))
