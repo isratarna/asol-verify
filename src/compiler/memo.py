@@ -17,7 +17,8 @@ TO_ASCII = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
 # A segment may carry a part qualifier, ০০২০(অংশ-২); it stays in the key because it tells memos apart.
 SEG = rf"{DIGIT}+(?:\([^().\n]{{1,12}}\))?"
 # Linear-time: digit runs, '(' and '.' are disjoint and the qualifier is bounded, so there is one way to match.
-MEMO = re.compile(rf"(?<![০-৯0-9.])({SEG}(?:\.{SEG}){{4,}})(?:\s?[-/]\s?({DIGIT}{{1,6}}))?(?![০-৯0-9])")
+# OCR often puts a space after a dot inside a memo (০৬. ০০৪); one space is allowed there, never two.
+MEMO = re.compile(rf"(?<![০-৯0-9.])({SEG}(?:\. ?{SEG}){{4,}})(?:\s?[-/]\s?({DIGIT}{{1,6}}))?(?![০-৯0-9])")
 SCHEMES = {"enothi": (2, 2, 4, 3, 3, 2, 4, 2), "legacy": (2, 2, 4, 3, 2, 3, 2)}
 # Slash-separated memos (Education Board: উমা/পরী/২০২৬/২১৭৬), taken only after a স্মারক label because the shape
 # alone also matches dates and paths. Bounded segments keep it linear-time.
@@ -42,7 +43,7 @@ class Memo:
 
 
 def parse(match):
-    segs = match.group(1).translate(TO_ASCII).split(".")
+    segs = match.group(1).translate(TO_ASCII).replace(" ", "").split(".")
     tail = match.group(2) and match.group(2).translate(TO_ASCII)
     lens = tuple(len(seg.split("(")[0]) for seg in segs)
     for scheme, shape in SCHEMES.items():

@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS notice_version (
   raw_sha256      TEXT NOT NULL,
   published_on    DATE,               -- Gazette publication date, when the channel gives one
   ocr_fingerprint TEXT,
+  noise_filter    INTEGER,            -- version of the OCR noise filter (src/normalize/ocr.py)
   relations       TEXT NOT NULL,      -- JSON array
   prev_version    TEXT,
   log_index       INTEGER NOT NULL UNIQUE,
@@ -50,8 +51,6 @@ CREATE TABLE IF NOT EXISTS coverage (   -- where NOT FOUND may be claimed: an is
   note TEXT NOT NULL
 );
 """
-META_KEYS = ("notice_id", "source_url", "raw_sha256", "text_sha256", "fetched_at", "ocr_fingerprint", "type",
-             "valid_from", "valid_to", "relations", "label", "prev_version", "published_on")
 
 
 class Store:
@@ -63,7 +62,7 @@ class Store:
     def append(self, v):
         """v: notice_id, issuer_code, memo_no, issued_on, notice_type, text_canon, text_sha256, match_sha256, nums,
         valid_from, valid_to, recorded_from, label, source_url, raw_sha256, published_on, ocr_fingerprint,
-        relations. Returns the stored row."""
+        relations; optional status_reason, noise_filter. Returns the stored row."""
         prev = self.db.execute("SELECT * FROM notice_version WHERE notice_id = ? AND recorded_to IS NULL",
                                (v["notice_id"],)).fetchone()
         if prev and v["recorded_from"] < prev["recorded_from"]:
@@ -73,7 +72,8 @@ class Store:
                 "text_sha256": v["text_sha256"], "fetched_at": v["recorded_from"],
                 "ocr_fingerprint": v["ocr_fingerprint"], "type": v["notice_type"], "valid_from": v["valid_from"],
                 "valid_to": v["valid_to"], "relations": v["relations"], "label": v["label"],
-                "prev_version": prev["version_id"] if prev else None, "published_on": v["published_on"]}
+                "prev_version": prev["version_id"] if prev else None, "published_on": v["published_on"],
+                "status_reason": v.get("status_reason"), "noise_filter": v.get("noise_filter")}
         body = leaf.leaf(v["issuer_code"], v["memo_no"], date.fromisoformat(v["issued_on"]), v["match_sha256"],
                          v["nums"], meta)
         vid = hashlib.sha256(body).hexdigest()
@@ -82,13 +82,21 @@ class Store:
                 self.db.execute("UPDATE notice_version SET recorded_to = ? WHERE version_id = ?",
                                 (v["recorded_from"], prev["version_id"]))
             self.db.execute(
-                "INSERT INTO notice_version VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                "INSERT INTO notice_version VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (vid, v["notice_id"], v["issuer_code"], v["memo_no"], v["issued_on"], v["notice_type"],
                  v["text_canon"], v["text_sha256"], v["match_sha256"], json.dumps(v["nums"]), v["valid_from"],
-                 v["valid_to"], None, v["recorded_from"], None, v["label"], v["source_url"], v["raw_sha256"],
-                 v["published_on"], v["ocr_fingerprint"], json.dumps(v["relations"], ensure_ascii=False),
+                 v["valid_to"], v.get("status_reason"), v["recorded_from"], None, v["label"], v["source_url"],
+                 v["raw_sha256"], v["published_on"], v["ocr_fingerprint"], v.get("noise_filter"), json.dumps(v["relations"], ensure_ascii=False),
                  meta["prev_version"], size, body))
         return self.get(vid)
+
+    def close(self, notice_id, valid_to, reason, recorded_from):
+        """A new version of a notice whose validity ends at valid_to (exclusive), e.g. cancelled by another."""
+        cur = self.current("notice_id = ?", (notice_id,))[0]
+        v = {k: cur[k] for k in cur.keys()}
+        v.update(nums=json.loads(cur["nums"]), relations=json.loads(cur["relations"]), valid_to=valid_to,
+                 status_reason=reason, recorded_from=recorded_from)
+        return self.append(v)
 
     def review(self, raw_sha256, source_url, issuer_code, memo_no, issued_on, reasons, text_canon, recorded_at):
         with self.db:

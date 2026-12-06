@@ -154,8 +154,11 @@ def build(db=":memory:", cache=CACHE, workers=8):
                       "match_sha256": canon.sha256(canon.match(text)), "nums": ir["nums"], "valid_from": issued,
                       "valid_to": None, "recorded_from": rec["fetched_at"], "label": "OFFICIAL",
                       "source_url": rec["url"], "raw_sha256": rec["file"],
-                      "published_on": row["date"] if row else None, "ocr_fingerprint": fp, "relations": []})
+                      "published_on": row["date"] if row else None, "ocr_fingerprint": fp,
+                      "relations": ir["relations"]})
         counts["logged"] += 1
+
+    apply_relations(store, counts)
 
     for code in OFFICES:
         if code != "gazette" and captured[code]:
@@ -165,6 +168,29 @@ def build(db=":memory:", cache=CACHE, workers=8):
             store.set_coverage(code, OFFICES[code]["pages"][0], min(captured[code]), to,
                                "inferred from captured notices; Gazette-only issuers are not covered")
     return store, counts, reasons
+
+
+def apply_relations(store, counts):
+    """CANCELS -> a new version of the target, valid until the cancelling notice's date (plan §4.3, V5).
+
+    In log order, so a replay applies them identically. A target must be one logged notice issued earlier than
+    the notice that cancels it (V5: no ambiguity, no cycles); a target not in the log is counted, not guessed."""
+    for row in store.current():
+        for rel in json.loads(row["relations"]):
+            if rel["op"] != "CANCELS":
+                continue
+            targets = [t for t in store.lookup_memo(rel["target"]["value"]) if t["notice_id"] != row["notice_id"]]
+            if not targets:
+                counts["relation target not in the log"] += 1
+            elif len(targets) > 1:
+                counts["relation target ambiguous (V5)"] += 1
+            elif targets[0]["issued_on"] >= row["issued_on"]:
+                counts["relation target not earlier (V5)"] += 1
+            elif targets[0]["status_reason"] is None:
+                t = targets[0]
+                store.close(t["notice_id"], row["issued_on"], f"CANCELLED_BY:{row['notice_id']}",
+                            max(row["recorded_from"], t["recorded_from"]))
+                counts["relations applied"] += 1
 
 
 def publish(urls):

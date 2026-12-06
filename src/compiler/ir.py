@@ -16,6 +16,22 @@ HEAD_CHARS = 1500  # the type heading sits in the letterhead block
 MAX_NUMS = 8  # QR budget: 3 bytes a date, at most 32 bytes (plan §4.7)
 
 
+# CANCELS (plan §4.3): "<memo> [নং|নম্বর] [স্মারকে] [জারিকৃত] প্রজ্ঞাপন|পরিপত্র|আদেশ [এতদ্বারা] বাতিল করা হলো|বাতিল বলে
+# গণ্য হবে". Strict on purpose: the same verb also cancels committees, plots or parts of a notice, and anything
+# this does not match stays unrelated (abstain) rather than guessed.
+CANCEL_TAIL = re.compile(r"^\s*(?:নং|নম্বর)?\s*(?:স্মারকে)?\s*(?:জারিকৃত|জারীকৃত)?\s*(?:অফিস\s*আদেশ|প্রজ্ঞাপন|পরিপত্র|আদেশ)"
+                         r"(?:টি)?\s*(?:এতদ্বারা)?\s*বাতিল\s*(?:করা\s*হলো|করা\s*হল|বলে\s*গণ্য\s*হবে)")
+
+
+def relations(text, tokens):
+    out = []
+    for m in memo.find_memos(text):
+        if CANCEL_TAIL.match(text[m.end:m.end + 120]):
+            out.append({"op": "CANCELS", "target": {"span": span_of(tokens, m.start, m.end), "value": m.key},
+                        "scope": "WHOLE", "grammar": "cancel_v1"})
+    return out
+
+
 def tokenize(text):
     return [(m.start(), m.end()) for m in TOKEN.finditer(text)]
 
@@ -59,6 +75,6 @@ def compile_notice(text, source):
             break
     nums = list(dict.fromkeys(dt.isoformat() for *_, dt in dates.find_dates(text)))[:MAX_NUMS]
     return {"ir_version": IR_VERSION, "source": {**source, "tokens": len(tokens)}, "fields": fields,
-            "type": kind, "nums": nums, "relations": [],
+            "type": kind, "nums": nums, "relations": relations(text, tokens),
             "provenance": {"rules": sorted({f["grammar"] for f in fields.values() if "grammar" in f}),
                            "model": None, "prompt_sha256": None}}

@@ -51,6 +51,11 @@ def v3_grounded(ir, text):
             ok = False
         if not ok:
             out.append(f"V3_UNGROUNDED_{name.upper()}")
+    for rel in ir.get("relations", []):
+        lo, hi = rel["target"]["span"]
+        if not (0 <= lo < hi <= len(tokens)) or rel["target"]["value"] not in {
+                m.key for m in memo.find_memos(cut(text, tokens, rel["target"]["span"]))}:
+            out.append("V3_UNGROUNDED_RELATION")
     if set(ir["nums"]) - {d.isoformat() for *_, d in dates.find_dates(text)}:
         out.append("V3_UNGROUNDED_NUMS")
     return out
