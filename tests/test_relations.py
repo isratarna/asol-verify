@@ -24,6 +24,12 @@ CANCELLER = NOTICE.replace("০৫.০০.০০০০.১৪৭.১১.০১�
     .replace("পরীক্ষামূলক বিজ্ঞপ্তি: ১০ অক্টোবর ২০২৬ তারিখে অফিস খোলা থাকবে।",
              "এ মন্ত্রণালয়ের ০৫.০০.০০০০.১৪৭.১১.০১৪.২৫.০৬ নং স্মারকে জারিকৃত প্রজ্ঞাপন এতদ্বারা বাতিল করা হলো।")
 
+# Synthetic: the Election Commission's amendment wording (45 notices in the cache use it), aimed at NOTICE.
+AMENDER = CANCELLER.replace(
+    "এ মন্ত্রণালয়ের ০৫.০০.০০০০.১৪৭.১১.০১৪.২৫.০৬ নং স্মারকে জারিকৃত প্রজ্ঞাপন এতদ্বারা বাতিল করা হলো।",
+    "এ মন্ত্রণালয়ের ০৫.০০.০০০০.১৪৭.১১.০১৪.২৫.০৬ মূলে ০১ অক্টোবর ২০২৬ তারিখে জারীকৃত বিজ্ঞপ্তিতে নিম্নরূপ "
+    "সংশোধনী আনয়ন করা হইল:")
+
 
 class CompileTest(unittest.TestCase):
     def test_memo_split_by_a_space_after_a_dot(self):
@@ -36,19 +42,27 @@ class CompileTest(unittest.TestCase):
         ir["relations"][0]["target"]["value"] = "05.00.0000.147.11.014.25/09"
         self.assertEqual(v3_grounded(ir, CANCELLER), ["V3_UNGROUNDED_RELATION"])
 
+    def test_amendment_wordings(self):
+        self.assertEqual([(r["op"], r["target"]["value"]) for r in compile_notice(AMENDER, SOURCE)["relations"]],
+                         [("AMENDS", TARGET_KEY)])
+        circular = NOTICE.replace("পরীক্ষামূলক বিজ্ঞপ্তি:", "০৫.০০.০০০০.১৭০.১১.০১৬.২২.৯৬ নং পরিপত্র সংশোধনপূর্বক")
+        self.assertEqual([r["op"] for r in compile_notice(circular, SOURCE)["relations"]], ["AMENDS"])
+
     def test_a_mere_reference_is_not_a_relation(self):
         self.assertEqual(compile_notice(NOTICE, SOURCE)["relations"], [])
 
 
-def cancelling(target_issued="2026-10-01"):
+def cancelling(target_issued="2026-10-01", *later):
+    """NOTICE as bd/mopa/target, then each (name, text, serial, issued_on) in later; relations applied."""
     s = Store()
     t = version("bd/mopa/target")
     t["issued_on"] = t["valid_from"] = target_issued
     s.append(t)
-    c = version("bd/mopa/canceller", at="2026-12-06T07:00:00+00:00", text=CANCELLER)
-    c.update(memo_no="05.00.0000.147.11.014.25/07", issued_on="2026-11-01", valid_from="2026-11-01",
-             raw_sha256="cd" * 32, relations=compile_notice(CANCELLER, SOURCE)["relations"])
-    s.append(c)
+    for n, (name, text, serial, issued) in enumerate(later or [("canceller", CANCELLER, "07", "2026-11-01")]):
+        c = version(f"bd/mopa/{name}", at=f"2026-12-0{6 + n}T07:00:00+00:00", text=text)
+        c.update(memo_no=f"05.00.0000.147.11.014.25/{serial}", issued_on=issued, valid_from=issued,
+                 raw_sha256=f"{n:02d}" * 32, relations=compile_notice(text, SOURCE)["relations"])
+        s.append(c)
     s.set_coverage("mopa", "https://example.test/list", "2026-09-01", "2026-12-05", "test")
     counts = collections.Counter()
     ingest.apply_relations(s, counts)
@@ -58,7 +72,7 @@ def cancelling(target_issued="2026-10-01"):
 class ApplyTest(unittest.TestCase):
     def test_cancelled_notice_is_not_current(self):
         s, counts = cancelling()
-        self.assertEqual(counts, {"relations applied": 1})
+        self.assertEqual(counts, {"CANCELS: applied": 1})
         old, new = s.history("bd/mopa/target")
         self.assertEqual((new["valid_to"], new["status_reason"]), ("2026-11-01", "CANCELLED_BY:bd/mopa/canceller"))
         self.assertEqual(new["prev_version"], old["version_id"])
@@ -75,8 +89,22 @@ class ApplyTest(unittest.TestCase):
 
     def test_target_not_earlier_is_refused(self):
         s, counts = cancelling(target_issued="2026-11-02")
-        self.assertEqual(counts, {"relation target not earlier (V5)": 1})
+        self.assertEqual(counts, {"CANCELS: target not earlier (V5)": 1})
         self.assertEqual(len(s.history("bd/mopa/target")), 1)
+
+    def test_amended_then_cancelled(self):
+        s, counts = cancelling("2026-10-01", ("amender", AMENDER, "07", "2026-11-01"),
+                               ("canceller", CANCELLER.replace("২৫.০৭", "২৫.০৮"), "08", "2026-12-01"))
+        self.assertEqual(counts, {"AMENDS: applied": 1, "CANCELS: applied": 1})
+        _, amended, cancelled = s.history("bd/mopa/target")
+        self.assertEqual((amended["status_reason"], amended["valid_to"]), ("AMENDED_BY:bd/mopa/amender", None))
+        self.assertEqual((cancelled["status_reason"], cancelled["valid_to"]),
+                         ("CANCELLED_BY:bd/mopa/canceller", "2026-12-01"))
+
+    def test_amended_notice_is_in_force_but_not_current(self):
+        s, _ = cancelling("2026-10-01", ("amender", AMENDER, "07", "2026-11-01"))
+        self.assertTrue(s.status_as_of("bd/mopa/target", "2026-12-07")[1])
+        self.assertEqual(m.check_text(s, NOTICE, today=date(2026, 12, 7))["verdict"], m.NOT_CURRENT)
 
 
 if __name__ == "__main__":

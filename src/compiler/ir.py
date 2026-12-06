@@ -23,12 +23,22 @@ CANCEL_TAIL = re.compile(r"^\s*(?:নং|নম্বর)?\s*(?:স্মার�
                          r"(?:টি)?\s*(?:এতদ্বারা)?\s*বাতিল\s*(?:করা\s*হলো|করা\s*হল|বলে\s*গণ্য\s*হবে)")
 
 
+# AMENDS: the two forms found in the cached corpus (45 notices, nearly all Election Commission Gazette
+# notices): "<memo> মূলে ... জারীকৃত ... বিজ্ঞপ্তিতে নিম্নরূপ সংশোধনী আনয়ন করা হইল" and "<memo> নং পরিপত্র
+# সংশোধনপূর্বক". The word between বিজ্ঞপ্তিতে and সংশোধনী is any one token, because OCR misreads নিম্নরূপ.
+AMEND_TAIL = re.compile(r"^\s*(?:মূলে|মুলে)[^।]{0,160}?(?:বিজ্ঞপ্তি|প্রজ্ঞাপন|পরিপত্র)(?:তে|টিতে)\s*\S+\s*সংশোধনী\s*"
+                        r"(?:আনয়ন|করা)|^\s*(?:নং|নম্বর)?\s*(?:পরিপত্র|প্রজ্ঞাপন|বিজ্ঞপ্তি)\s*সংশোধন\s*পূর্বক")
+
+
 def relations(text, tokens):
     out = []
     for m in memo.find_memos(text):
-        if CANCEL_TAIL.match(text[m.end:m.end + 120]):
-            out.append({"op": "CANCELS", "target": {"span": span_of(tokens, m.start, m.end), "value": m.key},
-                        "scope": "WHOLE", "grammar": "cancel_v1"})
+        tail = text[m.end:m.end + 200]
+        for op, scope, grammar, rule in (("CANCELS", "WHOLE", "cancel_v1", CANCEL_TAIL),
+                                         ("AMENDS", "PART", "amend_v1", AMEND_TAIL)):
+            if rule.match(tail):
+                out.append({"op": op, "target": {"span": span_of(tokens, m.start, m.end), "value": m.key},
+                            "scope": scope, "grammar": grammar})
     return out
 
 

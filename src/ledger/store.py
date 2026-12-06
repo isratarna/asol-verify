@@ -91,7 +91,8 @@ class Store:
         return self.get(vid)
 
     def close(self, notice_id, valid_to, reason, recorded_from):
-        """A new version of a notice whose validity ends at valid_to (exclusive), e.g. cancelled by another."""
+        """A new version of a notice with a status reason, e.g. cancelled (validity ends at valid_to, exclusive) or
+        amended (valid_to None: still in force) by another notice."""
         cur = self.current("notice_id = ?", (notice_id,))[0]
         v = {k: cur[k] for k in cur.keys()}
         v.update(nums=json.loads(cur["nums"]), relations=json.loads(cur["relations"]), valid_to=valid_to,

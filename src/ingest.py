@@ -171,26 +171,29 @@ def build(db=":memory:", cache=CACHE, workers=8):
 
 
 def apply_relations(store, counts):
-    """CANCELS -> a new version of the target, valid until the cancelling notice's date (plan §4.3, V5).
+    """Relations -> new versions of their targets (plan §4.3, V5). CANCELS: valid until the cancelling notice's
+    date. AMENDS: still in force, but its text is no longer the current one (a copy of it is NOT CURRENT).
 
     In log order, so a replay applies them identically. A target must be one logged notice issued earlier than
-    the notice that cancels it (V5: no ambiguity, no cycles); a target not in the log is counted, not guessed."""
+    the notice that relates to it (V5: no ambiguity, no cycles); a target not in the log is counted, not guessed.
+    Each relation is recorded once; a cancelled notice takes no further relations."""
     for row in store.current():
         for rel in json.loads(row["relations"]):
-            if rel["op"] != "CANCELS":
-                continue
             targets = [t for t in store.lookup_memo(rel["target"]["value"]) if t["notice_id"] != row["notice_id"]]
             if not targets:
-                counts["relation target not in the log"] += 1
+                counts[f"{rel['op']}: target not in the log"] += 1
             elif len(targets) > 1:
-                counts["relation target ambiguous (V5)"] += 1
+                counts[f"{rel['op']}: target ambiguous (V5)"] += 1
             elif targets[0]["issued_on"] >= row["issued_on"]:
-                counts["relation target not earlier (V5)"] += 1
-            elif targets[0]["status_reason"] is None:
+                counts[f"{rel['op']}: target not earlier (V5)"] += 1
+            else:
                 t = targets[0]
-                store.close(t["notice_id"], row["issued_on"], f"CANCELLED_BY:{row['notice_id']}",
+                reason = f"{'CANCELLED' if rel['op'] == 'CANCELS' else 'AMENDED'}_BY:{row['notice_id']}"
+                if (t["status_reason"] or "").startswith("CANCELLED_BY:") or any(h["status_reason"] == reason for h in store.history(t["notice_id"])):
+                    continue
+                store.close(t["notice_id"], row["issued_on"] if rel["op"] == "CANCELS" else None, reason,
                             max(row["recorded_from"], t["recorded_from"]))
-                counts["relations applied"] += 1
+                counts[f"{rel['op']}: applied"] += 1
 
 
 def publish(urls):

@@ -231,6 +231,12 @@ function NoticeCard({ notice }: { notice: Notice }) {
             <dd>{notice.status_reason.slice("CANCELLED_BY:".length)}</dd>
           </>
         )}
+        {notice.status_reason?.startsWith("AMENDED_BY:") && (
+          <>
+            <dt>সংশোধন করেছে · Amended by</dt>
+            <dd>{notice.status_reason.slice("AMENDED_BY:".length)}</dd>
+          </>
+        )}
         <dt>উৎস · Source</dt>
         <dd>
           <a href={notice.source_url} target="_blank" rel="noreferrer noopener">
