@@ -1,0 +1,188 @@
+"""A screenshot, PDF or pasted text -> exactly one verdict, with evidence (plan §2.2, §4.5).
+
+Fail closed: anything the rules below do not positively establish is CAN'T VERIFY. OCR noise can never produce a
+green verdict, and the image path tops out at MATCHES OFFICIAL; only the exact logged bytes earn VERIFIED.
+"""
+import difflib
+import hashlib
+import re
+import unicodedata
+from datetime import date
+
+import pymupdf
+
+from src.compiler import dates, memo
+from src.compiler.ir import compile_notice, tokenize
+from src.engine import invariants
+from src.engine.diffproof import v4
+from src.normalize import canon, ocr
+
+VERIFIED, MATCHES, NOT_CURRENT, ALTERED, NOT_FOUND, CANT = (
+    "VERIFIED", "MATCHES_OFFICIAL", "NOT_CURRENT", "ALTERED", "NOT_FOUND", "CANT_VERIFY")
+SHINGLE = 3
+CANDIDATE_MIN = 0.15  # shingle overlap to consider a notice at all
+MATCH_MIN = 0.35      # overlap for "this is that notice"; below it a query has no counterpart in the log
+TIE_GAP = 0.05        # V1: a runner-up this close means two notices fit, so no unique match
+MAX_PAGES = 20
+MAX_PIXELS = 40_000_000
+# Letterhead names of the monitored offices, as printed (NFC). Used only to say which office a query claims.
+ISSUER_NAMES = {
+    "mopa": r"জনপ্রশাসন\s*মন্ত্রণালয়",
+    "mohpw": r"গৃহায়ন\s*ও\s*গণপূর্ত\s*মন্ত্রণালয়",
+    "nbr": r"জাতীয়\s*রাজস্ব\s*বোর্ড",
+    "bisecb": r"উচ্চ\s*মাধ্যমিক\s*শিক্ষা\s*বোর্ড,?\s*কুমিল্লা",
+}
+ISSUER_RX = {k: re.compile(unicodedata.normalize("NFC", v)) for k, v in ISSUER_NAMES.items()}
+
+
+def shingles(words):
+    return {tuple(words[i:i + SHINGLE]) for i in range(max(1, len(words) - SHINGLE + 1))}
+
+
+def overlap(q, c):
+    """Share of the query's shingles found in the candidate: a cropped screenshot still scores high."""
+    return len(q & c) / len(q) if q else 0.0
+
+
+def claimed_issuer(text):
+    head = text[:1500]
+    found = [k for k, rx in ISSUER_RX.items() if rx.search(head)]
+    return found[0] if len(found) == 1 else None
+
+
+def critical(word):
+    return any(ch.isdigit() for ch in word)  # dates, memo numbers, counts, amounts (digits already ASCII)
+
+
+def _memo_keys(text):
+    keys = [m.key for m in memo.find_memos(text)]
+    # The measured OCR failure: a leading Bangla ৪ read as Latin 8. Only for finding candidates, never deciding.
+    return keys + [re.sub(r"^8", "4", k) for k in keys if k.startswith("8")]
+
+
+def candidates(store, words, keys, issuer):
+    rows = {r["version_id"]: r for k in keys for r in store.lookup_memo(k)}
+    if not rows:
+        rows = {r["version_id"]: r for r in (store.current("issuer_code = ?", (issuer,)) if issuer
+                                             else store.current())}
+    q = shingles(words)
+    scored = [(overlap(q, shingles(canon.match(r["text_canon"]).split())), r) for r in rows.values()]
+    return sorted([s for s in scored if s[0] >= CANDIDATE_MIN], key=lambda s: -s[0])
+
+
+def align(official, query, conf):
+    """difflib alignment -> changed regions [(official words, query words, query confidences, at_edge)]."""
+    out = []
+    ops = difflib.SequenceMatcher(None, official, query, autojunk=False).get_opcodes()
+    for n, (op, i1, i2, j1, j2) in enumerate(ops):
+        if op != "equal":
+            edge = op == "delete" and (n == 0 or n == len(ops) - 1)  # cropped off the top or bottom
+            out.append((official[i1:i2], query[j1:j2], conf[j1:j2], edge))
+    return out
+
+
+def _gate(verdict, row, result):
+    """The one place a green verdict leaves the matcher: the logged notice must still pass V2, V3 and V6."""
+    if verdict in (VERIFIED, MATCHES, NOT_CURRENT) and row is not None:
+        ir = compile_notice(row["text_canon"], {})
+        failed = invariants.v2_structure(ir) + invariants.v3_grounded(ir, row["text_canon"]) + \
+            invariants.v6_temporal(ir, row["text_canon"])
+        if failed:
+            return {**result, "verdict": CANT, "reason": "LOGGED_NOTICE_FAILS_INVARIANTS", "invariants": failed}
+    return {**result, "verdict": verdict}
+
+
+def _notice(row):
+    return {k: row[k] for k in ("notice_id", "issuer_code", "memo_no", "issued_on", "notice_type", "source_url",
+                                "raw_sha256", "recorded_from", "log_index", "valid_from", "valid_to",
+                                "status_reason", "text_canon")}
+
+
+def _status(store, row, today):
+    _, in_force = store.status_as_of(row["notice_id"], today.isoformat())
+    return in_force is not False and not row["status_reason"]
+
+
+def check_pdf(store, data, today=None):
+    rows = store.by_raw(hashlib.sha256(data).hexdigest())
+    if len(rows) == 1:
+        row, today = rows[0], today or date.today()
+        verdict = VERIFIED if _status(store, row, today) else NOT_CURRENT
+        return _gate(verdict, row, {"reason": "EXACT_LOGGED_BYTES", "notice": _notice(row), "diff": [],
+                                    "red_flags": [], "proof": store.inclusion_proof(row["log_index"])})
+    pages = ocr.ocr_pdf(data, cache=False, max_pages=MAX_PAGES)["pages"]  # a query is never stored
+    words = [w for p in pages for w in p]
+    return check_text(store, ocr.text(pages), [w["conf"] for w in words], today=today)
+
+
+def check_image(store, image_bytes, today=None):
+    # Decode with MuPDF and re-encode as greyscale PNG: Tesseract never parses the uploaded bytes directly,
+    # and a huge image is refused before OCR.
+    try:
+        pix = pymupdf.Pixmap(image_bytes)
+    except Exception as e:  # MuPDF raises its own error types for undecodable input
+        raise ValueError("unreadable image") from e
+    if pix.width * pix.height > MAX_PIXELS:
+        raise ValueError("image too large")
+    if pix.n - pix.alpha != 1:
+        pix = pymupdf.Pixmap(pymupdf.csGRAY, pix)
+    words = ocr.ocr_png(pix.tobytes("png"))
+    return check_text(store, ocr.text([words]), [w["conf"] for w in words], today=today)
+
+
+def check_text(store, text, conf=None, today=None, issuer=None):
+    """conf: OCR confidence per word of text (None for typed or pasted text: every word is as read)."""
+    today = today or date.today()
+    display = canon.display(text)
+    words = canon.match(display).split()
+    if conf is None or len(conf) != len(words):
+        conf = [100.0] * len(words) if conf is None else None
+    if conf is None:
+        return {"verdict": CANT, "reason": "OCR_WORDS_UNALIGNED", "notice": None, "diff": [], "red_flags": []}
+    flags = dates.red_flags(display)
+    issuer = issuer or claimed_issuer(display)
+    base = {"notice": None, "diff": [], "red_flags": flags, "claimed_issuer": issuer}
+
+    scored = candidates(store, words, _memo_keys(display), issuer)
+    if scored and scored[0][0] >= MATCH_MIN:
+        if len(scored) > 1 and scored[1][0] >= scored[0][0] - TIE_GAP and \
+                scored[1][1]["notice_id"] != scored[0][1]["notice_id"]:
+            return {**base, "verdict": CANT, "reason": "V1_NO_UNIQUE_MATCH",
+                    "candidates": [_notice(r) for _, r in scored[:3]]}
+        score, row = scored[0]
+        official = canon.match(row["text_canon"]).split()
+        changes = align(official, words, conf)
+        diff = [{"official": " ".join(o), "shown": " ".join(q), "confidence": min(c, default=None)}
+                for o, q, c, edge in changes if not edge]
+        result = {**base, "notice": _notice(row), "similarity": round(score, 3), "diff": diff}
+        real = [(o, q, c) for o, q, c, edge in changes if not edge]
+        crit = [(o, q, c) for o, q, c in real if any(map(critical, o + q))]
+        confident = all(c and min(c) >= invariants.CONF_MIN for _, _, c in real)
+        if crit:
+            if confident and not v4(official, words, [w for o, *_ in changes for w in o],
+                                    [w for _, q, *_ in changes for w in q]):
+                return {**result, "verdict": ALTERED, "reason": "CRITICAL_WORDS_DIFFER"}
+            return {**result, "verdict": CANT, "reason": "POSSIBLE_DIFFERENCE_COMPARE_YOURSELF"}
+        if any(c and min(c) >= invariants.CONF_MIN for _, _, c in real) or any(not q for _, q, _ in real):
+            return {**result, "verdict": CANT, "reason": "WORDS_DIFFER_COMPARE_YOURSELF"}
+        verdict = MATCHES if _status(store, row, today) else NOT_CURRENT
+        return _gate(verdict, row, {**result, "reason": "ALL_CRITICAL_FIELDS_IDENTICAL"})
+
+    held = [r for k in _memo_keys(display) for r in store.reviews("memo_no = ?", (k,))]
+    q = shingles(words)
+    held += [r for r in store.reviews("text_canon IS NOT NULL")
+             if overlap(q, shingles(canon.match(r["text_canon"]).split())) >= MATCH_MIN]
+    if held:
+        return {**base, "verdict": CANT, "reason": "MATCHES_A_NOTICE_HELD_FOR_REVIEW",
+                "held": [r["source_url"] for r in held]}
+    cov = store.coverage(issuer) if issuer else None
+    if cov is None:
+        return {**base, "verdict": CANT, "reason": "ISSUER_NOT_MONITORED" if issuer else "ISSUER_UNKNOWN"}
+    claimed = dates.dual_date(display)
+    claimed = claimed[2] if claimed else next((d for *_, d in dates.find_dates(display)), None)
+    if claimed is None:
+        return {**base, "verdict": CANT, "reason": "NO_DATE_TO_CHECK_COVERAGE"}
+    if not cov["covered_from"] <= claimed.isoformat() <= cov["covered_to"]:
+        return {**base, "verdict": CANT, "reason": "DATE_OUTSIDE_COVERAGE", "coverage": dict(cov)}
+    return {**base, "verdict": NOT_FOUND, "reason": "MONITORED_ISSUER_HAS_NO_SUCH_NOTICE", "coverage": dict(cov),
+            "log_size": store.size(), "log_root": store.root().hex()}
