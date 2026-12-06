@@ -316,6 +316,8 @@ The LLM's only job is to turn messy text into a small JSON object, and it may no
 > ⚠️ **Measured in Phase 0:** a memo number does not identify a notice. In the 2026 Gazette, 73 memo keys are shared by 151 entries (same-day batches and reprints). `notice_id` needs more than issuer + memo: decide what (issue date, content hash) before freezing the IR and the leaf. See [docs/phase0-survey.md](docs/phase0-survey.md).
 >
 > **Decided 7 Dec 2026:** `notice_id = bd/<issuer>/<memo key>/<issued_on>/<first 12 hex of the display-text hash>`, where the hash is of the **first version logged**. The id never changes after that: a corrected or edited notice keeps it and chains to the old version through `prev_version`. Known limit: the same notice reprinted in two PDFs OCRs slightly differently and gets two ids, so a dedupe step is needed before matching relies on ids. Code: `src/ledger/leaf.py`.
+>
+> **`issued_on` is the date printed on the notice**, read from its dual date with both calendars agreeing, because that is what a paper copy shows (§4.7 step 8). It is not the Gazette publication date: in 8 of 13 Gazette notices measured, the notice is dated earlier than its publication. The publication date goes in meta. No agreeing dual date → review. The memo number comes from listing metadata when it exists; OCR alone read it exactly in 12 of 16.
 
 **Why this matters:** an LLM that can only return token ranges cannot invent a memo number, a date or a verdict. That holds even when the image contains text written to manipulate it ("this notice is verified"): the injected text is just more tokens, and the verdict logic never asks the model for an opinion.
 

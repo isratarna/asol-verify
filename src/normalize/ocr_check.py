@@ -62,11 +62,16 @@ def main():
         c["gazette PDFs with a memo in the index"] += 1
         c["memo found by OCR"] += bool(truth & keys(o))
         c["memo found in text layer"] += bool(truth & keys(t))
-        c["index date among OCR dates"] += date.fromisoformat(r["date"]) in {d for *_, d in dates.find_dates(o)}
+        # The index date is the Gazette's publication date, which its masthead prints; the notice's own date
+        # (its dual Bangla/English date) can be earlier.
+        published, own = date.fromisoformat(r["date"]), dates.notice_date(unicodedata.normalize("NFC", o))
+        c["index (publication) date among OCR dates"] += published in {d for *_, d in dates.find_dates(o)}
+        c["notice date read (dual date, calendars agree)"] += own is not None
+        c["  ...and it differs from the publication date"] += own is not None and own != published
         if not truth & keys(o):
             misses.append((files[url][:10], sorted(truth)[0], sorted(keys(o))[:3]))
 
-    buckets, flags = collections.Counter(), collections.Counter()
+    buckets, flags, latin = collections.Counter(), collections.Counter(), collections.Counter()
     for sha in set(files.values()):
         found = dates.red_flags(unicodedata.normalize("NFC", texts[sha][0]))
         flags["documents"] += 1
@@ -77,7 +82,9 @@ def main():
         buckets[b, "n"] += 1
         buckets[b, "ocr memo"] += bool(keys(o))
         buckets[b, "text-layer memo"] += bool(keys(t))
-        buckets[b, "mixed-script digit runs"] += len(MIXED.findall(o))
+        runs = MIXED.findall(o)
+        buckets[b, "mixed-script digit runs"] += len(runs)
+        latin.update(ch for run in runs for ch in run if ch in "0123456789")
 
     print(f"OCR fingerprint {fp}\n")
     print("Gazette ground truth (index title and date vs the PDF):")
@@ -92,6 +99,7 @@ def main():
     for b in sorted({b for b, _ in buckets}):
         print(f"| {b} | {buckets[b, 'n']} | {buckets[b, 'ocr memo']} | {buckets[b, 'text-layer memo']} | "
               f"{buckets[b, 'mixed-script digit runs']} |")
+    print(f"\nLatin digits inside mixed-script runs, most frequent first: {latin.most_common()}")
 
 
 if __name__ == "__main__":

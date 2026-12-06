@@ -4,6 +4,9 @@ notice_id = bd/<issuer>/<memo key>/<issued_on>/<first 12 hex of the first-seen d
 A memo number alone is shared by ~11% of Gazette entries (docs/phase0-survey.md), so the issue date and the
 text hash tell same-memo notices apart. The hash is of the FIRST version ever logged, and the id is then
 fixed: a corrected or edited notice keeps its id and chains to the old version through prev_version.
+issued_on is the date printed on the notice (its dual date, both calendars agreeing: compiler.dates.notice_date),
+because that is what a paper copy shows. It is NOT the Gazette publication date, which can be days later and
+belongs in meta.
 shortcut: the same notice reprinted in two PDFs OCRs slightly differently and gets two ids; a dedupe step
 (memo + date + text similarity) is needed before that matters in the matcher.
 

@@ -41,16 +41,18 @@ These are first measurements from one non-random sample of 37–40 files per off
 **Results:**
 
 - **Memo numbers: OCR 12 of 16, text layer 4 of 16.** Ground truth is the memo number in the Gazette index title (HTML), for the 16 cached Gazette PDFs whose title carries one.
-- **All 4 OCR misses are the same error:** a leading Bangla ৪ read as Latin 8 (`88.00…` for `48.00…`, `846.00…` for `46.00…`). Forcing `-l ben` gives the same result on the file tried.
-- **Issue dates: 16 of 16.** The index date is among the dates OCR finds in every one of the 16.
+- **All 4 OCR misses involve a leading Bangla ৪ and Latin 8:** three substitutions (`88.00…` for `48.00…`, `86.00…` for `46.00…`) and one extra digit (`846.00…` for `46.00…`). *Unscripted spot check: forcing `-l ben` on one other file with the same error gave the same result.*
+- **The index date is the Gazette's publication date, not the notice's date.** OCR finds it in all 16, but it comes from the masthead, which every extraordinary Gazette prints, so this says nothing about reading the notice's own date.
+- **The notice's own date** (its dual Bangla/English date, both calendars agreeing on one line: `dates.notice_date`) is read in 13 of 16. In 8 of those 13 it is earlier than the publication date. There is no independent ground truth for it yet; the two calendars agreeing is the only check.
 - **OCR finds a memo number in far more documents than the text layer does:** 66 of 83 scans (text layer: 0), 18 of 19 scans with an OCR layer (0), 13 of 32 legacy-font files (8), and 11 of 33 Unicode files (11).
-- **Mixed Bangla/Latin digit runs are common in OCR text** (1,726 in the 83 scans), and they are not one confusion: Latin `1` (a misread `/` or ১) is the most frequent, then `0` and `9`. A blanket "Latin digit → Bangla digit" fix would corrupt text, so none is applied.
+- **Mixed Bangla/Latin digit runs are common in OCR text** (1,726 in the 83 scans), and they are not one confusion: Latin `1` is the most frequent (2,028; often a misread `/` or ১), then `0` (746) and `9` (404); `8` is 218. A blanket "Latin digit → Bangla digit" fix would corrupt text, so none is applied.
 - **Date red flags on these genuine notices:** BANGLA_AND_ENGLISH_DATES_DISAGREE on 11 of 194 documents, WEEKDAY_DOES_NOT_MATCH_DATE on 1. The check compares every date in the text, including dates of referenced older notices, and OCR garbles some English dates. It stays a weak signal.
 
 **What this means for the plan:**
 
 - **The legacy-font converter is dropped.** OCR reads the SutonnyMJ files like any other page, so a per-span converter adds a second text path without adding coverage. If a later measurement shows legacy files OCR worse than the rest, reconsider.
-- **Identity fields come from structured listing metadata when it exists** (the Gazette index, the portal listing), not from OCR. OCR's memo number and date are a cross-check; a disagreement sends the notice to review, never to the log as-is. At 12 of 16 exact, OCR alone cannot key the log.
+- **The memo number comes from structured listing metadata when it exists** (the Gazette index, the portal listing), not from OCR. OCR's memo number is a cross-check; a disagreement sends the notice to review, never to the log as-is. At 12 of 16 exact, OCR alone cannot key the log.
+- **`issued_on` is the date printed on the notice**, because that is what a paper copy shows and what the verifier asks the reader to compare (§4.7 step 8). It is read from the dual date with both calendars agreeing; no agreeing dual date sends the notice to review. The publication date from the listing goes in the leaf's meta.
 - **The matcher must expect ৪/8 confusion** in screenshots. It may use it to find candidates, never to declare a match (§4.5: OCR noise can never produce a green verdict).
 - **n = 16 is small.** Grow the ground-truth set before quoting an accuracy rate.
 

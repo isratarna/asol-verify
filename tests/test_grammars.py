@@ -101,6 +101,16 @@ class FindDatesTest(unittest.TestCase):
         self.assertEqual(text[found[0][0]:found[0][1]], "১৬ আশ্বিন ১৪৩৩")
         self.assertEqual(dates.red_flags(text), [])
 
+    def test_notice_date_skips_gazette_masthead(self):
+        # Masthead (publication date) first, then the notice's own dual date, as in an extraordinary Gazette.
+        text = "সোমবার, ডিসেম্বর ২, ২০২৪\nপ্রজ্ঞাপন\nতারিখ: ০২ অগ্রহায়ণ ১৪৩১/১৭ নভেম্বর ২০২৪"
+        self.assertEqual(dates.notice_date(text), date(2024, 11, 17))
+
+    def test_notice_date_needs_both_calendars_on_one_line(self):
+        self.assertIsNone(dates.notice_date("তারিখ: ১৭ নভেম্বর ২০২৪"))
+        self.assertIsNone(dates.notice_date("০২ অগ্রহায়ণ ১৪৩১\n১৭ নভেম্বর ২০২৪"))
+        self.assertIsNone(dates.notice_date("০২ অগ্রহায়ণ ১৪৩১/১৮ নভেম্বর ২০২৪"))
+
     def test_doctored_english_date_is_flagged(self):
         text = NFC("তারিখ: ১৬ আশ্বিন ১৪৩৩ / ০২ অক্টোবর ২০২৬")
         self.assertEqual(dates.red_flags(text), ["BANGLA_AND_ENGLISH_DATES_DISAGREE"])
