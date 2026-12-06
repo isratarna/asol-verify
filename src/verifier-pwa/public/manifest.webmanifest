@@ -1,0 +1,9 @@
+{
+  "name": "আসল যাচাই · Asol verifier",
+  "short_name": "আসল",
+  "start_url": "/verify/",
+  "display": "standalone",
+  "background_color": "#f6f5f1",
+  "theme_color": "#14532d",
+  "icons": []
+}

@@ -1,0 +1,20 @@
+{
+  "name": "asol-verifier",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "node --test src/verify.test.ts"
+  },
+  "dependencies": {
+    "@noble/curves": "2.4.0",
+    "@noble/hashes": "2.5.0",
+    "jsqr": "1.4.0"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2",
+    "vite": "8.4.1",
+    "@types/node": "24.19.4"
+  }
+}
