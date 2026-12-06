@@ -1,0 +1,237 @@
+import { useState } from "react";
+import { FLAGS, REASONS, VERDICTS, type Verdict } from "./i18n";
+
+type Notice = {
+  notice_id: string;
+  issuer_code: string;
+  memo_no: string;
+  issued_on: string;
+  notice_type: string;
+  source_url: string;
+  raw_sha256: string;
+  recorded_from: string;
+  log_index: number;
+  text_canon: string;
+};
+
+type Result = {
+  verdict: Verdict;
+  reason: string;
+  notice: Notice | null;
+  diff: { official: string; shown: string; confidence: number | null }[];
+  red_flags: string[];
+  claimed_issuer?: string | null;
+  coverage?: { covered_from: string; covered_to: string; channel: string };
+  log_size?: number;
+  checkpoint?: string | null;
+  proof?: string[];
+};
+
+async function post(body: FormData): Promise<Result> {
+  const r = await fetch("/api/check", { method: "POST", body });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail ?? r.statusText);
+  return r.json();
+}
+
+export default function App() {
+  const [text, setText] = useState("");
+  const [memo, setMemo] = useState("");
+  const [result, setResult] = useState<Result | null>(null);
+  const [found, setFound] = useState<Notice[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function run(job: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    setResult(null);
+    setFound(null);
+    try {
+      await job();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const checkFile = (file: File) =>
+    run(async () => {
+      const body = new FormData();
+      body.append("file", file);
+      setResult(await post(body));
+    });
+
+  const checkText = () =>
+    run(async () => {
+      const body = new FormData();
+      body.append("text", text);
+      setResult(await post(body));
+    });
+
+  const lookup = () =>
+    run(async () => {
+      const r = await fetch(`/api/lookup?memo=${encodeURIComponent(memo)}`);
+      if (!r.ok) throw new Error(r.statusText);
+      setFound((await r.json()).notices);
+    });
+
+  return (
+    <main>
+      <header>
+        <h1>
+          আসল? <span className="en">Is this notice real?</span>
+        </h1>
+        <p>
+          সরকারি নোটিশের স্ক্রিনশট, ছবি বা PDF দিন — দেখুন দপ্তর সত্যিই এটি প্রকাশ করেছে কি না।
+          <span className="en"> Give a screenshot, photo or PDF of a government notice to see whether the office really published it.</span>
+        </p>
+      </header>
+
+      <section className="inputs">
+        <label className="drop">
+          <input
+            type="file"
+            accept="application/pdf,image/png,image/jpeg"
+            disabled={busy}
+            onChange={(e) => e.target.files?.[0] && checkFile(e.target.files[0])}
+          />
+          <strong>ছবি বা PDF বেছে নিন</strong>
+          <span className="en">Choose an image or PDF</span>
+        </label>
+
+        <div className="row">
+          <textarea
+            placeholder="অথবা নোটিশের লেখা এখানে পেস্ট করুন · or paste the notice text"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
+          <button disabled={busy || !text.trim()} onClick={checkText}>
+            যাচাই করুন <span className="en">Check</span>
+          </button>
+        </div>
+
+        <div className="row">
+          <input
+            placeholder="স্মারক নম্বর · memo number"
+            value={memo}
+            onChange={(e) => setMemo(e.target.value)}
+          />
+          <button disabled={busy || !memo.trim()} onClick={lookup}>
+            খুঁজুন <span className="en">Look up</span>
+          </button>
+        </div>
+      </section>
+
+      {busy && <p className="busy">পড়া হচ্ছে… Reading…</p>}
+      {error && <p className="error">{error}</p>}
+      {result && <Verdict result={result} />}
+      {found && (
+        <section>
+          <h2>
+            {found.length} টি দাপ্তরিক নোটিশ <span className="en">official notice(s)</span>
+          </h2>
+          {found.map((n) => (
+            <NoticeCard key={n.notice_id} notice={n} />
+          ))}
+        </section>
+      )}
+
+      <footer>
+        "যাচাইকৃত" মানে দপ্তর হুবহু এই লেখা প্রকাশ করেছে — বিষয়বস্তু সত্য বা সঠিক তা নয়।
+        <span className="en"> "Verified" means the office published this exact text, never that its content is true.</span>
+      </footer>
+    </main>
+  );
+}
+
+function Verdict({ result }: { result: Result }) {
+  const v = VERDICTS[result.verdict];
+  const reason = REASONS[result.reason];
+  return (
+    <section className={`verdict ${v.tone}`}>
+      <h2>
+        {v.icon} {v.bn} <span className="en">{v.en}</span>
+      </h2>
+      {reason && (
+        <p>
+          {reason.bn} <span className="en">{reason.en}</span>
+        </p>
+      )}
+      {result.coverage && (
+        <p className="meta">
+          নজরে থাকা সময় · coverage: {result.coverage.covered_from} – {result.coverage.covered_to}
+          {result.log_size !== undefined && ` · log size ${result.log_size}`}
+        </p>
+      )}
+      {result.diff.length > 0 && (
+        <table className="diff">
+          <thead>
+            <tr>
+              <th>দাপ্তরিক · Official</th>
+              <th>আপনার কপিতে · In your copy</th>
+            </tr>
+          </thead>
+          <tbody>
+            {result.diff.map((d, i) => (
+              <tr key={i}>
+                <td>
+                  <del>{d.official || "—"}</del>
+                </td>
+                <td>
+                  <ins>{d.shown || "—"}</ins>
+                  {d.confidence !== null && d.confidence < 80 && <small> (অস্পষ্ট · unclear)</small>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {result.red_flags.length > 0 && (
+        <ul className="flags">
+          {result.red_flags.map((f) => (
+            <li key={f}>
+              ⚠️ {FLAGS[f]?.bn ?? f} <span className="en">{FLAGS[f]?.en}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {result.notice && <NoticeCard notice={result.notice} />}
+      {result.checkpoint && (
+        <details>
+          <summary>স্বাক্ষরিত চেকপয়েন্ট · Signed checkpoint</summary>
+          <pre>{result.checkpoint}</pre>
+        </details>
+      )}
+    </section>
+  );
+}
+
+function NoticeCard({ notice }: { notice: Notice }) {
+  return (
+    <article className="notice">
+      <dl>
+        <dt>দপ্তর · Issuer</dt>
+        <dd>{notice.issuer_code}</dd>
+        <dt>স্মারক · Memo</dt>
+        <dd>{notice.memo_no}</dd>
+        <dt>তারিখ · Issued</dt>
+        <dd>{notice.issued_on}</dd>
+        <dt>উৎস · Source</dt>
+        <dd>
+          <a href={notice.source_url} target="_blank" rel="noreferrer noopener">
+            {notice.source_url}
+          </a>
+        </dd>
+        <dt>সংগ্রহ · Fetched</dt>
+        <dd>{notice.recorded_from}</dd>
+        <dt>লগ · Log index</dt>
+        <dd>{notice.log_index}</dd>
+      </dl>
+      <details>
+        <summary>দাপ্তরিক লেখা · Official text</summary>
+        <pre className="text">{notice.text_canon}</pre>
+      </details>
+    </article>
+  );
+}

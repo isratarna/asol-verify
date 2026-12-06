@@ -1,0 +1,136 @@
+"""HTTP API over the store and the matcher (plan §4.2 component 10), plus the built web app.
+
+    python -I src/api/app.py          # http://127.0.0.1:8000 (run src/ingest.py first)
+
+Uploads are untrusted: size-capped, sniffed by magic bytes, OCR'd in memory and never written to disk.
+"""
+import json
+import sys
+from datetime import date
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))  # runs under -I
+
+import segno  # noqa: E402
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile  # noqa: E402
+from fastapi.responses import PlainTextResponse  # noqa: E402
+from fastapi.staticfiles import StaticFiles  # noqa: E402
+
+from src.ingest import CHECKPOINT, COSIGNED, DB, lookup  # noqa: E402
+from src.ledger import qr  # noqa: E402
+from src.ledger.store import Store  # noqa: E402
+from src.match import matcher  # noqa: E402
+
+MAX_UPLOAD = 15 * 2**20
+WEB = ROOT / "src" / "web" / "dist"
+PWA = ROOT / "src" / "verifier-pwa" / "dist"
+
+
+def row_json(r):
+    out = {k: r[k] for k in r.keys() if k != "leaf"}
+    for k in ("nums", "relations", "reasons"):
+        if k in out and isinstance(out[k], str):
+            out[k] = json.loads(out[k])
+    return out
+
+
+def create_app(store=None):
+    app = FastAPI(title="Asol", docs_url="/api/docs", openapi_url="/api/openapi.json")
+    app.state.store = store
+
+    def db():
+        if app.state.store is None:
+            if not DB.exists():
+                raise HTTPException(503, "no log yet: run src/ingest.py")
+            app.state.store = Store(str(DB))
+        return app.state.store
+
+    @app.post("/api/check")
+    async def check(file: UploadFile | None = File(None), text: str | None = Form(None)):
+        """One verdict for an uploaded PDF or image, or pasted text."""
+        s = db()
+        if file is not None:
+            data = await file.read(MAX_UPLOAD + 1)
+            if len(data) > MAX_UPLOAD:
+                raise HTTPException(413, "file too large")
+            try:
+                if data[:5] == b"%PDF-":
+                    result = matcher.check_pdf(s, data)
+                elif data[:3] == b"\xff\xd8\xff" or data[:8] == b"\x89PNG\r\n\x1a\n":
+                    result = matcher.check_image(s, data)
+                else:
+                    raise HTTPException(415, "send a PDF, PNG or JPEG")
+            except ValueError as e:
+                raise HTTPException(422, str(e))
+        elif text and text.strip():
+            result = matcher.check_text(s, text[:100_000])
+        else:
+            raise HTTPException(400, "send a file or text")
+        if result.get("proof") is not None:
+            result["proof"] = [h.hex() for h in result["proof"]]
+        result["checkpoint"] = CHECKPOINT.read_text(encoding="utf-8") if CHECKPOINT.exists() else None
+        return result
+
+    @app.get("/api/lookup")
+    def memo_lookup(memo: str):
+        found, held = lookup(db(), memo[:200])
+        return {"notices": [row_json(r) for r in found], "held_for_review": [row_json(r) for r in held]}
+
+    @app.get("/api/notice/{version_id}")
+    def notice(version_id: str):
+        s = db()
+        r = s.get(version_id)
+        if r is None:
+            raise HTTPException(404, "no such version")
+        return {"notice": row_json(r), "leaf": r["leaf"].decode("utf-8"),
+                "proof": [h.hex() for h in s.inclusion_proof(r["log_index"])], "tree_size": s.size(),
+                "checkpoint": CHECKPOINT.read_text(encoding="utf-8") if CHECKPOINT.exists() else None}
+
+    @app.get("/api/status/{notice_id:path}")
+    def status(notice_id: str, on: str | None = None):
+        row, in_force = db().status_as_of(notice_id, on or date.today().isoformat())
+        if row is None:
+            raise HTTPException(404, "no such notice")
+        return {"notice": row_json(row), "in_force": in_force}
+
+    @app.get("/api/history/{notice_id:path}")
+    def history(notice_id: str):
+        return [row_json(r) for r in db().history(notice_id)]
+
+    @app.get("/api/checkpoint", response_class=PlainTextResponse)
+    def checkpoint():
+        if not CHECKPOINT.exists():
+            raise HTTPException(503, "no checkpoint yet")
+        return CHECKPOINT.read_text(encoding="utf-8")
+
+    @app.get("/api/checkpoint/cosigned", response_class=PlainTextResponse)
+    def cosigned():
+        """The checkpoint with witness cosignatures: what the offline verifier caches."""
+        if not COSIGNED.exists():
+            raise HTTPException(503, "no cosigned checkpoint yet: run src/ingest.py publish")
+        return COSIGNED.read_text(encoding="utf-8")
+
+    @app.get("/api/qr/{version_id}")
+    def qr_code(version_id: str):
+        """The compact QR receipt for a logged version (plan §4.7), as base45 text and an SVG image."""
+        s = db()
+        r = s.get(version_id)
+        if r is None:
+            raise HTTPException(404, "no such version")
+        payload = qr.pack(r["leaf"], r["log_index"], s.size(), s.inclusion_proof(r["log_index"]), s.root())
+        svg = segno.make(payload, error="m", mode="alphanumeric").svg_inline(scale=4)
+        return {"payload": payload, "bytes": len(qr.b45decode(payload)), "svg": svg}
+
+    if PWA.exists():
+        app.mount("/verify", StaticFiles(directory=PWA, html=True), name="verifier")
+    if WEB.exists():
+        app.mount("/", StaticFiles(directory=WEB, html=True), name="web")
+    return app
+
+
+app = create_app()
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="127.0.0.1", port=8000)
