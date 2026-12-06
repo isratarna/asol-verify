@@ -5,6 +5,7 @@
     python -I src/ingest.py replay             # build twice, compare roots (V8)
     python -I src/ingest.py publish <witness url> ...   # collect cosignatures for the latest checkpoint
     python -I src/ingest.py pins               # write the verifier's pinned keys
+    python -I src/ingest.py tiles              # write the log as static C2SP tlog-tiles (data/cache/tiles)
 
 Replayable (V8): notices are taken in (fetched_at, raw_sha256) order, record time is the fetch time from the
 manifest, and OCR output comes from the fingerprinted cache, so two runs over one cache give one root.
@@ -37,6 +38,7 @@ DB = CACHE / "asol.sqlite"
 CHECKPOINT = CACHE / "checkpoint.txt"  # the latest signed checkpoint, served by the API
 COSIGNED = CACHE / "checkpoint.cosigned.txt"  # the same, with witness cosignatures (src/ingest.py publish)
 PINS = ROOT / "src" / "verifier-pwa" / "src" / "pins.json"
+TILES = CACHE / "tiles"  # served by the API at /log/
 ISSUERS_FILE = ROOT / "src" / "ledger" / "issuers.json"
 # shortcut: two local development witnesses; the plan's witnesses are run by other organisations (§4.7).
 WITNESSES = ("witness.local/w1", "witness.local/w2")
@@ -237,6 +239,23 @@ def pins():
     print(f"wrote {PINS.relative_to(ROOT)}")
 
 
+def write_tiles():
+    """The log as static tiles, with the newest checkpoint that covers the whole log (cosigned if it does)."""
+    from src.ledger import tiles
+
+    store = Store(str(DB))
+    for path in (COSIGNED, CHECKPOINT):
+        if path.exists():
+            cp = path.read_text(encoding="utf-8")
+            if note.parse_checkpoint(note.open_note(cp, [])[0])[1] == store.size():
+                break
+    else:
+        sys.exit("no checkpoint for the current log size: run src/ingest.py (and publish) first")
+    leaves = [r[0] for r in store.db.execute("SELECT leaf FROM notice_version ORDER BY log_index")]
+    print(f"wrote {tiles.write(TILES, leaves, cp)} files for {len(leaves)} leaves to {TILES.relative_to(ROOT)}"
+          f" with {path.name}")
+
+
 def lookup(store, query):
     keys = [m.key for m in memo.find_memos("স্মারক নং: " + unicodedata.normalize("NFC", query))]
     return [r for k in keys for r in store.lookup_memo(k)], [r for k in keys for r in store.reviews(
@@ -261,6 +280,8 @@ def main():
         return publish(sys.argv[2:])
     if sys.argv[1:2] == ["pins"]:
         return pins()
+    if sys.argv[1:2] == ["tiles"]:
+        return write_tiles()
     if sys.argv[1:2] == ["replay"]:  # V8: two builds from one cache must give one root
         roots = [build()[0].root().hex() for _ in range(2)]
         print("replay roots:", roots, "OK" if roots[0] == roots[1] else "MISMATCH")

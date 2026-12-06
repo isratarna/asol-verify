@@ -17,7 +17,7 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile  # noqa: E402
 from fastapi.responses import PlainTextResponse  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 
-from src.ingest import CHECKPOINT, COSIGNED, DB, lookup  # noqa: E402
+from src.ingest import CHECKPOINT, COSIGNED, DB, TILES, lookup  # noqa: E402
 from src.ledger import merkle, qr  # noqa: E402
 from src.ledger.store import Store  # noqa: E402
 from src.match import matcher  # noqa: E402
@@ -138,6 +138,8 @@ def create_app(store=None):
         svg = segno.make(payload, error="m", mode="alphanumeric").svg_inline(scale=4)
         return {"payload": payload, "bytes": len(qr.b45decode(payload)), "svg": svg}
 
+    if TILES.exists():  # the log as static C2SP tlog-tiles: audit it without this API
+        app.mount("/log", StaticFiles(directory=TILES), name="tiles")
     if PWA.exists():
         app.mount("/verify", StaticFiles(directory=PWA, html=True), name="verifier")
     if WEB.exists():
