@@ -157,7 +157,8 @@ def check_text(store, text, conf=None, today=None, issuer=None):
         result = {**base, "notice": _notice(row), "similarity": round(score, 3), "diff": diff}
         real = [(o, q, c) for o, q, c, edge in changes if not edge]
         crit = [(o, q, c) for o, q, c in real if any(map(critical, o + q))]
-        confident = all(c and min(c) >= invariants.CONF_MIN for _, _, c in real)
+        # Only the critical changes need a sure read: an unsure seal or watermark elsewhere does not unsee them.
+        confident = all(c and min(c) >= invariants.CONF_MIN for _, _, c in crit)  # a deletion (no c) is unsure
         if crit:
             if confident and not v4(official, words, [w for o, *_ in changes for w in o],
                                     [w for _, q, *_ in changes for w in q]):

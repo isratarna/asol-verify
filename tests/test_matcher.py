@@ -47,6 +47,13 @@ class VerdictTest(unittest.TestCase):
         self.assertEqual(r["verdict"], m.ALTERED)
         self.assertEqual([(d["official"], d["shown"]) for d in r["diff"]], [("10", "12")])
 
+    def test_unsure_watermark_does_not_hide_a_sure_change(self):
+        fake = NOTICE.replace("১০ অক্টোবর", "১২ অক্টোবর") + "\nDEMO COPY - FAKE"
+        conf = [95.0] * len(tokenize(fake))
+        conf[-4:] = [40.0] * 4  # the watermark reads badly; the changed date reads well
+        r = m.check_text(store(NOTICE), fake, conf, today=TODAY)
+        self.assertEqual((r["verdict"], r["diff"][0]["shown"]), (m.ALTERED, "12"))
+
     def test_unsure_ocr_never_turns_red_or_green(self):
         fake = NOTICE.replace("১০ অক্টোবর", "১২ অক্টোবর")
         conf = [95.0] * len(tokenize(fake))
