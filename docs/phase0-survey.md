@@ -26,11 +26,33 @@ Of 197 notice attachments from five offices:
 **What this means for the plan:**
 
 - **Use rendered pages as the source of canonical text.** Render every page and OCR it, born-digital PDFs included. Use text layers only as a cross-check for digits and memo numbers. A reordering step alone would not repair the lost conjuncts.
-- **OCR is the main path, not a fallback.** The 🎯 "95% readable" target for the normaliser (§4.2) depends almost entirely on Bangla OCR quality, which is not measured yet: Tesseract isn't installed on this machine.
+- **OCR is the main path, not a fallback.** The 🎯 "95% readable" target for the normaliser (§4.2) depends almost entirely on Bangla OCR quality. First measurements are in [OCR of rendered pages](#ocr-of-rendered-pages-7-dec-2026) below.
 - **Clean renders of born-digital pages should OCR far better than screenshots.** Measure the two separately.
 - **OCR output differs between engine versions, so its output is part of the hash input** (V8 replay). Pin the OCR engine and its language data in §4.7 step 1, and cache the OCR output next to the raw bytes.
 
 These are first measurements from one non-random sample of 37–40 files per office. Never round them up (§1.4).
+
+## OCR of rendered pages (7 Dec 2026)
+
+**Reproduce:** `python -I src/normalize/ocr.py fetch-models`, then `python -I src/normalize/ocr_check.py`. The first run OCRs every page of the 194 cached PDFs (27 minutes on 8 threads) into `data/cache/ocr/`; later runs read the cache.
+
+**Setup:** Tesseract 5.4.0 (UB-Mannheim build), `tessdata_best` 4.1.0 `ben` and `eng` models pinned by SHA-256, `-l ben+eng --psm 3`, pages rendered at 300 dpi greyscale by MuPDF 1.28.5, one thread per process. Fingerprint `f00250f103e25c46`.
+
+**Results:**
+
+- **Memo numbers: OCR 12 of 16, text layer 4 of 16.** Ground truth is the memo number in the Gazette index title (HTML), for the 16 cached Gazette PDFs whose title carries one.
+- **All 4 OCR misses are the same error:** a leading Bangla ৪ read as Latin 8 (`88.00…` for `48.00…`, `846.00…` for `46.00…`). Forcing `-l ben` gives the same result on the file tried.
+- **Issue dates: 16 of 16.** The index date is among the dates OCR finds in every one of the 16.
+- **OCR finds a memo number in far more documents than the text layer does:** 66 of 83 scans (text layer: 0), 18 of 19 scans with an OCR layer (0), 13 of 32 legacy-font files (8), and 11 of 33 Unicode files (11).
+- **Mixed Bangla/Latin digit runs are common in OCR text** (1,726 in the 83 scans), and they are not one confusion: Latin `1` (a misread `/` or ১) is the most frequent, then `0` and `9`. A blanket "Latin digit → Bangla digit" fix would corrupt text, so none is applied.
+- **Date red flags on these genuine notices:** BANGLA_AND_ENGLISH_DATES_DISAGREE on 11 of 194 documents, WEEKDAY_DOES_NOT_MATCH_DATE on 1. The check compares every date in the text, including dates of referenced older notices, and OCR garbles some English dates. It stays a weak signal.
+
+**What this means for the plan:**
+
+- **The legacy-font converter is dropped.** OCR reads the SutonnyMJ files like any other page, so a per-span converter adds a second text path without adding coverage. If a later measurement shows legacy files OCR worse than the rest, reconsider.
+- **Identity fields come from structured listing metadata when it exists** (the Gazette index, the portal listing), not from OCR. OCR's memo number and date are a cross-check; a disagreement sends the notice to review, never to the log as-is. At 12 of 16 exact, OCR alone cannot key the log.
+- **The matcher must expect ৪/8 confusion** in screenshots. It may use it to find candidates, never to declare a match (§4.5: OCR noise can never produce a green verdict).
+- **n = 16 is small.** Grow the ground-truth set before quoting an accuracy rate.
 
 ## Format mix by office
 
@@ -70,7 +92,7 @@ Counts are documents using each font, with the subset prefix removed:
 - **unreadable:** NikoshBAN 13, SutonnyMJ 13, TimesNewRoman 13, Nikosh 12, Symbol 10
 - **ocr-layer:** Helvetica 19 (the scanner's invisible text font)
 
-**Many documents mix encodings.** Some have a SutonnyMJ letterhead over a Nikosh body; others have a Unicode memo number inside legacy text, for example `স্মারক নং: উমা/পরী/২০২৬/২১৭০` set in a SutonnyMJ page. The normaliser must therefore convert **per font span, not per document**: PyMuPDF reports the font for every span, so this is feasible. The legacy family seen is SutonnyMJ/SutonnyOMJ. Build and test the converter against that family first.
+**Many documents mix encodings.** Some have a SutonnyMJ letterhead over a Nikosh body; others have a Unicode memo number inside legacy text, for example `স্মারক নং: উমা/পরী/২০২৬/২১৭০` set in a SutonnyMJ page. A converter would therefore have to work **per font span, not per document**. *Superseded 7 Dec 2026: OCR of rendered pages reads these files, and the converter is dropped (see [OCR of rendered pages](#ocr-of-rendered-pages-7-dec-2026)).*
 
 ## Where each office publishes
 
@@ -132,7 +154,7 @@ Counts are documents using each font, with the subset prefix removed:
 
 **What is still open:**
 
-- **The dual-date red flag hasn't been measured on real notice text.** None of the cached PDFs yields correct Bangla text (see above), so this waits for OCR or the legacy-font converter.
+- **The dual-date red flag on real notice text:** measured on OCR text, it fires on 11 of 194 genuine documents (see [OCR of rendered pages](#ocr-of-rendered-pages-7-dec-2026)). Restricting it to the header dates should cut that; not done yet.
 - **The meanings of the individual segments are still unconfirmed** (§14).
 
 ## Caveats
@@ -150,6 +172,6 @@ Counts are documents using each font, with the subset prefix removed:
 |---|---|
 | Find where the top 5 offices publish; capture 40 from each | **Done for the provisional five** (197 files). The five are provisional until the impersonation ranking is done |
 | Measure the format mix | **Done** (table above) |
-| Test a legacy-font converter on 30 PDFs | Not started: there are 32 legacy PDFs to test against |
-| OCR character error rate on 50 screenshots | **Blocked:** Tesseract isn't installed, and it needs hand-typed ground truth |
+| Test a legacy-font converter on 30 PDFs | **Dropped:** OCR reads the 32 legacy PDFs; see the OCR section |
+| OCR character error rate on 50 screenshots | **Partly:** Tesseract is installed and field accuracy on 16 clean renders is measured; a character error rate on screenshots still needs hand-typed ground truth |
 | Check National Portal framework versions | **Partly:** the New Portal (MoPA, MoHPW, Rajshahi) and the old Portal (Dhaka board, behind a challenge) were both seen |

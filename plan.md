@@ -231,7 +231,7 @@ State this openly in the pitch; it pre-empts "this already exists".
                  +-------+--------+            +--------------------+
                          |  raw bytes + source hashes
                  +-------v------------------+
-                 | 2. NORMALISER            |  legacy Bangla fonts -> Unicode, OCR, canonical text
+                 | 2. NORMALISER            |  render pages -> pinned OCR -> canonical text
                  +-------+------------------+
                  +-------v------------------+
                  | 3. NOTICE COMPILER       |  rules first; LLM fallback may ONLY point at spans
@@ -262,7 +262,7 @@ Agree these interfaces first, so work can run in parallel.
 | # | Component | In → Out | Suggested tech | Done when |
 |---|---|---|---|---|
 | 1 | Collector | Source list → raw bytes, URL, fetch time, headers, hashes | Python, httpx, SQLite cache | `make fetch` rebuilds the corpus from cache |
-| 2 | Normaliser | Raw HTML/PDF/image → canonical text (display and matching forms) | pypdf or pdfminer, a legacy-font converter ⚠️, Tesseract `ben+eng` ⚠️ | Golden vectors pass; 🎯 95% of the Phase 0 corpus becomes readable text |
+| 2 | Normaliser | Raw HTML/PDF/image → canonical text (display and matching forms) | PyMuPDF render + Tesseract `ben+eng` with pinned models (decided 7 Dec 2026: no legacy-font converter, see [docs/phase0-survey.md](docs/phase0-survey.md)) | Golden vectors pass; 🎯 95% of the Phase 0 corpus becomes readable text |
 | 3 | Notice compiler | Canonical text → Notice IR + Relation IR | Lark grammars (ReDoS-safe) + an LLM with JSON-schema output (span IDs only) | IR validates; every field is a span |
 | 4 | Engine | IR → accepted notice + proof object, or CAN'T VERIFY(reason) | Python | V1–V6 run on every notice; golden tests pass |
 | 5 | Bitemporal store | Accepted notices + relations → versions | SQLite (or DuckDB) | Q1–Q4 answer correctly on the golden path |
@@ -405,8 +405,10 @@ CREATE TABLE notice_version (
 **Canonical text** (freeze it by the end of Phase 1; changing it later changes every hash):
 
 > ⚠️ **Measured in Phase 0:** no cached notice PDF yields correct Bangla from its text layer. Even born-digital Unicode PDFs extract in visual order with conjuncts lost. The likely source of canonical text is OCR of rendered pages, with text layers kept to cross-check digits. If so, pin the OCR engine and language data and cache the OCR output (V8). Decide before freezing. See [docs/phase0-survey.md](docs/phase0-survey.md).
+>
+> **Decided 7 Dec 2026:** canonical text is OCR of rendered pages (`src/normalize/ocr.py`), for born-digital and legacy-font PDFs alike. The engine, models, renderer and settings are pinned in a fingerprint, and the cached OCR output is the evidence a leaf is built from. Steps 2, 3 and 5 are `src/normalize/canon.py`; step 6 is `tests/golden/canon.json` (32 vectors). Step 4 (dropping seal and signature noise) is still open: OCR turns them into junk letters that end up in the hash.
 
-1. Convert legacy-font text (e.g. Bijoy/SutonnyMJ) to Unicode with a versioned converter, and record the version ⚠️.
+1. ~~Convert legacy-font text to Unicode with a versioned converter.~~ Replaced by OCR of the rendered page, with the OCR fingerprint recorded.
 2. Apply Unicode NFC.
 3. Normalise whitespace and punctuation (the দাঁড়ি "।", quotes, dashes); one paragraph per line.
 4. Exclude letterhead graphics, seals and signature images; keep the signatory's printed name and designation.
@@ -935,7 +937,7 @@ Tick each box; the "if not" column is your fallback.
 | ☐ | Read the event rules (pre-built code, data, AI use, judging) | §8.3 |
 | ☐ | Find where your top 5 offices publish notices; capture 40 from each | Swap in offices with better channels |
 | ☐ | Measure the format mix: Unicode text vs scans vs legacy-font PDFs | Re-plan the normaliser effort |
-| ☐ | Test a legacy-font converter on 30 real PDFs | Treat those PDFs as images (OCR) |
+| ☑ | Test a legacy-font converter on 30 real PDFs | Treat those PDFs as images (OCR): **taken**, OCR reads them |
 | ☐ | Measure the OCR character error rate on 50 real screenshots | Narrow the golden path to cleaner sources |
 | ☐ | Confirm memo-number segment meanings on 100 real examples | Treat the format as a red flag only |
 | ☐ | Confirm that most notices carry dual-calendar dates; implement the official calendar | Drop that red flag |

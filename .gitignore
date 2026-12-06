@@ -28,3 +28,6 @@ keys/
 Thumbs.db
 .vscode/
 .idea/
+
+# Pinned OCR models (fetched by src/normalize/ocr.py)
+models/
