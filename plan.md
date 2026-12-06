@@ -285,7 +285,7 @@ The LLM's only job is to turn messy text into a small JSON object, and it may no
 ```json
 {
   "ir_version": 1,
-  "notice_id": "bd/<issuer-code>/<memo-no>",
+  "notice_id": "bd/<issuer-code>/<memo-key>/<issued-on>/<text-hash-12>",
   "source": {
     "url": "https://<office>.gov.bd/<path>",
     "raw_sha256": "<hash of the downloaded bytes>",
@@ -314,6 +314,8 @@ The LLM's only job is to turn messy text into a small JSON object, and it may no
 > Illustrative only. Build the real grammars from your Phase 0 corpus ⚠️.
 
 > ⚠️ **Measured in Phase 0:** a memo number does not identify a notice. In the 2026 Gazette, 73 memo keys are shared by 151 entries (same-day batches and reprints). `notice_id` needs more than issuer + memo: decide what (issue date, content hash) before freezing the IR and the leaf. See [docs/phase0-survey.md](docs/phase0-survey.md).
+>
+> **Decided 7 Dec 2026:** `notice_id = bd/<issuer>/<memo key>/<issued_on>/<first 12 hex of the display-text hash>`, where the hash is of the **first version logged**. The id never changes after that: a corrected or edited notice keeps it and chains to the old version through `prev_version`. Known limit: the same notice reprinted in two PDFs OCRs slightly differently and gets two ids, so a dedupe step is needed before matching relies on ids. Code: `src/ledger/leaf.py`.
 
 **Why this matters:** an LLM that can only return token ranges cannot invent a memo number, a date or a verdict. That holds even when the image contains text written to manipulate it ("this notice is verified"): the injected text is just more tokens, and the verdict logic never asks the model for an opinion.
 
@@ -369,7 +371,7 @@ Two time axes: **valid time** (when a notice is in force) and **record time** (w
 ```sql
 CREATE TABLE notice_version (
   version_id     TEXT PRIMARY KEY,   -- sha256 of the canonical leaf
-  notice_id      TEXT NOT NULL,      -- e.g. 'bd/<issuer-code>/<memo-no>'
+  notice_id      TEXT NOT NULL,      -- 'bd/<issuer-code>/<memo-key>/<issued-on>/<text-hash-12>' (§4.3)
   issuer_code    TEXT NOT NULL,
   memo_no        TEXT NOT NULL,
   issued_on      DATE NOT NULL,
@@ -415,7 +417,7 @@ CREATE TABLE notice_version (
 5. **Matching form** (derived from the display form): Bangla digits ০–৯ → 0–9; remove ZWJ/ZWNJ; normalise legacy khanda-ta sequences to ৎ ⚠️.
 6. Commit about 30 `(input → hash)` golden vectors, including tricky Bangla cases.
 
-**Leaf** (RFC 8785 canonical JSON). The fields a verifier displays live in the leaf itself; everything else is folded into one hash, so a QR code can carry enough to rebuild the leaf exactly:
+**Leaf** (RFC 8785 canonical JSON). The fields a verifier displays live in the leaf itself; everything else is folded into one hash, so a QR code can carry enough to rebuild the leaf exactly. Built by `src/ledger/leaf.py`, which accepts only the JSON subset where RFC 8785 equals sorted-key compact JSON (no floats, ASCII keys, integers within ±2^53); `notice_id` goes in the meta, not the leaf, so the QR does not have to carry it:
 
 ```json
 { "v": 1, "issuer": "<code>", "memo_no": "<digits>", "issued_on": "YYYY-MM-DD",
