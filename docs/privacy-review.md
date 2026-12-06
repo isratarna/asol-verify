@@ -33,7 +33,7 @@ bodies, which are not about individuals.
 - No keys are committed. `keys/`, `*.pem`, `*.key` and `.env` are gitignored and appear in no commit.
   `tests/test_ledger.py` holds `GO_SKEY`, the public test key from the Go signed-note package (golang.org/x/mod/sumdb/note), which is not a secret.
 - No email address, user name or local path appears in any tracked file.
-- **Every commit records the author email `isratjahanarna@gmail.com`.** Once the repo is public, anyone can read it.
+- **Every commit records the owner's personal Gmail address as the author email.** Once the repo is public, anyone can read it.
   To avoid this, rewrite the history to use a GitHub noreply address before the first push. Rewriting changes
   every commit hash, so it must be done before anything is pushed or shared.
 - `graphify-out/` (output of a local tool) is untracked. Check it before adding it, or gitignore it.
@@ -44,3 +44,5 @@ bodies, which are not about individuals.
    changes no measured number, because the row has no memo number. If you blank it, the original stays in the git
    history unless the history is rewritten as well.
 2. Choose the commit email: keep it, or switch to a GitHub noreply address with a history rewrite before the first push.
+   The address also appeared in an earlier version of this file (commit 7d49868). A rewrite must remove it from
+   that commit's text as well, for example with `git filter-repo --mailmap` together with `--replace-text`.
