@@ -19,13 +19,16 @@ SEG = rf"{DIGIT}+(?:\([^().\n]{{1,12}}\))?"
 # Linear-time: digit runs, '(' and '.' are disjoint and the qualifier is bounded, so there is one way to match.
 MEMO = re.compile(rf"(?<![০-৯0-9.])({SEG}(?:\.{SEG}){{4,}})(?:\s?[-/]\s?({DIGIT}{{1,6}}))?(?![০-৯0-9])")
 SCHEMES = {"enothi": (2, 2, 4, 3, 3, 2, 4, 2), "legacy": (2, 2, 4, 3, 2, 3, 2)}
+# Slash-separated memos (Education Board: উমা/পরী/২০২৬/২১৭৬), taken only after a স্মারক label because the shape
+# alone also matches dates and paths. Bounded segments keep it linear-time.
+SLASHED = re.compile(rf"স্মারক\s*(?:নং|নম্বর)\s*[:ঃ-]?\s*((?:[^\s/:ঃ,।]{{1,20}}/){{2,6}}{DIGIT}{{1,6}})(?![০-৯0-9])")
 
 
 @dataclass(frozen=True)
 class Memo:
     start: int  # span in the source text: the engine cuts the value out itself (V3)
     end: int
-    scheme: str  # enothi | legacy | unknown
+    scheme: str  # enothi | legacy | slashed | unknown
     fixed: tuple  # ASCII-digit segments of the file reference
     serial: str | None
     file_year: int | None
@@ -33,6 +36,8 @@ class Memo:
     @property
     def key(self):
         """Lookup key: the same memo written with '.', '-' or '/' before the serial gets one key."""
+        if self.scheme == "slashed":
+            return "/".join(self.fixed + (self.serial,))
         return ".".join(self.fixed) + (f"/{self.serial}" if self.serial else "")
 
 
@@ -52,7 +57,14 @@ def parse(match):
 
 
 def find_memos(text):
-    return [parse(m) for m in MEMO.finditer(text)]
+    """Every memo number in text order: dotted ones anywhere, slashed ones after a স্মারক label."""
+    found = [parse(m) for m in MEMO.finditer(text)]
+    for m in SLASHED.finditer(text):
+        if not any(d.start < m.end(1) and m.start(1) < d.end for d in found):
+            segs = m.group(1).translate(TO_ASCII).split("/")
+            year = next((int(x) for x in segs if len(x) == 4 and x.isdigit() and x[:2] in ("19", "20")), None)
+            found.append(Memo(m.start(1), m.end(1), "slashed", tuple(segs[:-1]), segs[-1], year))
+    return sorted(found, key=lambda x: x.start)
 
 
 def red_flags(memo, issued_on: date):

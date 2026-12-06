@@ -59,6 +59,17 @@ class MemoTest(unittest.TestCase):
     def test_dates_are_not_memos(self):
         self.assertEqual(memo.find_memos("তারিখ: ০১.১০.২০২৬ খ্রি."), [])
 
+    def test_slashed_after_label_from_education_board(self):
+        text = "স্মারক নং: উমা/পরী/২০২৬/২১৭৬ তারিখ: ১২/১১/২০২৬"
+        m = self.one(text)
+        self.assertEqual((m.scheme, m.key, m.file_year), ("slashed", "উমা/পরী/2026/2176", 2026))
+        self.assertEqual(text[m.start:m.end], "উমা/পরী/২০২৬/২১৭৬")
+        self.assertEqual(self.one("স্মারক নং: উমা/পরী/সাধারণ/২১৬৮").key, "উমা/পরী/সাধারণ/2168")
+
+    def test_slashed_needs_label(self):
+        self.assertEqual(memo.find_memos("উমা/পরী/২০২৬/২১৭৬"), [])
+        self.assertEqual(memo.find_memos("তারিখ: ১২/১১/২০২৬"), [])
+
     def test_linear_time_on_hostile_input(self):
         t = time.perf_counter()
         memo.find_memos("1." * 50_000 + "x" + "১" * 50_000)
