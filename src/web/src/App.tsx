@@ -12,6 +12,8 @@ type Notice = {
   recorded_from: string;
   log_index: number;
   text_canon: string;
+  valid_to: string | null;
+  status_reason: string | null;
 };
 
 type Result = {
@@ -217,6 +219,18 @@ function NoticeCard({ notice }: { notice: Notice }) {
         <dd>{notice.memo_no}</dd>
         <dt>তারিখ · Issued</dt>
         <dd>{notice.issued_on}</dd>
+        {notice.valid_to && (
+          <>
+            <dt>কার্যকর নয় যেদিন থেকে · Not in force from</dt>
+            <dd>{notice.valid_to}</dd>
+          </>
+        )}
+        {notice.status_reason?.startsWith("CANCELLED_BY:") && (
+          <>
+            <dt>বাতিল করেছে · Cancelled by</dt>
+            <dd>{notice.status_reason.slice("CANCELLED_BY:".length)}</dd>
+          </>
+        )}
         <dt>উৎস · Source</dt>
         <dd>
           <a href={notice.source_url} target="_blank" rel="noreferrer noopener">
