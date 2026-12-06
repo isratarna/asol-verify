@@ -1,0 +1,31 @@
+# Plan §8.6. Each target is one documented command; on Windows without make, run the command itself.
+PY ?= python
+
+.PHONY: fetch ingest test attack bench reproduce web demo
+
+fetch:      ## polite crawl of the five sources into data/cache (robots.txt, 3 s apart, no retries)
+	$(PY) -I src/collect/survey.py
+
+ingest:     ## OCR, compile, check and log every cached PDF; writes data/cache/asol.sqlite and the checkpoint
+	$(PY) -I src/ingest.py
+
+test:       ## every unit, golden, attack and injection test, Python and TypeScript
+	$(PY) -m unittest discover -s tests
+	cd src/verifier-pwa && npm test
+
+attack:     ## E5 and E7 only
+	$(PY) -m unittest discover -s tests/attacks -t .
+	$(PY) -m unittest discover -s tests/injection -t .
+
+bench:      ## AsolBench on the dev split (tune here; run the test split once, at the end)
+	$(PY) -I src/bench/asolbench.py dev 40 0
+
+reproduce:  ## build the log twice from the cache and print its root (V8)
+	$(PY) -I src/ingest.py replay
+
+web:        ## build the web app and the offline verifier that the API serves
+	cd src/web && npm ci && npm run build
+	cd src/verifier-pwa && npm ci && npm run build
+
+demo: web   ## everything local: http://127.0.0.1:8000 (web app) and /verify/ (offline verifier)
+	$(PY) -I src/api/app.py
