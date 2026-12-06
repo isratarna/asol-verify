@@ -80,17 +80,22 @@ def ocr_png(png):
     return words
 
 
-def ocr_pdf(data, fp=None):
-    """PDF bytes -> {"fingerprint", "pages": [[word, ...], ...]}, cached by content hash and fingerprint."""
+def ocr_pdf(data, fp=None, cache=True, max_pages=None):
+    """PDF bytes -> {"fingerprint", "pages": [[word, ...], ...]}, cached by content hash and fingerprint.
+
+    Uploads pass cache=False (a user's file is never stored) and a max_pages limit."""
     fp = fp or fingerprint()
     path = CACHE / f"{hashlib.sha256(data).hexdigest()}.{fp}.json"
-    if path.exists():
+    if cache and path.exists():
         return json.loads(path.read_text(encoding="utf-8"))
     doc = pymupdf.open(stream=data, filetype="pdf")
+    if max_pages is not None and doc.page_count > max_pages:
+        raise ValueError(f"more than {max_pages} pages")
     pages = [ocr_png(p.get_pixmap(dpi=DPI, colorspace=pymupdf.csGRAY).tobytes("png")) for p in doc]
     result = {"fingerprint": fp, "pages": pages}
-    CACHE.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
+    if cache:
+        CACHE.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
     return result
 
 
