@@ -1,0 +1,251 @@
+"""Build the version store and the transparency log from the raw cache (plan §4.2, Gate G1).
+
+    python -I src/ingest.py                    # rebuild data/cache/asol.sqlite; print counts and the checkpoint
+    python -I src/ingest.py lookup <memo no.>  # the official notice, its fields and its source
+    python -I src/ingest.py replay             # build twice, compare roots (V8)
+    python -I src/ingest.py publish <witness url> ...   # collect cosignatures for the latest checkpoint
+    python -I src/ingest.py pins               # write the verifier's pinned keys
+
+Replayable (V8): notices are taken in (fetched_at, raw_sha256) order, record time is the fetch time from the
+manifest, and OCR output comes from the fingerprinted cache, so two runs over one cache give one root.
+"""
+import collections
+import json
+import os
+import re
+import sys
+import unicodedata
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))  # runs under -I
+
+import pymupdf  # noqa: E402
+
+from src.collect.survey import OFFICES  # noqa: E402
+from src.compiler import memo  # noqa: E402
+from src.compiler.ir import compile_notice, tokenize  # noqa: E402
+from src.engine.invariants import accept  # noqa: E402
+from src.ledger import leaf, merkle, note, qr  # noqa: E402
+from src.ledger.store import Store  # noqa: E402
+from src.normalize import canon, ocr  # noqa: E402
+
+CACHE = ROOT / "data" / "cache"
+DB = CACHE / "asol.sqlite"
+CHECKPOINT = CACHE / "checkpoint.txt"  # the latest signed checkpoint, served by the API
+COSIGNED = CACHE / "checkpoint.cosigned.txt"  # the same, with witness cosignatures (src/ingest.py publish)
+PINS = ROOT / "src" / "verifier-pwa" / "src" / "pins.json"
+ISSUERS_FILE = ROOT / "src" / "ledger" / "issuers.json"
+# shortcut: two local development witnesses; the plan's witnesses are run by other organisations (§4.7).
+WITNESSES = ("witness.local/w1", "witness.local/w2")
+QUORUM = 2
+KEY = ROOT / "keys" / "log.skey"
+ORIGIN = "asol.example/log/v1"  # shortcut: placeholder origin; set the real one when the log has a domain
+# Plan §5.4: notices about private individuals are never logged. The Gazette files them under its own heading,
+# and its index names their issuer "Non Government Organization".
+PRIVATE_HEADING = "বেসরকারি ব্যক্তি"
+PRIVATE_ISSUER = "Non Government Organization"
+HEAD_CHARS = 1500
+
+
+def _http(url):
+    return url.replace("https://", "http://")
+
+
+def manifest(cache=CACHE):
+    """PDF attachments in replay order. A half-written last line (a crawl still running) is skipped."""
+    recs = []
+    for line in (cache / "manifest.jsonl").read_text(encoding="utf-8").splitlines():
+        try:
+            r = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if r.get("kind") == "attachment" and r.get("file") and (cache / "raw" / r["file"]).exists():
+            recs.append(r)
+    return sorted(recs, key=lambda r: (r["fetched_at"], r["file"], r["url"]))
+
+
+def gazette_index():
+    path = ROOT / "data" / "fixtures" / "gazette_index.jsonl"
+    return {_http(r["pdf"]): r for r in map(json.loads, path.read_text(encoding="utf-8").splitlines())}
+
+
+BY_NAME = {cfg["name"]: code for code, cfg in OFFICES.items()}
+
+
+def issuer_of(rec, row):
+    if rec["office"] != "gazette":
+        return rec["office"]
+    name = (row or {}).get("ministry", "")
+    return BY_NAME.get(name) or re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "unknown"
+
+
+def word_conf(text, pages):
+    """OCR confidence per display-text token, or None when the two cannot be paired one to one."""
+    words = [w for page in pages for w in page]
+    return [w["conf"] for w in words] if len(words) == len(tokenize(text)) else None
+
+
+def signer():
+    if not KEY.exists():
+        seed = os.urandom(32)
+        s = note.Signer(ORIGIN, seed)
+        KEY.parent.mkdir(exist_ok=True)
+        import base64
+        KEY.write_text(f"PRIVATE+KEY+{ORIGIN}+{s.hash.hex()}+{base64.b64encode(note.ED25519 + seed).decode()}\n")
+    return note.Signer.from_skey(KEY.read_text().strip())
+
+
+def build(db=":memory:", cache=CACHE, workers=8):
+    fp = ocr.fingerprint()
+    recs = manifest(cache)
+    index = gazette_index()
+    pdfs = sorted({r["file"] for r in recs if (cache / "raw" / r["file"]).read_bytes()[:5] == b"%PDF-"})
+    with ThreadPoolExecutor(workers) as pool:  # fill the OCR cache in parallel; order does not matter here
+        list(pool.map(lambda sha: ocr.ocr_pdf((cache / "raw" / sha).read_bytes(), fp), pdfs))
+
+    store, counts, reasons = Store(db), collections.Counter(), collections.Counter()
+    seen_raw, by_url, captured = set(), {}, collections.defaultdict(list)
+    for rec in recs:
+        data = (cache / "raw" / rec["file"]).read_bytes()
+        if data[:5] != b"%PDF-":
+            counts["skipped: not a PDF"] += 1
+            continue
+        if rec["file"] in seen_raw:
+            counts["skipped: same file at another URL"] += 1
+            continue
+        seen_raw.add(rec["file"])
+        row = index.get(_http(rec["url"]))
+        pages = ocr.ocr_pdf(data, fp)["pages"]
+        text = canon.display(ocr.text(pages))
+        issuer = issuer_of(rec, row)
+        if PRIVATE_HEADING in text[:HEAD_CHARS] or (row or {}).get("ministry") == PRIVATE_ISSUER:
+            counts["skipped: private-person notice (§5.4)"] += 1  # nothing about it is stored
+            continue
+        text_sha = canon.sha256(text)
+        ir = compile_notice(text, {"url": rec["url"], "raw_sha256": rec["file"], "fetched_at": rec["fetched_at"],
+                                   "encoding": "ocr", "ocr_fingerprint": fp, "text_sha256": text_sha})
+        listing = memo.find_memos(unicodedata.normalize("NFC", row["title"])) if row else []
+        layer = {m.key for m in memo.find_memos(unicodedata.normalize(
+            "NFC", "".join(p.get_text() for p in pymupdf.open(stream=data, filetype="pdf"))))}
+        why = accept(ir, text, conf=word_conf(text, pages), listing_memo=listing[0].key if listing else None,
+                     text_layer_memos=layer or None)
+        f = ir["fields"]
+        memo_no, issued = f.get("memo_no", {}).get("value"), f.get("issued_on", {}).get("value")
+        if issued:
+            captured[issuer].append(issued)
+        if why:
+            store.review(rec["file"], rec["url"], issuer, memo_no, issued, why, text, rec["fetched_at"])
+            counts["sent to review"] += 1
+            reasons.update(why)
+            continue
+        nid = by_url.get(rec["url"]) or leaf.notice_id(issuer, memo_no, date.fromisoformat(issued), text_sha)
+        if any(r["text_sha256"] == text_sha for r in store.current("notice_id = ?", (nid,))):
+            counts["skipped: same text already logged"] += 1
+            continue
+        by_url[rec["url"]] = nid
+        if issuer not in qr.ISSUERS:  # append-only: an issuer's QR number never changes
+            qr.ISSUERS.append(issuer)
+            ISSUERS_FILE.write_text(json.dumps(qr.ISSUERS, indent=0) + "\n", encoding="utf-8")
+        store.append({"notice_id": nid, "issuer_code": issuer, "memo_no": memo_no, "issued_on": issued,
+                      "notice_type": ir["type"], "text_canon": text, "text_sha256": text_sha,
+                      "match_sha256": canon.sha256(canon.match(text)), "nums": ir["nums"], "valid_from": issued,
+                      "valid_to": None, "recorded_from": rec["fetched_at"], "label": "OFFICIAL",
+                      "source_url": rec["url"], "raw_sha256": rec["file"],
+                      "published_on": row["date"] if row else None, "ocr_fingerprint": fp, "relations": []})
+        counts["logged"] += 1
+
+    for code in OFFICES:
+        if code != "gazette" and captured[code]:
+            # shortcut: the window is inferred from the notices captured, newest first, and the crawl stopped
+            # at 40 files mid-listing; record listing rows in the collector to make it exact.
+            to = max(r["fetched_at"][:10] for r in recs if r["office"] == code)
+            store.set_coverage(code, OFFICES[code]["pages"][0], min(captured[code]), to,
+                               "inferred from captured notices; Gazette-only issuers are not covered")
+    return store, counts, reasons
+
+
+def publish(urls):
+    """Send the latest checkpoint to each witness (C2SP tlog-witness); save it with their cosignatures."""
+    import base64
+    import urllib.error
+    import urllib.request
+
+    store, cp, lines = Store(str(DB)), CHECKPOINT.read_text(encoding="utf-8"), []
+    hashes = store.leaf_hashes()
+    for url in urls:
+        old = 0
+        for _ in range(2):  # the first try may learn the witness's size from a 409
+            proof = merkle.consistency_proof(old, hashes) if 0 < old < len(hashes) else []
+            body = f"old {old}\n" + "".join(base64.b64encode(p).decode() + "\n" for p in proof) + "\n" + cp
+            req = urllib.request.Request(url.rstrip("/") + "/add-checkpoint", data=body.encode(), method="POST")
+            try:
+                with urllib.request.urlopen(req, timeout=30) as r:
+                    lines.append(r.read().decode("utf-8"))
+                break
+            except urllib.error.HTTPError as e:
+                answer = e.read().decode("utf-8", "replace").strip()
+                if e.code == 409 and answer.isdigit() and int(answer) != old:
+                    old = int(answer)
+                    continue
+                print(f"{url}: {e.code} {answer}")
+                break
+    COSIGNED.write_text(cp + "".join(lines), encoding="utf-8")
+    print(f"{len(lines)} of {len(urls)} witnesses cosigned; saved {COSIGNED.relative_to(ROOT)}")
+
+
+def pins():
+    """Public keys the offline verifier trusts, built into it (plan §4.7: keys pinned in the installed app)."""
+    from src.ledger import qr
+    from src.witness.witness import load_or_create
+
+    PINS.write_text(json.dumps({"log_vkeys": [signer().vkey],
+                                "witness_vkeys": [load_or_create(w).vkey for w in WITNESSES],
+                                "quorum": QUORUM, "issuers": qr.ISSUERS}, ensure_ascii=False, indent=1) + "\n",
+                    encoding="utf-8")
+    print(f"wrote {PINS.relative_to(ROOT)}")
+
+
+def lookup(store, query):
+    keys = [m.key for m in memo.find_memos("স্মারক নং: " + unicodedata.normalize("NFC", query))]
+    return [r for k in keys for r in store.lookup_memo(k)], [r for k in keys for r in store.reviews(
+        "memo_no = ?", (k,))]
+
+
+def main():
+    sys.stdout.reconfigure(encoding="utf-8")
+    if sys.argv[1:2] == ["lookup"]:
+        store = Store(str(DB))
+        found, held = lookup(store, " ".join(sys.argv[2:]))
+        for r in found:
+            print(f"{r['notice_id']}\n  issuer {r['issuer_code']} · memo {r['memo_no']} · issued {r['issued_on']}"
+                  f" · type {r['notice_type']} · log index {r['log_index']}\n  source {r['source_url']}\n"
+                  f"  fetched {r['recorded_from']} · raw {r['raw_sha256'][:16]}…\n  {r['text_canon'][:300]}\n")
+        for r in held:
+            print(f"held for review ({', '.join(json.loads(r['reasons']))}): {r['source_url']}")
+        if not found and not held:
+            print("no logged notice with that memo number")
+        return
+    if sys.argv[1:2] == ["publish"]:
+        return publish(sys.argv[2:])
+    if sys.argv[1:2] == ["pins"]:
+        return pins()
+    if sys.argv[1:2] == ["replay"]:  # V8: two builds from one cache must give one root
+        roots = [build()[0].root().hex() for _ in range(2)]
+        print("replay roots:", roots, "OK" if roots[0] == roots[1] else "MISMATCH")
+        sys.exit(roots[0] != roots[1])
+    if DB.exists():
+        DB.unlink()
+    store, counts, reasons = build(str(DB))
+    for k, v in sorted(counts.items()):
+        print(f"{k}: {v}")
+    print("review reasons:", dict(reasons.most_common()))
+    cp = store.checkpoint(ORIGIN, signer())
+    CHECKPOINT.write_text(cp, encoding="utf-8")
+    print("\n" + cp)
+
+
+if __name__ == "__main__":
+    main()

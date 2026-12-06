@@ -1,0 +1,64 @@
+"""Notice IR (plan §4.3): canonical display text -> numbered tokens -> fields as token spans.
+
+Every field is a span of the source text; the value is re-cut and re-parsed from the span by the engine (V3),
+so a rule (or, later, an LLM pointer) can point but never write a value.
+"""
+import re
+
+from . import dates, memo
+
+IR_VERSION = 1
+TOKEN = re.compile(r"\S+")
+# Heading words in the order a notice states its type; the first one found in the first lines wins.
+TYPES = (("অফিস আদেশ", "OFFICE_ORDER"), ("প্রজ্ঞাপন", "PRAJNAPAN"), ("পরিপত্র", "PORIPOTRO"),
+         ("বিজ্ঞপ্তি", "NOTICE"), ("নোটিশ", "NOTICE"), ("Notification", "PRAJNAPAN"), ("Notice", "NOTICE"))
+HEAD_CHARS = 1500  # the type heading sits in the letterhead block
+MAX_NUMS = 8  # QR budget: 3 bytes a date, at most 32 bytes (plan §4.7)
+
+
+def tokenize(text):
+    return [(m.start(), m.end()) for m in TOKEN.finditer(text)]
+
+
+def span_of(tokens, start, end):
+    """Token range [i, j) covering the characters [start, end)."""
+    i = next(k for k, (s, e) in enumerate(tokens) if e > start)
+    j = next(k for k in range(len(tokens) - 1, -1, -1) if tokens[k][0] < end) + 1
+    return [i, j]
+
+
+def cut(text, tokens, span):
+    return text[tokens[span[0]][0]:tokens[span[1] - 1][1]]
+
+
+def own_memo(text):
+    # shortcut: the first memo in the text is the notice's own; later ones are references or the copy-distribution
+    # line. A PDF holding two notices is not split. Upgrade when a heading-aware splitter exists.
+    found = memo.find_memos(text)
+    return found[0] if found else None
+
+
+def compile_notice(text, source):
+    """text is canonical display text; source carries url, raw_sha256, fetched_at, encoding, ocr_fingerprint."""
+    tokens = tokenize(text)
+    fields = {}
+    m = own_memo(text)
+    if m:
+        fields["memo_no"] = {"span": span_of(tokens, m.start, m.end), "method": "rule",
+                             "grammar": f"memo_{m.scheme}_v1", "value": m.key}
+    d = dates.dual_date(text)
+    if d:
+        fields["issued_on"] = {"span": span_of(tokens, d[0], d[1]), "method": "rule", "grammar": "dual_date_v1",
+                               "value": d[2].isoformat()}
+    kind = "UNKNOWN"
+    for word, name in TYPES:
+        at = text.find(word, 0, HEAD_CHARS)
+        if at >= 0:
+            kind = name
+            fields["type"] = {"span": span_of(tokens, at, at + len(word)), "method": "rule", "value": name}
+            break
+    nums = list(dict.fromkeys(dt.isoformat() for *_, dt in dates.find_dates(text)))[:MAX_NUMS]
+    return {"ir_version": IR_VERSION, "source": {**source, "tokens": len(tokens)}, "fields": fields,
+            "type": kind, "nums": nums, "relations": [],
+            "provenance": {"rules": sorted({f["grammar"] for f in fields.values() if "grammar" in f}),
+                           "model": None, "prompt_sha256": None}}

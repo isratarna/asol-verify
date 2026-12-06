@@ -58,6 +58,10 @@ def notice_id(issuer, memo_key, issued_on: date, first_text_sha256):
 
 def leaf(issuer, memo_key, issued_on: date, match_sha256, nums, meta):
     """The log entry: the fields a verifier displays, plus one hash of everything else (meta)."""
+    return leaf_from_meta_hash(issuer, memo_key, issued_on, match_sha256, nums, hashlib.sha256(jcs(meta)).hexdigest())
+
+
+def leaf_from_meta_hash(issuer, memo_key, issued_on: date, match_sha256, nums, meta_sha256):
+    """The same leaf, rebuilt from what a QR code carries (plan §4.7)."""
     return jcs({"v": LEAF_VERSION, "issuer": issuer, "memo_no": memo_key, "issued_on": issued_on.isoformat(),
-                "match_sha256": match_sha256, "nums": list(nums),
-                "meta_sha256": hashlib.sha256(jcs(meta)).hexdigest()})
+                "match_sha256": match_sha256, "nums": list(nums), "meta_sha256": meta_sha256})

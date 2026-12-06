@@ -103,8 +103,15 @@ def notice_date(text):
     """The date printed on the notice: the first Bangla-calendar date whose line also carries the same day in
     the Gregorian calendar. A Gazette masthead prints only the publication date, so it never qualifies.
     Two calendars agreeing is the self-check; None means no such pair, so the date needs review."""
-    found = [(text.count("\n", 0, s), cal, d) for s, _, cal, d in find_dates(text)]
-    return next((d for line, cal, d in found if cal == "bn" and (line, "en", d) in found), None)
+    found = dual_date(text)
+    return found and found[2]
+
+
+def dual_date(text):
+    """notice_date with its place: (start, end, date) of the Bangla-calendar half, or None."""
+    found = [(text.count("\n", 0, s), s, e, cal, d) for s, e, cal, d in find_dates(text)]
+    en = {(line, d) for line, _, _, cal, d in found if cal == "en"}
+    return next(((s, e, d) for line, s, e, cal, d in found if cal == "bn" and (line, d) in en), None)
 
 
 def red_flags(text):
