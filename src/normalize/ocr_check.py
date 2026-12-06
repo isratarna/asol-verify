@@ -8,6 +8,7 @@ the dates OCR finds. Also counts OCR memo hits across the whole cache.
 """
 import collections
 import json
+import math
 import re
 import sys
 import unicodedata
@@ -26,6 +27,15 @@ from src.normalize.probe import probe
 ROOT = ocr.ROOT
 RAW = ROOT / "data" / "cache" / "raw"
 MIXED = re.compile(r"(?=[0-9০-৯.\-/]*[0-9])(?=[0-9০-৯.\-/]*[০-৯])[0-9০-৯][0-9০-৯.\-/]+")
+
+
+def wilson(k, n, z=1.96):
+    """95% interval for a rate k/n: a point rate from a few dozen files is not quotable alone."""
+    if not n:
+        return 0.0, 1.0
+    p, d = k / n, 1 + z * z / n
+    mid, half = (p + z * z / (2 * n)) / d, z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return max(0.0, mid - half), min(1.0, mid + half)
 
 
 def keys(text):
@@ -51,8 +61,9 @@ def main():
 
     with ThreadPoolExecutor(8) as pool:
         texts = {sha: (o, t) for sha, o, t in pool.map(run, sorted(set(files.values())))}
+    bucket_of = {sha: probe((RAW / sha).read_bytes())["bucket"] for sha in texts}
 
-    c = collections.Counter()
+    c, per_bucket = collections.Counter(), collections.Counter()
     misses = []
     for url, r in index.items():
         truth = keys(r["title"])
@@ -61,6 +72,8 @@ def main():
         o, t = texts[files[url]]
         c["gazette PDFs with a memo in the index"] += 1
         c["memo found by OCR"] += bool(truth & keys(o))
+        per_bucket[bucket_of[files[url]], "n"] += 1
+        per_bucket[bucket_of[files[url]], "ocr"] += bool(truth & keys(o))
         c["memo found in text layer"] += bool(truth & keys(t))
         # The index date is the Gazette's publication date, which its masthead prints; the notice's own date
         # (its dual Bangla/English date) can be earlier.
@@ -78,7 +91,7 @@ def main():
         flags.update(set(found))
     for url, sha in files.items():
         o, t = texts[sha]
-        b = probe((RAW / sha).read_bytes())["bucket"]
+        b = bucket_of[sha]
         buckets[b, "n"] += 1
         buckets[b, "ocr memo"] += bool(keys(o))
         buckets[b, "text-layer memo"] += bool(keys(t))
@@ -88,8 +101,15 @@ def main():
 
     print(f"OCR fingerprint {fp}\n")
     print("Gazette ground truth (index title and date vs the PDF):")
+    n = c["gazette PDFs with a memo in the index"]
     for k, v in c.items():
-        print(f"  {k}: {v}")
+        lo, hi = wilson(v, n)
+        print(f"  {k}: {v}" + (f" of {n} ({v / n:.0%}, 95% CI {lo:.0%}-{hi:.0%})" if n and v != n else ""))
+    print("  memo found by OCR, by probe bucket:")
+    for b in sorted({b for b, _ in per_bucket}):
+        k, m = per_bucket[b, "ocr"], per_bucket[b, "n"]
+        lo, hi = wilson(k, m)
+        print(f"    {b}: {k} of {m} (95% CI {lo:.0%}-{hi:.0%})")
     print("  OCR memo misses (file, truth, OCR memos):")
     for m in misses:
         print(f"    {m}")

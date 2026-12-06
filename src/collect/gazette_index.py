@@ -1,14 +1,17 @@
 """Index Bangladesh Gazette extraordinary-issue listings (date, title, ministry, PDF) into a fixture.
 
     python -I src/collect/gazette_index.py 2026-01 2026-11    # inclusive month range
+    python -I src/collect/gazette_index.py sample 300         # fetch 300 random PDFs from the index
 
 Writes data/fixtures/gazette_index.jsonl, one row per gazette entry. The titles carry memo and
 SRO numbers: real examples for the memo-number grammar (plan §5.2).
 """
 import html
 import json
+import random
 import re
 import sys
+import unicodedata
 from datetime import datetime
 from pathlib import Path
 
@@ -35,7 +38,23 @@ def parse(page_html):
                "title": clean(title), "ministry": clean(ministry), "pdf": pdf}
 
 
+def sample(n, seed=0):
+    """Fetch the PDFs of n random index entries whose title carries a memo number: OCR ground truth (ocr_check).
+
+    Seeded, so a rerun picks the same entries; entries already cached count towards n."""
+    sys.path.insert(0, str(OUT.parents[2]))
+    from src.compiler.memo import find_memos
+    rows = [json.loads(line) for line in OUT.read_text(encoding="utf-8").splitlines()]
+    rows = [r for r in rows if find_memos(unicodedata.normalize("NFC", r["title"]))]
+    f = Fetcher()
+    for r in random.Random(seed).sample(rows, min(n, len(rows))):
+        if f.allowed(r["pdf"]):
+            f.get(r["pdf"], "attachment", "gazette", source="gazette_index")
+
+
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["sample"]:
+        sys.exit(sample(int(sys.argv[2])))
     f, rows = Fetcher(), {}
     for month in months(*sys.argv[1:3]):
         url = LISTING.format(month)
