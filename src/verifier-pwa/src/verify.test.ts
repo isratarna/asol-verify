@@ -25,20 +25,39 @@ test("every payload verifies through all six steps", () => {
   }
 });
 
-test("an edited number fails at step 3", () => {
-  const raw = b45decode(V.cases[0].payload);
-  const at = 6 + ((raw[5] + 1) >> 1) + 3 + 32 + 1;
-  raw[at + 2] ^= 1;
-  const B45 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:";
+const B45 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:";
+function b45encode(raw: Uint8Array) {
   let text = "";
   for (let i = 0; i + 1 < raw.length; i += 2) {
     const n = raw[i] * 256 + raw[i + 1];
     text += B45[n % 45] + B45[Math.floor(n / 45) % 45] + B45[Math.floor(n / 2025)];
   }
   if (raw.length % 2) text += B45[raw[raw.length - 1] % 45] + B45[Math.floor(raw[raw.length - 1] / 45)];
-  const r = verify(text, [V.checkpoint], pins);
+  return text;
+}
+
+test("an edited number fails at step 3", () => {
+  const raw = b45decode(V.cases[0].payload);
+  const at = 6 + ((raw[5] + 1) >> 1) + 3 + 32 + 1;
+  raw[at + 2] ^= 1;
+  const r = verify(b45encode(raw), [V.checkpoint], pins);
   assert.equal(r.fields, null);
   assert.deepEqual(r.trace.at(-1)!.slice(0, 2), [3, false]);
+});
+
+test("no single-bit edit of any receipt verifies (E7)", () => {
+  for (const c of V.cases) {
+    const raw = b45decode(c.payload);
+    for (let i = 0; i < raw.length; i++) {
+      for (let bit = 0; bit < 8; bit++) {
+        const bad = raw.slice();
+        bad[i] ^= 1 << bit;
+        const r = verify(b45encode(bad), [V.checkpoint], pins);
+        assert.equal(r.fields, null, `byte ${i} bit ${bit}`);
+        assert.ok([1, 3, 4].includes(r.trace.at(-1)![0] as number), `byte ${i} bit ${bit}: ${r.trace.at(-1)}`);
+      }
+    }
+  }
 });
 
 test("too few witnesses, no checkpoint, garbage", () => {

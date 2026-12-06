@@ -80,13 +80,20 @@ class Reader {
     for (let shift = 0; shift <= 49; shift += 7) {
       const b = this.u(1);
       n += (b & 0x7f) * 2 ** shift;
-      if (!(b & 0x80)) return n;
+      if (!(b & 0x80)) {
+        if (b === 0 && shift) throw new Error("varint not minimal");
+        return n;
+      }
     }
     throw new Error("varint too long");
   }
 }
 
-const day = (days: number) => new Date(EPOCH + days * 86400000).toISOString().slice(0, 10);
+const MAX_DAYS = (Date.UTC(9999, 11, 31) - EPOCH) / 86400000;
+const day = (days: number) => {
+  if (days > MAX_DAYS) throw new Error("date out of range");
+  return new Date(EPOCH + days * 86400000).toISOString().slice(0, 10);
+};
 
 export function unpack(data: Uint8Array, issuers: string[]): Payload {
   const r = new Reader(data);
@@ -97,7 +104,8 @@ export function unpack(data: Uint8Array, issuers: string[]): Payload {
   const n = r.u(1);
   let memo_no: string;
   if (kind === 0) {
-    const nib = Array.from(r.take((n + 1) >> 1), (b) => [b >> 4, b & 15]).flat().slice(0, n);
+    const nib = Array.from(r.take((n + 1) >> 1), (b) => [b >> 4, b & 15]).flat();
+    if (n % 2 && nib.pop() !== 15) throw new Error("memo padding must be F");
     if (nib.some((x) => x >= NIBBLES.length)) throw new Error("bad memo digit");
     memo_no = nib.map((x) => NIBBLES[x]).join("");
   } else if (kind === 1) {

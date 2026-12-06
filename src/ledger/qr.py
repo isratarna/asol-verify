@@ -49,6 +49,9 @@ def b45decode(text: str) -> bytes:
     return bytes(out)
 
 
+MAX_DAYS = (date(9999, 12, 31) - EPOCH).days
+
+
 def _varint(n):
     out = bytearray()
     while True:
@@ -103,6 +106,8 @@ class _Reader:
             b = self.u(1)
             n |= (b & 0x7F) << shift
             if not b & 0x80:
+                if b == 0 and shift:
+                    raise ValueError("varint not minimal")  # one value, one encoding
                 return n
             shift += 7
             if shift > 63:
@@ -116,13 +121,20 @@ def unpack(data: bytes):
     p = {"issuer": ISSUERS[r.u(2)]}
     kind, n = r.u(1), r.u(1)
     if kind == 0:
-        nib = [x for b in r.take((n + 1) // 2) for x in (b >> 4, b & 15)][:n]
+        nib = [x for b in r.take((n + 1) // 2) for x in (b >> 4, b & 15)]
+        if n % 2 and nib.pop() != 15:
+            raise ValueError("memo padding must be F")  # else 16 receipts decode to one notice
         p["memo_no"] = "".join(NIBBLES[x] for x in nib)
     elif kind == 1:
         p["memo_no"] = r.take(n).decode("utf-8")
     else:
         raise ValueError("unknown memo encoding")
-    day = lambda: (EPOCH + timedelta(days=r.u(3))).isoformat()  # noqa: E731
+    def day():
+        d = r.u(3)
+        if d > MAX_DAYS:
+            raise ValueError("date out of range")
+        return (EPOCH + timedelta(days=d)).isoformat()
+
     p["issued_on"], p["match_sha256"] = day(), r.take(32).hex()
     p["nums"] = [day() for _ in range(r.u(1))]
     p["meta_sha256"], p["leaf_index"], p["tree_size"] = r.take(32).hex(), r.varint(), r.varint()
