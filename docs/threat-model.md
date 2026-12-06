@@ -1,0 +1,24 @@
+# Threat model: what is built, and what still isn't
+
+This file maps plan §4.8 onto the code. For each threat it gives the defence that exists today, the test that
+checks it, and the gap that remains. If something has no test listed here, it is not proven.
+
+| Attacker | Goal | Defence in code | Checked by | Still open |
+|---|---|---|---|---|
+| Forger of screenshots or printouts | Pass a fake off as official | The matcher requires a logged notice. An invented notice from a monitored office inside its coverage window gets NOT FOUND; a changed number gets ALTERED with the words shown (`src/match/matcher.py`). | `tests/test_golden_images.py` (real OCR of watermarked synthetic images), `tests/test_matcher.py` | Unmonitored issuers and dates outside coverage get CAN'T VERIFY. Thresholds are not tuned on real data yet. |
+| QR copier | Put a real QR on a fake | The receipt binds issuer, memo, issue date, numbers and the text hash, and the verifier displays them (`src/ledger/qr.py`, `src/verifier-pwa/`). | `tests/attacks/test_receipts.py::test_qr_copied_onto_another_notice_shows_the_first_notice` | A reader who doesn't compare the displayed fields with the paper. |
+| Receipt tamperer | Edit a receipt so it vouches for other fields | Every byte is bound to the leaf, the inclusion proof, the checkpoint or the witnesses. Each receipt has exactly one valid encoding. | E7: every single-bit edit of every receipt is refused, in Python (`tests/attacks/`) and TypeScript (`src/verifier-pwa/src/verify.test.ts`) | — |
+| Barcode decoy, or a lookalike verifier | Show fake green ticks | Only the verifier with pinned keys says green; the receipt carries no URL. | `tests/test_qr.py`, `verify.test.ts` | People scanning with other apps. No trust card is published yet. |
+| Asol operator | Rewrite or backdate history | Append-only store (V6: record time only moves forward); signed checkpoints; witnesses cosign only consistent extensions; the monitor rehashes every leaf and checks consistency proofs. | `tests/test_witness.py::test_fork_is_refused`, `tests/test_monitor.py`, `tests/test_ledger.py`, `tests/attacks/test_receipts.py::test_forked_log_with_a_stolen_log_key_needs_the_witnesses` | Both witnesses are local and run by us. Outside witnesses (fact-checkers) are not yet signed up. |
+| Issuer | Deny a notice it published, or edit it silently | Each notice is logged at fetch time with the raw file's hash. The monitor re-fetches sources and reports CHANGED or REMOVED with evidence. | `tests/test_monitor.py::test_mirror_with_planted_changes` | Only channels we monitor are seen. The monitor hasn't been run against live sites. |
+| Compromised official site | Plant a fake on a real channel | Red flags (`src/compiler/dates.py`), the OCR gates and the review queue. | `tests/test_engine.py` | No odd-hours or unknown-signatory flags yet, no cross-channel corroboration, no REMOVED-AT-SOURCE verdict. |
+| Prompt injection | Make the AI say "verified" | No model in the verdict path; the matcher reads only OCR of the rendered page, never the PDF's text layer. | E5: `tests/injection/test_injection.py` | Once the span-pointer LLM fallback (plan P1) is added, E5 must be re-run against it. |
+| OCR confusion | Make OCR read a fake as genuine | Memo gates (confidence, mixed-script digits, disagreement with the listing and text layer); an image never gets VERIFIED; a critical change read with low confidence gives CAN'T VERIFY, never green. | `tests/test_engine.py::test_ocr_gates`, `tests/test_matcher.py::test_unsure_ocr_never_turns_red_or_green` | Measured robustness (E6) waits on AsolBench runs. |
+| Stale proof | Present a cancelled notice as current | CANCELS relations close the target's validity; the matcher says NOT CURRENT and names the cancelling notice. | `tests/test_relations.py` | Offline QR checks can't see later cancellations. Only explicit cancellations in one strict wording are detected; amendments and expiry are not. |
+| Compromised log key | Forge entries | Without the witnesses' cosignatures, a receipt signed with a stolen log key is refused at step 5. | `tests/attacks/test_receipts.py` | No key-rotation procedure is written yet. |
+| Rate limiting or blocking | Stop monitoring | Polite crawling, caching, and coverage windows, so NOT FOUND is only claimed where we looked. | `tests/test_matcher.py::test_outside_coverage_or_unmonitored_is_cant_verify` | The Dhaka board sits behind a browser challenge and is not monitored. We do not bypass it. |
+
+## Privacy
+
+Covered in [privacy-review.md](privacy-review.md). Uploads are OCR'd in memory and never stored. Notices
+about private individuals are not logged (plan §5.4).
