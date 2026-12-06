@@ -18,7 +18,7 @@ from fastapi.responses import PlainTextResponse  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 
 from src.ingest import CHECKPOINT, COSIGNED, DB, lookup  # noqa: E402
-from src.ledger import qr  # noqa: E402
+from src.ledger import merkle, qr  # noqa: E402
 from src.ledger.store import Store  # noqa: E402
 from src.match import matcher  # noqa: E402
 
@@ -110,6 +110,22 @@ def create_app(store=None):
         if not COSIGNED.exists():
             raise HTTPException(503, "no cosigned checkpoint yet: run src/ingest.py publish")
         return COSIGNED.read_text(encoding="utf-8")
+
+    @app.get("/api/consistency")
+    def consistency(old: int, new: int):
+        """RFC 6962 consistency proof from tree size old to new, for monitors and witnesses."""
+        hashes = db().leaf_hashes()
+        if not 0 < old <= new <= len(hashes):
+            raise HTTPException(400, f"need 0 < old <= new <= {len(hashes)}")
+        return {"old": old, "new": new, "proof": [p.hex() for p in merkle.consistency_proof(old, hashes[:new])]}
+
+    @app.get("/api/log")
+    def log(start: int = 0, limit: int = 1000):
+        """Leaves in log order with their sources, so anyone can recompute the root and re-fetch the sources."""
+        rows = db().db.execute("SELECT log_index, version_id, source_url, raw_sha256, leaf FROM notice_version "
+                               "WHERE log_index >= ? ORDER BY log_index LIMIT ?", (start, min(limit, 1000)))
+        return [{"log_index": r["log_index"], "version_id": r["version_id"], "source_url": r["source_url"],
+                 "raw_sha256": r["raw_sha256"], "leaf": r["leaf"].decode("utf-8")} for r in rows]
 
     @app.get("/api/qr/{version_id}")
     def qr_code(version_id: str):
