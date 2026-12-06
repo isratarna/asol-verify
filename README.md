@@ -4,7 +4,20 @@
 
 ## Status
 
-**Phase 0–1, early.** The full blueprint is in [`plan.md`](./plan.md). Built so far: a polite source-survey crawler, a PDF format classifier, memo-number and date grammars, and the Merkle log with signed checkpoints (`python -m unittest discover -s tests`). Phase 0 findings are in [`docs/phase0-survey.md`](./docs/phase0-survey.md).
+**Phases 1–5 have working code; the numbers are not measured yet.** The full blueprint is in [`plan.md`](./plan.md), and the Phase 0 findings are in [`docs/phase0-survey.md`](./docs/phase0-survey.md).
+
+| Part | Where | State |
+|---|---|---|
+| Polite collector, OCR with pinned models, canonical text | `src/collect/`, `src/normalize/` | Built; 486 cached PDFs from 5 sources |
+| Notice compiler (memo, dual date, type, CANCELS) and engine invariants V2, V3, V4, V6 | `src/compiler/`, `src/engine/` | Built; rules only, no LLM |
+| Bitemporal store, Merkle log, signed checkpoints, QR receipts | `src/ledger/` | Built |
+| Matcher with the six verdicts, HTTP API, Bangla-first web app | `src/match/`, `src/api/`, `src/web/` | Built; thresholds not yet tuned on real data |
+| Offline QR verifier (PWA) | `src/verifier-pwa/` | Built; not yet tried on phones |
+| Witnesses (C2SP tlog-witness) and monitors | `src/witness/`, `src/monitor/` | Built; no outside witness yet |
+| Attack tests (E7) and prompt-injection tests (E5) | `tests/attacks/`, `tests/injection/` | Passing |
+| AsolBench, baselines, the vision-LLM comparison | — | Not started |
+
+Run the tests with `python -m unittest discover -s tests`, and the verifier's tests with `npm test` in `src/verifier-pwa`.
 
 *This project was first planned as "Statute Ledger". On 5 Dec 2026 it pivoted: same technology, aimed at a problem Bangladesh keeps having. "Asol" is a working name.*
 
