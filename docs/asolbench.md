@@ -207,6 +207,19 @@ different definition, for example: the memo, the dates and every number agree, a
 shown. That would move a verdict from CAN'T VERIFY to green, the one direction no change here has taken so far.
 It is left to the project owner.
 
+## Plan §6.3 (dev only; the test split and the baselines have not been run)
+
+`python -I src/bench/asolbench.py table data/cache/bench/dev-n210-s0-76a4520.json` prints the Asol row. Every run
+prints its own.
+
+| Method | False-verified | False-red | ALTERED recall | Abstention |
+|---|---|---|---|---|
+| B1 Vision LLM | not run (paid outside calls: the project owner's decision) | | | n/a |
+| B2 Search baseline | not run | | | |
+| B3 Asol (dev, n = 210, seed 0, `76a4520`) | 0 / 210 (0.0%) | 0 / 210 (0.0%) | 114 / 210 (54.3%) | 306 / 420 (72.9%) |
+
+False-verified is 0 only because screenshots cannot reach green at all yet; see below.
+
 ## What ALTERED can catch, and what the tamper figure covers
 
 The tamper generator makes exactly the edit the rules let ALTERED prove: one digit changed in place, so the

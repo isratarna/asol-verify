@@ -31,6 +31,13 @@ class BenchTest(unittest.TestCase):
                           "digits: 8 against 4 only", "deletion", "insertion (masthead, stamp)",
                           "words differ, read >=80"])
 
+    def test_table_is_the_plan_row_with_counts(self):
+        share = {"n": 1, "of": 4, "pct": 25.0}
+        rep = {"part": "dev", "n": 4, "seed": 0, "commit": "abc", "summary": {
+            k: share for k in ("false_verified", "false_red", "altered_recall", "abstention")}}
+        self.assertEqual(b.table(rep).splitlines()[-1],
+                         "| B3 Asol (dev, n = 4, seed 0, `abc`) | " + " | ".join(["1 / 4 (25.0%)"] * 4) + " |")
+
     def test_split_is_by_office_and_time(self):
         rows = [{"notice_id": f"{i}/{k}", "issuer_code": i, "issued_on": f"2026-{k:02d}-01"}
                 for i in ("a", "b") for k in range(1, 11)]

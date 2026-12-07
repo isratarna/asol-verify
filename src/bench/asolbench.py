@@ -2,6 +2,7 @@
 
     python -I src/bench/asolbench.py [dev|test] [n] [seed]    # default: dev 40 0
     python -I src/bench/asolbench.py blockers <report.json>   # what keeps genuine copies from MATCHES
+    python -I src/bench/asolbench.py table <report.json>      # the plan's §6.3 row from a report
     python -I src/bench/asolbench.py freeze                   # once: fix today's split in data/fixtures/
 
 For each sampled logged notice, page 1 of its own PDF is rendered at 300 dpi and turned into two queries:
@@ -192,6 +193,15 @@ def blockers(path):
             else None, "copies_with_kind": dict(per.most_common())}
 
 
+def table(rep):
+    """Plan §6.3, the Asol row, from a report: counts beside every percentage (§6.4)."""
+    s = rep["summary"]
+    cell = lambda k: f"{s[k]['n']} / {s[k]['of']} ({s[k]['pct']}%)"  # noqa: E731
+    return ("| Method | False-verified | False-red | ALTERED recall | Abstention |\n|---|---|---|---|---|\n"
+            f"| B3 Asol ({rep['part']}, n = {rep['n']}, seed {rep['seed']}, `{rep['commit']}`) | "
+            f"{cell('false_verified')} | {cell('false_red')} | {cell('altered_recall')} | {cell('abstention')} |")
+
+
 def report(part, n, seed, parts, cases, commit):
     gen = [c for c in cases if c["kind"] == "GENUINE"]
     tam = [c for c in cases if c["kind"] == "TAMPERED" and c["verdict"] != "SKIPPED_NO_DIGIT_WORD"]
@@ -241,9 +251,13 @@ if __name__ == "__main__":
                           encoding="utf-8")
         print(FROZEN, collections.Counter(parts.values()))
         sys.exit()
+    if a[:1] == ["table"]:  # python -I src/bench/asolbench.py table data/cache/bench/<report>.json
+        print(table(json.loads(Path(a[1]).read_text(encoding="utf-8"))))
+        sys.exit()
     if a[:1] == ["blockers"]:  # python -I src/bench/asolbench.py blockers data/cache/bench/<report>.json
         print(json.dumps(blockers(a[1]), ensure_ascii=False, indent=1))
         sys.exit()
     res = run(a[0] if a else "dev", int(a[1]) if len(a) > 1 else 40, int(a[2]) if len(a) > 2 else 0)
     print(json.dumps({k: res[k] for k in ("part", "n", "seed", "commit", "split_sizes", "summary", "path")},
                      ensure_ascii=False, indent=1))
+    print(table(res))
