@@ -187,9 +187,9 @@ A check can only end **VERIFIED** or **MATCHES OFFICIAL** if V1–V6 pass:
 | Item | Value |
 |---|---|
 | Log origin | `asol.example/log/v1` (placeholder) |
-| Log public key | TBD |
-| Witness keys | TBD (target: 2 of 3, from fact-checkers, newsrooms and universities) |
-| Reproducible root hash | TBD: run `make reproduce` |
+| Log public key | TBD. Dev key: `asol.example/log/v1+c6e0c7d9+AYRTgl5oL2w8f+OwND6likBMhJXtqPR7gK19F7OV3NN6` |
+| Witness keys | TBD (target: 2 of 3, from fact-checkers, newsrooms and universities). Dev: two local witnesses, `witness.local/w1` and `w2`, pinned in `src/verifier-pwa/src/pins.json` |
+| Reproducible root hash | Dev log, 328 leaves: `5cb2f6c90bbe1868d9cac7bee16fe19009faacaeadbdbedf078764c32827a287` (`make reproduce`: two builds from the cache, then every update in `data/cache/updates.jsonl` re-run and checked against its root) |
 
 ---
 

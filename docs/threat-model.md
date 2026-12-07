@@ -36,9 +36,11 @@ checks it, and the gap that remains. If something has no test listed here, it is
   live log only until the first `update`. Updates append notices and re-readings in update order, not fetch
   order. Built: each update appends a line to `data/cache/updates.jsonl` with its time, commit, OCR fingerprint,
   noise filter, and the size and root before and after. An update sees only files fetched by its own time, so
-  re-running it later on a larger cache appends the same files. Reproduce = rebuild at the published checkpoint's
-  commit, then for each line check out its commit and run `src/ingest.py update <at>`; the root must equal
-  root_after. A rebuild starts a new base and clears the journal. The replay itself is not automated yet.
+  re-running it later on a larger cache appends the same files. A rebuild starts a new journal whose first line
+  is the base build and its time. Automated: `make reproduce` builds the base twice as of that time, then re-runs
+  each update and checks every size and root against the journal. It runs today's code, so it refuses a line
+  made on uncommitted code, at a commit whose `src/` or `data/fixtures/` differs (the Gazette index is a
+  fixture), or with other OCR models, and says which.
 - **Issuer of a reposted notice (fixed before publication).** The issuer used to be the channel, and the Gazette's
   spellings ("Housing & Public Works", "(NBR)") gave one office two issuer codes. Now the names are normalised, and
   a channel notice is attributed to the office its memo's ministry code belongs to. The code table is learnt from

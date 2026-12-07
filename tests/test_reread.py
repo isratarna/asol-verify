@@ -92,7 +92,9 @@ class JournalReplayTest(unittest.TestCase):
         lines, base, apply = self.journal()
         wrong = [*lines[:2], {**lines[2], "root_after": "00" * 32}]
         self.assertIn("the journal says", ingest.replay_journal(wrong, base, apply, same_code=lambda c: True))
-        self.assertIn("check out that commit", ingest.replay_journal(lines, base, apply, same_code=lambda c: False))
+        self.assertIn("check it out", ingest.replay_journal(lines, base, apply, same_code=lambda c: False))
+        self.assertIn("OCR models", ingest.replay_journal(lines, base, apply, same_code=lambda c: True,
+                                                          fingerprint="0" * 16))
         self.assertIn("uncommitted", ingest.replay_journal([{**lines[0], "dirty": True}], base, apply,
                                                            same_code=lambda c: True))
         self.assertIn("base build", ingest.replay_journal(lines[1:], base, apply, same_code=lambda c: True))

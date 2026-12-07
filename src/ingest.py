@@ -414,11 +414,12 @@ def update(store, at):
     return store, counts, reasons
 
 
-def replay_journal(entries, build_base=lambda at: build(at=at)[0], apply=update,
-                   same_code=lambda commit: git("diff", "--quiet", commit, "HEAD", "--", "src").returncode == 0):
+def replay_journal(entries, build_base=lambda at: build(at=at)[0], apply=update, same_code=lambda commit: git(
+        "diff", "--quiet", commit, "--", "src", "data/fixtures").returncode == 0, fingerprint=None):  # vs the files
     """V8 for an updated log: rebuild the base as of its journalled time, re-run each update, and compare every
-    size and root with the journal. Returns None, or why it cannot reproduce. Code runs as it is now, so a line
-    whose commit had other src/ is refused with the commit to check out, never replayed with today's code."""
+    size and root with the journal. Returns None, or why it cannot reproduce. Code, fixtures (the Gazette index)
+    and OCR models are used as they are now, so a line made with others is refused, never replayed with today's."""
+    fingerprint = fingerprint or ocr.fingerprint()
     if not entries or not entries[0].get("base"):
         return "the journal does not start with its base build: rebuild with src/ingest.py first"
     store = None
@@ -427,7 +428,9 @@ def replay_journal(entries, build_base=lambda at: build(at=at)[0], apply=update,
         if e["dirty"]:
             return f"{what} ran on uncommitted code: it cannot be reproduced"
         if not same_code(e["commit"]):
-            return f"{what} ran at {e['commit'][:12]}, whose src/ differs: check out that commit and replay there"
+            return f"{what} ran at {e['commit'][:12]}, whose src/ or fixtures differ: check it out and replay there"
+        if e["ocr_fingerprint"] != fingerprint:
+            return f"{what} read with OCR models {e['ocr_fingerprint']}, these are {fingerprint}: fetch those first"
         if n and (store.size(), store.root().hex()) != (e["size_before"], e["root_before"]):
             return f"{what}: the log before it does not match the journal"
         store = build_base(e["at"]) if n == 0 else apply(store, e["at"])[0]
