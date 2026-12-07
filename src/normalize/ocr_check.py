@@ -1,6 +1,7 @@
 """How far can OCR be trusted for the identity fields? Ground truth is the Gazette index (HTML, not OCR).
 
-For every cached Gazette PDF listed in data/fixtures/gazette_index.jsonl, compare the memo number in the
+For every cached Gazette PDF listed in data/fixtures/gazette_index.jsonl (except entries sharing memo and
+publication date with another, which are reprints and batches), compare the memo number in the
 index title with the memo numbers found by OCR and by the PDF text layer, and look for the index date among
 the dates OCR finds. Also counts OCR memo hits across the whole cache.
 
@@ -50,10 +51,14 @@ def main():
         r = json.loads(line)
         if r["kind"] == "attachment" and r.get("file") and (RAW / r["file"]).read_bytes()[:5] == b"%PDF-":
             files[r["url"].replace("https://", "http://")] = r["file"]
-    index = {}
+    index, shared = {}, collections.Counter()
     for line in (ROOT / "data" / "fixtures" / "gazette_index.jsonl").read_text(encoding="utf-8").splitlines():
         r = json.loads(line)
         index[r["pdf"].replace("https://", "http://")] = r
+        shared.update((k, r["date"]) for k in keys(r["title"]))
+    # Entries whose memo and date are shared are reprint and batch pairs (fetched in full by gazette_index.py
+    # shared); counting them would weight one notice twice. Defined by the index, so the figure reproduces.
+    index = {u: r for u, r in index.items() if all(shared[k, r["date"]] == 1 for k in keys(r["title"]))}
 
     def run(sha):
         data = (RAW / sha).read_bytes()
