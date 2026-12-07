@@ -27,7 +27,7 @@ crosscheck: ## check the log with the Go team's reference code (x/mod/sumdb tlog
 	$(PY) -I src/crosscheck/export.py
 	cd src/crosscheck/go && go run . ../../../data/cache/crosscheck.json
 
-reproduce:  ## build the log twice from the cache and print its root (V8)
+reproduce:  ## build the log twice from the cache, print its root, then re-run each journalled update against its root (V8)
 	$(PY) -I src/ingest.py replay
 
 web:        ## build the web app and the offline verifier that the API serves
