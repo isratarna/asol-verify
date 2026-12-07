@@ -1,7 +1,7 @@
 # Plan §8.6. Each target is one documented command; on Windows without make, run the command itself.
 PY ?= python
 
-.PHONY: fetch ingest update crosscheck test attack bench reproduce web demo mcp
+.PHONY: fetch ingest update crosscheck test attack bench reproduce web demo mcp bot
 
 fetch:      ## polite crawl of the five sources into data/cache (robots.txt, 3 s apart, no retries)
 	$(PY) -I src/collect/survey.py
@@ -39,3 +39,6 @@ demo: web   ## everything local: http://127.0.0.1:8000 (web app) and /verify/ (o
 
 mcp:        ## MCP server on stdio (verify_notice, lookup_memo, notice_status), for an assistant's MCP config
 	$(PY) -I src/api/mcp_server.py
+
+bot:        ## Telegram bot, long polling; needs TELEGRAM_BOT_TOKEN in the environment (from @BotFather)
+	$(PY) -I src/api/telegram_bot.py

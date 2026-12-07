@@ -13,6 +13,7 @@
 | Bitemporal store, Merkle log, signed checkpoints, QR receipts | `src/ledger/` | Built. The dev log (`make ingest`, from the cached PDFs) holds 310 notices in 328 leaves, and replays to the same root. 199 more are held for review, 116 of them for printing no Bangla-and-Gregorian date pair that the parser can read |
 | Matcher with the six verdicts, HTTP API, Bangla-first web app | `src/match/`, `src/api/`, `src/web/` | Built; thresholds not yet tuned on real data |
 | MCP tools `verify_notice`, `lookup_memo`, `notice_status` for AI assistants and newsroom tools | `src/api/mcp_server.py`, `make mcp` | Built (stdio). Tried end to end with the MCP client library on the dev log; not yet with an outside assistant |
+| Telegram bot: forward a screenshot, PDF or text, or `/memo <number>` | `src/api/telegram_bot.py`, `make bot` | Built and tested against a mock Telegram; not yet run with a real bot token. Same verdicts and wording as the web app (`src/web/src/i18n.json`) |
 | Offline QR verifier (PWA) | `src/verifier-pwa/` | Built; not yet tried on phones |
 | Witnesses (C2SP tlog-witness) and monitors | `src/witness/`, `src/monitor/` | Built; no outside witness yet |
 | Go cross-check against the Go team's reference code (`x/mod/sumdb`) | `src/crosscheck/`, `make crosscheck` | The dev log's signature, root, all 328 inclusion proofs and all 327 consistency proofs agree |
