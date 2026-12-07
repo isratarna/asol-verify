@@ -41,6 +41,8 @@ tampered copies; the number in brackets is how many of those name the changed wo
 | 3 | `bbe9ff2` | 0 / 40 | 4 / 40 | 0 / 40 | 16 / 40 (15) | 60 / 80 |
 | 4 | `596e4f5`¹ | 0 / 40 | 0 / 40 | 0 / 40 | 16 / 40 (16) | 64 / 80 |
 | 5 (seed 1, fresh) | `969fb3b` | 0 / 40 | **3 / 40** (2 NOT FOUND, 1 ALTERED) | 0 / 40 | 19 / 40 (19) | 56 / 80 |
+| 6 (seed 1) | `59b6e36` | 0 / 40 | 0 / 40 | 0 / 40 | **7 / 40** (7) | 73 / 80 |
+| 7 (seed 2, fresh) | `59b6e36` | 0 / 40 | 0 / 40 | 0 / 40 | 11 / 40 (10) | 69 / 80 |
 
 ¹ The report is named `596e4f5+dirty` because this card had uncommitted edits during the run; the code was
 `596e4f5`.
@@ -117,6 +119,22 @@ How each run went:
   - a change is proof only with at least 3 equal words on each side.
 
   Seed 1 is fitted from now on. The next independent check is seed 2, chosen before these fixes.
+
+- **Run 6** (seed 1 again, now fitted). The three false reds are gone, but tampers caught fell from 19 to 7.
+  All 12 lost catches ended as POSSIBLE_DIFFERENCE, the cost of the 3-word anchor: a genuine page has a median of
+  15 noisy regions, so a changed word often sits next to one. Separately, 7 Election Commission copies became
+  V1_NO_UNIQUE_MATCH: dropping the memo lookup had removed what told their near-identical notices apart.
+- **Run 7** (seed 2, chosen before `59b6e36`; 14 of its 40 notices overlap seeds 0–1). No false green and no false
+  red. 11 tampers caught; in one of them the ALTERED rests on the wrong region. That region is the item number
+  "(৪১)" in a Liberation War notice, read "41" at ingest and "83" in the screenshot (৪ against 8, and ১ against
+  ৩). On the genuine copy it read below 80 and stayed CAN'T VERIFY, so it is a latent false red. Run 4 showed the
+  same pair in a sibling notice. It is recorded, not exempted: each exempt pair is a blind spot, and two sightings
+  in one template are not enough.
+
+  The follow-up, in `4170b29`: memo candidates come first, and every notice is searched only when none of them
+  fits. Each diff now records the agreeing words around each change. The bench runs OCR once per query and
+  reports the verdict under anchors of 0, 1, 2 and 3 words, so the anchor size can be chosen from data on seeds 0
+  and 1 and then checked on a new seed.
 
 ## What stands between a genuine screenshot and MATCHES (run 4)
 
