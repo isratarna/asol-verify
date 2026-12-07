@@ -171,7 +171,7 @@ A check can only end **VERIFIED** or **MATCHES OFFICIAL** if V1–V6 pass:
   a memo in an unknown format, and 43 have none. A held notice gives CAN'T VERIFY, never NOT FOUND.
 - **OCR.** Memo numbers are read exactly in 277 of 297 Gazette notices (93%). Scanned paper is not in that sample.
 - **Start of force.** A notice counts as in force from its issue date until something logged cancels or amends
-  it. Notices that name a later start are rare (6 of 310) and mixed (one clause only, backdated), so they are
+  it. Notices that name a later start are rare (6 of 308 current notices) and mixed (one clause only, backdated), so they are
   not parsed yet (`src/compiler/effective_survey.py`). Expiry is not detected.
 - **Relations.** Only strict wordings of cancellation and amendment are read, and a relation that fits two
   notices is left out. 62 amendments and 3 cancellations point at notices outside the log.

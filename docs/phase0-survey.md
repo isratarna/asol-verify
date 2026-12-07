@@ -79,7 +79,7 @@ These are first measurements from one non-random sample of 37–40 files per off
 ## Effective-date phrases (8 Dec 2026)
 
 Plan §4.3 lists effective-date phrases as P0. `python -I src/compiler/effective_survey.py` counts each "কার্যকর"
-in the 310 current notices of the dev log:
+in the 308 current notices of the dev log (310 logged versions, 2 of them corrections):
 - 68 are near "অবিলম্বে" (in force immediately). That is the default already: valid from the issue date, open-ended.
 - 57 are about something else ("a promotion takes effect on joining").
 - 238 notices never use the word.
@@ -93,6 +93,14 @@ in the 310 current notices of the dev log:
 Decision: not parsed yet. A rule that moved the start of a whole notice would show a partly-in-force notice as
 not yet in force, a wrong status, to gain about two notices. Revisit with a scope-aware wording ("এ/এই আদেশ …
 তারিখ হতে কার্যকর") when the corpus grows.
+
+### Subject and signatory, rules only (8 Dec 2026)
+
+Of the same 308 notices, 18 carry a "বিষয়:" subject line (15 of 37 from office channels, 3 of 271 from the
+Gazette, which does not use one), so rules give a subject for 6%; plan §4.3 already expects an LLM span-pointer
+here. The signing formula "আদেশক্রমে" appears in 131 (43%), but where the name and designation end is not
+marked: lines run into the Gazette printer's credit ("… উপপরিচালক … কর্তৃক মুদ্রিত") or a phone number. Neither
+is extracted yet; both are shown in the notice text.
 
 ## Format mix by office
 
