@@ -156,7 +156,29 @@ A check can only end **VERIFIED** or **MATCHES OFFICIAL** if V1–V6 pass:
 - That an **unmonitored** office didn't publish something: that's why CAN'T VERIFY exists.
 - Anything published after your last sync, when you're offline. Offline checks show the checkpoint time.
 - That an official channel wasn't hacked: we record what it published, with timestamps, and flag anomalies.
-- Exact-text proof from a photo: image matches top out at MATCHES OFFICIAL.
+- That a screenshot or photo is genuine. Asol finds the official notice and shows every place your copy differs; it
+  says ALTERED only for a number changed in place that both readings saw clearly, and never says a photo is real.
+  Only the exact logged file (or its QR receipt) earns VERIFIED.
+
+## Known limitations (measured on the development data)
+
+- **Screenshots.** On 210 development notices, a screenshot of a genuine notice was never called altered or missing,
+  and 114 of 210 tampered copies were caught (54%). Every tamper changed one digit in place; edits that change a
+  number's length, retype it in the other script, add or remove words, or change words without digits are shown,
+  not judged. The 88-notice test split has not been run yet. [Details](docs/asolbench.md).
+- **Coverage.** Five sources, 310 notices logged, 199 held for review. Reasons overlap: 116 have no
+  Bangla-and-Gregorian date pair the parser can read, 60 have a memo number OCR read with low confidence, 57 have
+  a memo in an unknown format, and 43 have none. A held notice gives CAN'T VERIFY, never NOT FOUND.
+- **OCR.** Memo numbers are read exactly in 277 of 297 Gazette notices (93%). Scanned paper is not in that sample.
+- **Start of force.** A notice counts as in force from its issue date until something logged cancels or amends
+  it. Notices that name a later start are rare (6 of 310) and mixed (one clause only, backdated), so they are
+  not parsed yet (`src/compiler/effective_survey.py`). Expiry is not detected.
+- **Relations.** Only strict wordings of cancellation and amendment are read, and a relation that fits two
+  notices is left out. 62 amendments and 3 cancellations point at notices outside the log.
+- **Issuer.** A notice is attributed to the office its memo's ministry code belongs to, for 29 codes learnt from
+  the Gazette index; otherwise to the channel it came from.
+- **Trust.** Both witnesses are local and run by us. The offline verifier has not been tried on phones. The
+  Dhaka education board is behind a browser challenge and is not monitored.
 
 ---
 

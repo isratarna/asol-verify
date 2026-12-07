@@ -76,6 +76,24 @@ These are first measurements from one non-random sample of 37–40 files per off
 - **An exact match with the channel's listing memo waives the floor.** That listing is HTML, independent of OCR, and stronger evidence than any confidence score. In the first ingest this applies to about 231 of the 363 low-confidence holds. Agreement with the PDF's text layer does not waive it, because a scan's text layer may be the publisher's own OCR, with the same misreads.
 - **Open, for the owner:** the floor for the four portal offices, which publish no listing memo. The Gazette proxy says little about their scans. Lowering it logs more of their notices at the risk of false reds.
 
+## Effective-date phrases (8 Dec 2026)
+
+Plan §4.3 lists effective-date phrases as P0. `python -I src/compiler/effective_survey.py` counts each "কার্যকর"
+in the 310 current notices of the dev log:
+- 68 are near "অবিলম্বে" (in force immediately). That is the default already: valid from the issue date, open-ended.
+- 57 are about something else ("a promotion takes effect on joining").
+- 238 notices never use the word.
+- Only 6 put a date just before it, and they disagree in meaning:
+  - 2 start the whole notice later (a price structure from 1 Feb 2026; an order from 1 Jan 2028);
+  - 1 starts one clause later (the postings in items 2 and 3);
+  - 1 is backdated ("deemed in force since 1 July 2026");
+  - 1 names the issue date itself;
+  - 1 is a false hit ("more effective health care").
+
+Decision: not parsed yet. A rule that moved the start of a whole notice would show a partly-in-force notice as
+not yet in force, a wrong status, to gain about two notices. Revisit with a scope-aware wording ("এ/এই আদেশ …
+তারিখ হতে কার্যকর") when the corpus grows.
+
 ## Format mix by office
 
 | Office | n | unicode | legacy | english | scanned | ocr-layer | unreadable | image | not-a-file |
