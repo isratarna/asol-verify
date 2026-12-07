@@ -39,6 +39,16 @@ class ApiTest(unittest.TestCase):
         from src.ledger import qr
         self.assertEqual(qr.unpack(qr.b45decode(r["payload"]))["memo_no"], "05.00.0000.147.11.014.25/06")
 
+    def test_portable_qr_needs_a_cosigned_checkpoint_for_this_tree(self):
+        from src.api import app as api
+        vid = self.s.current()[0]["version_id"]
+        cosigned = api.COSIGNED
+        api.COSIGNED = Path(__file__).parent / "no-such-checkpoint.txt"
+        try:
+            self.assertEqual(self.c.get(f"/api/qr/{vid}", params={"portable": True}).status_code, 409)
+        finally:
+            api.COSIGNED = cosigned
+
     def test_bad_uploads(self):
         self.assertEqual(self.c.post("/api/check", files={"file": ("x.txt", b"hello")}).status_code, 415)
         self.assertEqual(self.c.post("/api/check", files={"file": ("x.png", b"\x89PNG\r\n\x1a\nbroken")}).status_code,

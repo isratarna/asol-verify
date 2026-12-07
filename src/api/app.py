@@ -131,13 +131,19 @@ def create_app(store=None):
                  "raw_sha256": r["raw_sha256"], "leaf": r["leaf"].decode("utf-8")} for r in rows]
 
     @app.get("/api/qr/{version_id}")
-    def qr_code(version_id: str):
-        """The compact QR receipt for a logged version (plan §4.7), as base45 text and an SVG image."""
+    def qr_code(version_id: str, portable: bool = False):
+        """The QR receipt for a logged version (plan §4.7), as base45 text and an SVG image. Compact by default;
+        portable carries the cosignatures too, for a notice printed and pinned on a board."""
         s = db()
         r = s.get(version_id)
         if r is None:
             raise HTTPException(404, "no such version")
-        payload = qr.pack(r["leaf"], r["log_index"], s.size(), s.inclusion_proof(r["log_index"]), s.root())
+        cosigned = None
+        if portable:
+            cosigned = COSIGNED.read_text(encoding="utf-8") if COSIGNED.exists() else ""
+            if cosigned.split("\n")[1:2] != [str(s.size())]:
+                raise HTTPException(409, "no cosigned checkpoint for the current tree: run src/ingest.py publish")
+        payload = qr.pack(r["leaf"], r["log_index"], s.size(), s.inclusion_proof(r["log_index"]), s.root(), cosigned)
         svg = segno.make(payload, error="m", mode="alphanumeric").svg_inline(scale=4)
         return {"payload": payload, "bytes": len(qr.b45decode(payload)), "svg": svg}
 

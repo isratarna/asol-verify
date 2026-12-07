@@ -24,6 +24,7 @@ export type Payload = {
   tree_size: number;
   proof: Uint8Array[];
   root_prefix: Uint8Array;
+  signatures: Uint8Array[]; // portable mode only: the checkpoint's signatures, each led by its 4-byte key id
 };
 export type Step = [number, boolean, string];
 
@@ -97,7 +98,9 @@ const day = (days: number) => {
 
 export function unpack(data: Uint8Array, issuers: string[]): Payload {
   const r = new Reader(data);
-  if (r.u(1) !== 1 || r.u(1) !== 1) throw new Error("unsupported payload version or mode");
+  const version = r.u(1);
+  const mode = r.u(1);
+  if (version !== 1 || (mode !== 1 && mode !== 2)) throw new Error("unsupported payload version or mode");
   const issuer = issuers[r.u(2)];
   if (issuer === undefined) throw new Error("unknown issuer");
   const kind = r.u(1);
@@ -119,8 +122,11 @@ export function unpack(data: Uint8Array, issuers: string[]): Payload {
   const tree_size = r.varint();
   const proof = Array.from({ length: r.u(1) }, () => r.take(32));
   const root_prefix = r.take(8);
+  const signatures = mode === 2 ? Array.from({ length: r.u(1) }, () => r.take(r.u(1))) : [];
+  if (signatures.some((x) => x.length < 4)) throw new Error("signature too short");
   if (r.at !== data.length) throw new Error("trailing bytes");
-  return { issuer, memo_no, issued_on, match_sha256, nums, meta_sha256, leaf_index, tree_size, proof, root_prefix };
+  return { issuer, memo_no, issued_on, match_sha256, nums, meta_sha256, leaf_index, tree_size, proof, root_prefix,
+    signatures };
 }
 
 // RFC 8785 for this leaf: string, integer and string-array values, ASCII keys sorted. JSON.stringify is the
@@ -138,18 +144,24 @@ export const leafHash = (leaf: Uint8Array) => sha256(concat(Uint8Array.of(0), le
 const nodeHash = (l: Uint8Array, r: Uint8Array) => sha256(concat(Uint8Array.of(1), l, r));
 
 export function verifyInclusion(index: number, size: number, leafH: Uint8Array, proof: Uint8Array[], root: Uint8Array) {
+  const r = inclusionRoot(index, size, leafH, proof);
+  return r !== null && equal(r, root);
+}
+
+/** The root an inclusion proof folds to, or null if the proof has the wrong shape for this tree. */
+export function inclusionRoot(index: number, size: number, leafH: Uint8Array, proof: Uint8Array[]) {
   // RFC 9162 §2.1.3.2, with BigInt so trees past 2^31 leaves still shift correctly.
-  if (!(index >= 0 && index < size)) return false;
+  if (!(index >= 0 && index < size)) return null;
   let fn = BigInt(index), sn = BigInt(size - 1), r = leafH;
   for (const p of proof) {
-    if (sn === 0n) return false;
+    if (sn === 0n) return null;
     if (fn & 1n || fn === sn) {
       r = nodeHash(p, r);
       while (fn && !(fn & 1n)) [fn, sn] = [fn >> 1n, sn >> 1n];
     } else r = nodeHash(r, p);
     [fn, sn] = [fn >> 1n, sn >> 1n];
   }
-  return sn === 0n && equal(r, root);
+  return sn === 0n ? r : null;
 }
 
 type Key = { name: string; id: Uint8Array; type: number; pub: Uint8Array };
@@ -214,6 +226,20 @@ export function verifyCheckpoint(note: string, pins: Pins) {
   return { text, cosigned };
 }
 
+/** The cosigned checkpoint a portable payload stands for, rebuilt (src/ledger/qr.py portable_note); null if no
+ * pinned log key signed it. Unknown keys' signatures are left out, as a note's reader would ignore them. */
+export function portableNote(p: Payload, pins: Pins): string | null {
+  const logs = pins.log_vkeys.map(parseVkey);
+  const all = [...logs, ...pins.witness_vkeys.map(parseVkey)];
+  const named = (s: Uint8Array) => all.find((k) => equal(k.id, s.slice(0, 4)));
+  const log = p.signatures.map((s) => logs.find((k) => equal(k.id, s.slice(0, 4)))).find((k) => k);
+  const root = inclusionRoot(p.leaf_index, p.tree_size, leafHash(leafBytes(p)), p.proof);
+  if (!log || !root) return null;
+  const b64 = (b: Uint8Array) => btoa(String.fromCharCode(...b));
+  const lines = p.signatures.filter(named).map((s) => `${DASH}${named(s)!.name} ${b64(s)}\n`).join("");
+  return `${log.name}\n${p.tree_size}\n${b64(root)}\n\n${lines}`;
+}
+
 export function verify(payloadText: string, checkpoints: string[], pins: Pins) {
   const trace: Step[] = [];
   const fail = (step: number, why: string) => (trace.push([step, false, why]), { fields: null, trace, cosigned: null });
@@ -226,6 +252,10 @@ export function verify(payloadText: string, checkpoints: string[], pins: Pins) {
   trace.push([1, true, "payload parsed"]);
   const leaf = leafBytes(p);
   trace.push([2, true, "leaf rebuilt"]);
+  if (p.signatures.length) {
+    const rebuilt = portableNote(p, pins); // after the cached ones: a cached checkpoint for this tree is used first
+    if (rebuilt) checkpoints = [...checkpoints, rebuilt];
+  }
   let found: { note: string; size: number; root: Uint8Array } | null = null;
   for (const note of checkpoints) {
     try {

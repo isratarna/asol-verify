@@ -6,16 +6,24 @@ intact in QR alphanumeric mode.
 
 Layout (big-endian): u8 version | u8 mode | u16 issuer id | memo | u24 issued_on | 32 match_sha256 |
 u8 n + n x u24 nums | 32 meta_sha256 | varint leaf_index | varint tree_size | u8 k + k x 32 proof | 8 root prefix
+[portable mode only: u8 s + s x (u8 length | signature: 4 key id, then the log's signature or a witness's
+timestamp and signature)]
 memo: u8 kind (0 = 4-bit digits '0-9 . /', 1 = UTF-8) | u8 length (characters or bytes) | data
 Dates are days since 1900-01-01.
+
+Portable mode (for notices printed and pinned on boards) carries the checkpoint's signatures, so a phone that never
+cached a checkpoint can still verify. The checkpoint text is not carried: the verifier rebuilds it from the pinned
+log key's name (the origin), the tree size and the root the proof folds to, and names each signature by its pinned
+key id. Measured on the dev log: 224 bytes more, at most 643 in all (src/ledger/qr_size.py).
 """
+import base64
 import json
 from datetime import date, timedelta
 from pathlib import Path
 
 from src.ledger import leaf, merkle
 
-VERSION, COMPACT = 1, 1
+VERSION, COMPACT, PORTABLE = 1, 1, 2
 EPOCH = date(1900, 1, 1)
 ISSUERS = json.loads((Path(__file__).parent / "issuers.json").read_text(encoding="utf-8"))  # append-only
 NIBBLES = "0123456789./"
@@ -73,18 +81,42 @@ def _memo(key):
     return bytes([1, len(raw)]) + raw
 
 
-def pack(leaf_bytes, leaf_index, tree_size, proof, root):
+def pack(leaf_bytes, leaf_index, tree_size, proof, root, cosigned=None):
+    """Compact mode; portable mode when `cosigned` (the cosigned checkpoint note for this tree) is given."""
     f = json.loads(leaf_bytes)
     if f["v"] != 1:
         raise ValueError("unknown leaf version")
-    out = bytearray([VERSION, COMPACT]) + ISSUERS.index(f["issuer"]).to_bytes(2, "big") + _memo(f["memo_no"])
-    out += _days(f["issued_on"]) + bytes.fromhex(f["match_sha256"])
+    out = bytearray([VERSION, PORTABLE if cosigned else COMPACT]) + ISSUERS.index(f["issuer"]).to_bytes(2, "big")
+    out += _memo(f["memo_no"]) + _days(f["issued_on"]) + bytes.fromhex(f["match_sha256"])
     out += bytes([len(f["nums"])]) + b"".join(_days(n) for n in f["nums"])  # nums are dates for now
     out += bytes.fromhex(f["meta_sha256"]) + _varint(leaf_index) + _varint(tree_size)
     out += bytes([len(proof)]) + b"".join(proof) + root[:8]
+    if cosigned:
+        from src.ledger import note
+        split = cosigned.rfind("\n\n")
+        origin = cosigned.split("\n", 1)[0]
+        if cosigned[:split + 1] != note.checkpoint(origin, tree_size, root):
+            raise ValueError("not this tree's checkpoint, or it has extension lines a verifier cannot rebuild")
+        sigs = [base64.b64decode(line.split(" ")[-1], validate=True) for line in cosigned[split + 2:].splitlines()]
+        out += bytes([len(sigs)]) + b"".join(bytes([len(s)]) + s for s in sigs)
     if leaf.leaf_from_meta_hash(*_fields(unpack(bytes(out)))) != leaf_bytes:
         raise ValueError("payload does not rebuild the leaf")  # lossless or nothing
     return b45encode(bytes(out))
+
+
+def portable_note(p, log_vkeys, witness_vkeys):
+    """The cosigned checkpoint a portable payload stands for, rebuilt; None if no pinned log key signed it."""
+    from src.ledger import note
+    names = {bytes.fromhex(v.split("+")[1]): v.split("+")[0] for v in [*log_vkeys, *witness_vkeys]}
+    logs = {bytes.fromhex(v.split("+")[1]) for v in log_vkeys}
+    origin = next((names[s[:4]] for s in p["signatures"] if s[:4] in logs), None)
+    root = merkle.inclusion_root(p["leaf_index"], p["tree_size"],
+                                 merkle.leaf_hash(leaf.leaf_from_meta_hash(*_fields(p))), p["proof"])
+    if origin is None or root is None:
+        return None
+    lines = "".join(f"{note.DASH}{names[s[:4]]} {base64.b64encode(s).decode()}\n"
+                    for s in p["signatures"] if s[:4] in names)  # unknown keys are ignored, as in a note
+    return note.checkpoint(origin, p["tree_size"], root) + "\n" + lines
 
 
 class _Reader:
@@ -116,7 +148,8 @@ class _Reader:
 
 def unpack(data: bytes):
     r = _Reader(data)
-    if (r.u(1), r.u(1)) != (VERSION, COMPACT):
+    version, mode = r.u(1), r.u(1)
+    if version != VERSION or mode not in (COMPACT, PORTABLE):
         raise ValueError("unsupported payload version or mode")
     p = {"issuer": ISSUERS[r.u(2)]}
     kind, n = r.u(1), r.u(1)
@@ -140,6 +173,9 @@ def unpack(data: bytes):
     p["meta_sha256"], p["leaf_index"], p["tree_size"] = r.take(32).hex(), r.varint(), r.varint()
     p["proof"] = [r.take(32) for _ in range(r.u(1))]
     p["root_prefix"] = r.take(8)
+    p["signatures"] = [r.take(r.u(1)) for _ in range(r.u(1))] if mode == PORTABLE else []
+    if any(len(s) < 4 for s in p["signatures"]):
+        raise ValueError("signature too short")
     if r.at != len(data):
         raise ValueError("trailing bytes")
     return p
@@ -169,6 +205,8 @@ def verify(text, checkpoints, log_vkeys, witness_vkeys, quorum):
     trace.append((1, True, "payload parsed"))
     leaf_bytes = leaf.leaf_from_meta_hash(*_fields(p))
     trace.append((2, True, "leaf rebuilt"))
+    if p["signatures"]:  # after the cached ones: a cached checkpoint for this tree is used first
+        checkpoints = [*checkpoints, *filter(None, [portable_note(p, log_vkeys, witness_vkeys)])]
     for cp in checkpoints:
         try:
             _, size, root = note.parse_checkpoint(note.open_note(cp, [])[0])

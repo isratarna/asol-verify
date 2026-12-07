@@ -77,3 +77,23 @@ test("a forged cosignature is rejected", () => {
   const r = verify(V.cases[0].payload, [lines.join("\n")], pins);
   assert.deepEqual(r.trace.at(-1)!.slice(0, 2), [5, false]);
 });
+
+test("portable receipts verify with no cached checkpoint, byte for byte as Python packs them", () => {
+  for (const [i, payload] of V.portable.entries()) {
+    const r = verify(payload, [], pins);
+    assert.ok(r.fields, JSON.stringify(r.trace));
+    assert.deepEqual(r.trace.map((s) => s[0]), [1, 2, 3, 4, 5, 6]);
+    assert.equal(r.fields!.memo_no, V.cases[i].memo_no);
+  }
+});
+
+test("no single-bit edit of a portable receipt verifies (E7)", () => {
+  const raw = b45decode(V.portable[0]);
+  for (let i = 0; i < raw.length; i++) {
+    for (let bit = 0; bit < 8; bit++) {
+      const bad = raw.slice();
+      bad[i] ^= 1 << bit;
+      assert.equal(verify(b45encode(bad), [], pins).fields, null, `byte ${i} bit ${bit}`);
+    }
+  }
+});

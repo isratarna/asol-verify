@@ -61,12 +61,17 @@ def consistency_proof(old_size, hashes):
 
 def verify_inclusion(index, size, leaf_h, proof, root_h) -> bool:
     """RFC 9162 §2.1.3.2."""
+    return inclusion_root(index, size, leaf_h, proof) == root_h
+
+
+def inclusion_root(index, size, leaf_h, proof):
+    """The root an inclusion proof folds to, or None if the proof has the wrong shape for this tree."""
     if not 0 <= index < size:
-        return False
+        return None
     fn, sn, r = index, size - 1, leaf_h
     for p in proof:
         if sn == 0:
-            return False
+            return None
         if fn & 1 or fn == sn:
             r = node_hash(p, r)
             while fn and not fn & 1:
@@ -74,7 +79,7 @@ def verify_inclusion(index, size, leaf_h, proof, root_h) -> bool:
         else:
             r = node_hash(r, p)
         fn, sn = fn >> 1, sn >> 1
-    return sn == 0 and r == root_h
+    return r if sn == 0 else None
 
 
 def verify_consistency(old_size, new_size, proof, old_root, new_root) -> bool:
