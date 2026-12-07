@@ -5,6 +5,7 @@ green verdict, and the image path tops out at MATCHES OFFICIAL; only the exact l
 """
 import difflib
 import hashlib
+import json
 import re
 import unicodedata
 from datetime import date
@@ -71,15 +72,20 @@ def candidates(store, words, keys, issuer):
     return sorted([s for s in scored if s[0] >= CANDIDATE_MIN], key=lambda s: -s[0])
 
 
-def align(official, query, conf):
-    """difflib alignment -> changed regions [(official words, query words, query confidences, at_edge)]."""
+def align(official, query, conf, oconf=None):
+    """difflib alignment -> changed regions [(official words, query words, query confidences, at_edge,
+    official confidences or None)]."""
     out = []
     ops = difflib.SequenceMatcher(None, official, query, autojunk=False).get_opcodes()
     for n, (op, i1, i2, j1, j2) in enumerate(ops):
         if op != "equal":
             edge = op == "delete" and (n == 0 or n == len(ops) - 1)  # cropped off the top or bottom
-            out.append((official[i1:i2], query[j1:j2], conf[j1:j2], edge))
+            out.append((official[i1:i2], query[j1:j2], conf[j1:j2], edge, oconf and oconf[i1:i2]))
     return out
+
+
+def _sure(c):
+    return bool(c) and min(c) >= invariants.CONF_MIN
 
 
 def _gate(verdict, row, result):
@@ -152,24 +158,29 @@ def check_text(store, text, conf=None, today=None, issuer=None):
                     "candidates": [_notice(r) for _, r in scored[:3]]}
         score, row = scored[0]
         official = canon.match(row["text_canon"]).split()
-        changes = align(official, words, conf)
+        oconf = json.loads(row["word_conf"]) if row["word_conf"] else None
+        changes = align(official, words, conf, oconf if oconf and len(oconf) == len(official) else None)
         diff = [{"official": " ".join(o), "shown": " ".join(q), "confidence": min(c, default=None)}
-                for o, q, c, edge in changes if not edge]
+                for o, q, c, edge, _ in changes if not edge]
         result = {**base, "notice": _notice(row), "similarity": round(score, 3), "diff": diff}
-        real = [(o, q, c) for o, q, c, edge in changes if not edge]
+        real = [(o, q, c, oc) for o, q, c, edge, oc in changes if not edge]
         # A change is critical when the digits differ; a dot read as a comma or a misread letter beside a number is
         # not. A change that is only 8 against 4 is OCR's ৪/8 confusion until shown otherwise (AsolBench: two of
         # three false reds), so it blocks a match but never proves an alteration.
-        crit = [(o, q, c) for o, q, c in real if _digits(o) != _digits(q)]
-        sure = [(o, q, c) for o, q, c in crit if _digits(o).replace("8", "4") != _digits(q).replace("8", "4")]
+        crit = [r for r in real if _digits(r[0]) != _digits(r[1])]
+        # ALTERED needs a substitution read surely on both sides: the logged words, as OCR read them at ingest, and
+        # the shown words. An insertion or deletion, or a logged word read badly (a masthead, a smudge), is never
+        # proof (AsolBench run 2: all nine false reds). Without the logged side's confidence nothing is sure.
+        sure = [r for r in crit if r[0] and r[1] and _sure(r[3]) and
+                _digits(r[0]).replace("8", "4") != _digits(r[1]).replace("8", "4")]
         # Only the sure changes need a sure read: an unsure seal or watermark elsewhere does not unsee them.
-        confident = bool(sure) and all(c and min(c) >= invariants.CONF_MIN for _, _, c in sure)  # deletion: unsure
+        confident = bool(sure) and all(_sure(c) for _, _, c, _ in sure)
         if crit:
             if confident and not v4(official, words, [w for o, *_ in changes for w in o],
                                     [w for _, q, *_ in changes for w in q]):
                 return {**result, "verdict": ALTERED, "reason": "CRITICAL_WORDS_DIFFER"}
             return {**result, "verdict": CANT, "reason": "POSSIBLE_DIFFERENCE_COMPARE_YOURSELF"}
-        if any(c and min(c) >= invariants.CONF_MIN for _, _, c in real) or any(not q for _, q, _ in real):
+        if any(_sure(c) for _, _, c, _ in real) or any(not q for _, q, _, _ in real):
             return {**result, "verdict": CANT, "reason": "WORDS_DIFFER_COMPARE_YOURSELF"}
         verdict = MATCHES if _status(store, row, today) else NOT_CURRENT
         return _gate(verdict, row, {**result, "reason": "ALL_CRITICAL_FIELDS_IDENTICAL"})

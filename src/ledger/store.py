@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS notice_version (
   ocr_fingerprint TEXT,
   noise_filter    INTEGER,            -- version of the OCR noise filter (src/normalize/ocr.py)
   relations       TEXT NOT NULL,      -- JSON array
+  word_conf       TEXT,               -- JSON: OCR confidence per token of text_canon; not in the leaf
   prev_version    TEXT,
   log_index       INTEGER NOT NULL UNIQUE,
   leaf            BLOB NOT NULL
@@ -67,7 +68,7 @@ class Store:
     def append(self, v):
         """v: notice_id, issuer_code, memo_no, issued_on, notice_type, text_canon, text_sha256, match_sha256, nums,
         valid_from, valid_to, recorded_from, label, source_url, raw_sha256, published_on, ocr_fingerprint,
-        relations; optional status_reason, noise_filter. Returns the stored row."""
+        relations; optional status_reason, noise_filter, word_conf. Returns the stored row."""
         prev = self.db.execute("SELECT * FROM notice_version WHERE notice_id = ? AND recorded_to IS NULL",
                                (v["notice_id"],)).fetchone()
         if prev and v["recorded_from"] < prev["recorded_from"]:
@@ -87,12 +88,12 @@ class Store:
                 self.db.execute("UPDATE notice_version SET recorded_to = ? WHERE version_id = ?",
                                 (v["recorded_from"], prev["version_id"]))
             self.db.execute(
-                "INSERT INTO notice_version VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                "INSERT INTO notice_version VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (vid, v["notice_id"], v["issuer_code"], v["memo_no"], v["issued_on"], v["notice_type"],
                  v["text_canon"], v["text_sha256"], v["match_sha256"], json.dumps(v["nums"]), v["valid_from"],
                  v["valid_to"], v.get("status_reason"), v["recorded_from"], None, v["label"], v["source_url"],
                  v["raw_sha256"], v["published_on"], v["ocr_fingerprint"], v.get("noise_filter"), json.dumps(v["relations"], ensure_ascii=False),
-                 meta["prev_version"], size, body))
+                 None if v.get("word_conf") is None else json.dumps(v["word_conf"]), meta["prev_version"], size, body))
         return self.get(vid)
 
     def close(self, notice_id, valid_to, reason, recorded_from):
@@ -101,6 +102,7 @@ class Store:
         cur = self.current("notice_id = ?", (notice_id,))[0]
         v = {k: cur[k] for k in cur.keys()}
         v.update(nums=json.loads(cur["nums"]), relations=json.loads(cur["relations"]), valid_to=valid_to,
+                 word_conf=cur["word_conf"] and json.loads(cur["word_conf"]),
                  status_reason=reason, recorded_from=recorded_from)
         return self.append(v)
 

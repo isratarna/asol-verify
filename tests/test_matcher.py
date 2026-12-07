@@ -1,5 +1,6 @@
 """python -m unittest discover -s tests"""
 import hashlib
+import json
 import sys
 import unittest
 from datetime import date
@@ -26,6 +27,7 @@ def store(*texts, valid_to=None):
         v = version(f"bd/mopa/{n}", text=text)
         v["valid_to"] = valid_to
         v["raw_sha256"] = hashlib.sha256(text.encode()).hexdigest()
+        v["word_conf"] = [95.0] * len(tokenize(text))  # read well at ingest
         s.append(v)
     s.set_coverage("mopa", "https://example.test/list", "2026-09-01", "2026-12-05", "test")
     return s
@@ -65,6 +67,20 @@ class VerdictTest(unittest.TestCase):
         conf = [95.0] * len(tokenize(fake))
         conf[[w for w in fake.split()].index("১২")] = 30.0
         self.assertEqual(m.check_text(store(NOTICE), fake, conf, today=TODAY)["verdict"], m.CANT)
+
+    def test_only_a_substitution_read_well_on_both_sides_is_red(self):
+        # AsolBench run 2's false reds: digits inserted (a masthead, junk OCR), or a logged word read badly.
+        inserted = NOTICE.replace("১০ অক্টোবর", "১০ ২৩ অক্টোবর")
+        self.assertEqual(m.check_text(store(NOTICE), inserted, today=TODAY)["verdict"], m.CANT)
+        fake = NOTICE.replace("১০ অক্টোবর", "১২ অক্টোবর")
+        s = store(NOTICE)
+        row = s.current()[0]
+        conf = [95.0] * len(tokenize(NOTICE))
+        conf[NOTICE.split().index("১০")] = 30.0
+        s.db.execute("UPDATE notice_version SET word_conf = ? WHERE version_id = ?", (json.dumps(conf), row["version_id"]))
+        self.assertEqual(m.check_text(s, fake, today=TODAY)["verdict"], m.CANT)
+        s.db.execute("UPDATE notice_version SET word_conf = NULL")
+        self.assertEqual(m.check_text(s, fake, today=TODAY)["verdict"], m.CANT)
 
     def test_unknown_text_from_monitored_office_is_not_found(self):
         fake = NOTICE.replace("পরীক্ষামূলক বিজ্ঞপ্তি: ১০ অক্টোবর ২০২৬ তারিখে অফিস খোলা থাকবে।",

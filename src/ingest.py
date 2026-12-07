@@ -179,7 +179,8 @@ def build(db=":memory:", cache=CACHE, workers=8):
                       "valid_to": None, "recorded_from": rec["fetched_at"], "label": "OFFICIAL",
                       "source_url": rec["url"], "raw_sha256": rec["file"],
                       "published_on": row["date"] if row else None, "ocr_fingerprint": fp,
-                      "noise_filter": res["noise_filter"], "relations": ir["relations"]})
+                      "noise_filter": res["noise_filter"], "relations": ir["relations"],
+                      "word_conf": word_conf(text, pages)})
         counts["logged"] += 1
 
     apply_relations(store, counts)

@@ -91,7 +91,7 @@ def version(nid="bd/mopa/x/2026-10-01/abc", at="2026-12-05T07:00:00+00:00", text
             "text_sha256": canon.sha256(text), "match_sha256": canon.sha256(canon.match(text)), "nums": ["2026-10-01"],
             "valid_from": valid_from, "valid_to": None, "recorded_from": at, "label": "OFFICIAL",
             "source_url": "https://example.test/n.pdf", "raw_sha256": "ab" * 32, "published_on": None,
-            "ocr_fingerprint": "f" * 16, "relations": []}
+            "ocr_fingerprint": "f" * 16, "relations": [], "word_conf": None}
 
 
 class StoreTest(unittest.TestCase):
