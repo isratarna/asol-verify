@@ -1,0 +1,47 @@
+Asol (আসল) — Is this notice real?
+
+Independent project. Not affiliated with or endorsed by the Government of Bangladesh.
+
+DATA SOURCES
+
+The notices Asol logs are public notices published by the offices below on their official channels. Each logged
+notice keeps its source URL and the SHA-256 of the file as fetched; the web app, the API, the MCP tools and the
+bot show the source with every result. The notices remain the issuing offices' publications.
+
+  Ministry of Public Administration                 mopa.gov.bd
+  Ministry of Housing and Public Works              mohpw.gov.bd
+  National Board of Revenue                         nbr.gov.bd
+  Education Board, Cumilla (exam section)          web.comillaboard.gov.bd
+  Bangladesh Gazette, extraordinary issues          dpp.gov.bd (Bangladesh Government Press)
+
+Notices about private individuals are not logged (docs/privacy-review.md).
+
+THIRD-PARTY SOFTWARE
+
+Python (requirements.txt)
+  PyMuPDF 2.0                 GNU AGPL 3.0 or Artifex commercial licence
+  cryptography 50.0.2         Apache-2.0 OR BSD-3-Clause
+  httpx 0.28.1                BSD-3-Clause
+  FastAPI 0.162.5             MIT
+  Starlette 1.10.0            BSD-3-Clause
+  Uvicorn 0.54.0              BSD-3-Clause
+  python-multipart 0.0.33     Apache-2.0
+  segno 1.6.6                 BSD
+  mcp 1.30.0                  MIT
+
+OCR (installed separately, not redistributed)
+  Tesseract 5.4.0             Apache-2.0
+  tessdata_best 4.1.0 models  Apache-2.0 (fetched by src/normalize/ocr.py fetch-models)
+
+TypeScript
+  React 19.3.1, React DOM     MIT
+  @noble/curves 2.4.0         MIT
+  @noble/hashes 2.5.0         MIT
+  jsQR 1.4.0                  Apache-2.0
+
+Go (src/crosscheck, test only)
+  golang.org/x/mod v0.43.0    BSD-3-Clause (Copyright 2009 The Go Authors)
+
+Fonts
+  Nirmala UI (Microsoft) is used on the developer's machine to render watermarked test and demo images. It is
+  not part of this repository and is not redistributed.

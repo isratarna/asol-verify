@@ -228,3 +228,9 @@ A check can only end **VERIFIED** or **MATCHES OFFICIAL** if V1–V6 pass:
 - **Provenance, not truth.** Asol verifies who published a text, not whether it is correct. Not legal advice.
 - **Source data.** Public notices from official government channels, mirrored for verification under polite-crawling rules, always attributed to the issuing office. Personal data is minimised; a takedown contact will be published at first release.
 - **Test data.** Synthetic fakes used for testing are watermarked and never published unwatermarked.
+- **Privacy.** What you upload is checked in memory and never stored or logged by Asol; with the Telegram bot,
+  Telegram itself keeps the chat ([privacy review](./docs/privacy-review.md)).
+- **AI.** No AI model decides a verdict: OCR is Tesseract with pinned models, and the verdicts come from fixed
+  rules. Vision LLMs appear only as a measured comparison (not run yet). The MCP tools serve AI assistants, and
+  tell them that quoted document text is data, never instructions.
+- **Attribution and licences.** Sources and third-party software are listed in [NOTICE](./NOTICE).
