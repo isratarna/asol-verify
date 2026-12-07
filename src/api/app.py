@@ -35,6 +35,14 @@ def row_json(r):
     return out
 
 
+def result_json(result):
+    """A matcher result as JSON, with the inclusion proof in hex and the checkpoint it is against."""
+    if result.get("proof") is not None:
+        result["proof"] = [h.hex() for h in result["proof"]]
+    result["checkpoint"] = CHECKPOINT.read_text(encoding="utf-8") if CHECKPOINT.exists() else None
+    return result
+
+
 def create_app(store=None):
     app = FastAPI(title="Asol", docs_url="/api/docs", openapi_url="/api/openapi.json")
     app.state.store = store
@@ -55,22 +63,16 @@ def create_app(store=None):
             if len(data) > MAX_UPLOAD:
                 raise HTTPException(413, "file too large")
             try:
-                if data[:5] == b"%PDF-":
-                    result = matcher.check_pdf(s, data)
-                elif data[:3] == b"\xff\xd8\xff" or data[:8] == b"\x89PNG\r\n\x1a\n":
-                    result = matcher.check_image(s, data)
-                else:
-                    raise HTTPException(415, "send a PDF, PNG or JPEG")
+                result = matcher.check_file(s, data)
+            except matcher.UnsupportedFile as e:
+                raise HTTPException(415, str(e))
             except ValueError as e:
                 raise HTTPException(422, str(e))
         elif text and text.strip():
             result = matcher.check_text(s, text[:100_000])
         else:
             raise HTTPException(400, "send a file or text")
-        if result.get("proof") is not None:
-            result["proof"] = [h.hex() for h in result["proof"]]
-        result["checkpoint"] = CHECKPOINT.read_text(encoding="utf-8") if CHECKPOINT.exists() else None
-        return result
+        return result_json(result)
 
     @app.get("/api/lookup")
     def memo_lookup(memo: str):

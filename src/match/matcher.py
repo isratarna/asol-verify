@@ -145,6 +145,19 @@ def check_image(store, image_bytes, today=None):
     return check_text(store, *read_image(image_bytes), today=today)
 
 
+class UnsupportedFile(Exception):
+    pass
+
+
+def check_file(store, data, today=None):
+    """A PDF, PNG or JPEG, told apart by its first bytes (never by a name or a claimed type)."""
+    if data[:5] == b"%PDF-":
+        return check_pdf(store, data, today)
+    if data[:3] == b"\xff\xd8\xff" or data[:8] == b"\x89PNG\r\n\x1a\n":
+        return check_image(store, data, today)
+    raise UnsupportedFile("send a PDF, PNG or JPEG")
+
+
 def read_image(image_bytes):
     """-> (text, confidence per word). Decode with MuPDF and re-encode as greyscale PNG: Tesseract never parses
     the uploaded bytes directly, and a huge image is refused before OCR."""
