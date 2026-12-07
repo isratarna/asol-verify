@@ -129,7 +129,7 @@ def _case(r, kind, res, secs):
         return {"notice_id": r["notice_id"], "issuer": r["issuer_code"], "kind": kind}
     return {"notice_id": r["notice_id"], "issuer": r["issuer_code"], "kind": kind, "verdict": res["verdict"],
             "reason": res.get("reason"), "matched": (res.get("notice") or {}).get("notice_id"),
-            "seconds": round(secs, 1)}
+            "seconds": round(secs, 1), "diff": res.get("diff", [])}  # so every miss can be classified from the report
 
 
 def report(part, n, seed, parts, cases):

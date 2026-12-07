@@ -1,0 +1,62 @@
+# AsolBench v1: card and run log
+
+What it measures: the verdict the image path gives on screenshots of notices that are in the log. Every run is
+listed here, including the bad ones (plan §6.4). Thresholds are tuned on **dev** only. The test split has not been
+run.
+
+```
+python -I -W ignore src/bench/asolbench.py dev 40 0      # part, n, seed
+```
+
+The report goes to `data/cache/bench/{part}-n{n}-s{seed}-{commit}.json` (not committed: it names logged notices
+and is rebuilt from the log). It records the split hash, the OCR fingerprint, the settings and the git commit.
+
+## Setup
+
+- **Source:** logged notices that have their own PDF. Page 1 is rendered at 300 dpi.
+- **GENUINE:** downscaled to 110 dpi and saved as JPEG at quality 60, like a phone screenshot passed through a chat
+  app. Expected verdict: MATCHES OFFICIAL, or NOT CURRENT.
+- **TAMPERED:** one word that OCR read at confidence 90 or more and that holds digits gets one digit changed. The
+  new word is painted into the old word's box (Nirmala font, sized to fit). The page is stamped "DEMO COPY — FAKE"
+  and degraded the same way. Expected verdict: ALTERED, with the changed word in the diff.
+- **Split:** per issuer, by issue date. The latest 30% are test. Dev has 187 notices and test has 78; split hash
+  `5dcc6380c8cce288`.
+- **Queries** stay in memory and are never ingested.
+
+## Results
+
+All runs: dev, n = 40, seed 0, OCR fingerprint `f00250f103e25c46`.
+
+| Run | Commit | False VERIFIED / MATCHES | False ALTERED (genuine) | Genuine matched | Tamper caught | Abstained |
+|----|----|----|----|----|----|----|
+| 1 | `10ce56f` | 0 / 40 | 3 / 40 | 0 / 40 | 2 / 40 | 75 / 80 |
+| 2 | `21c039a` | 0 / 40 | **9 / 40** | 0 / 40 | 7 / 40 | 64 / 80 |
+
+How each run went:
+
+- **Run 1.** Two of the three false reds were Bangla ৪ read as Latin 8. The third was a dot read as a comma next to
+  a number. The fix, in `2775e96`: a change counts as critical only when its digits differ, and a change that is
+  only 8 against 4 never proves ALTERED.
+- **Run 2.** Loosening the critical test caught more tampers (7, up from 2). It also gave 9 false reds. None of the
+  nine is a substitution that both sides read well. Each one is either:
+  - digits that one side has and the other lacks: a masthead or header line, or a junk token from a stamp or seal;
+    or
+  - a logged word that OCR read badly at ingest, compared against the screenshot's good read.
+
+  The report did not keep the diffs, so this split by kind comes from inspecting the cases during the session.
+  From run 3 on, every case carries its diff.
+
+  The fix, in `342f28b`: ALTERED needs a substitution (official words replaced by different words) whose digits
+  differ beyond 8/4, read at confidence 80 or more in the screenshot **and** at ingest. Per-word confidence is now
+  stored with each logged version, outside the leaf, so the log's hashes do not change. A notice logged without it
+  can never be ALTERED. This rule can only move a verdict from ALTERED to CAN'T VERIFY.
+
+## What the numbers say
+
+- **No false green in either run.** That is the property the design is built to keep.
+- **A genuine screenshot never reaches MATCHES OFFICIAL.** OCR at 110 dpi and OCR of the 300 dpi original disagree
+  on some words in every notice, and the matcher refuses to call any differing word harmless. The image path is
+  therefore mostly a "compare it yourself" tool: it finds the right notice and shows the differing words. It is not
+  a green-light machine. This is the main open problem for the image path. It will not be tuned away on test.
+- **V1_NO_UNIQUE_MATCH (11 per run)** comes from Election Commission notices that are near-identical to each other.
+  Abstaining is the right answer for those.

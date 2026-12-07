@@ -13,10 +13,18 @@ checks it, and the gap that remains. If something has no test listed here, it is
 | Issuer | Deny a notice it published, or edit it silently | Each notice is logged at fetch time with the raw file's hash. The monitor re-fetches sources and reports CHANGED or REMOVED with evidence. | `tests/test_monitor.py::test_mirror_with_planted_changes` | Only channels we monitor are seen. The monitor hasn't been run against live sites. |
 | Compromised official site | Plant a fake on a real channel | Red flags (`src/compiler/dates.py`), the OCR gates and the review queue. | `tests/test_engine.py` | No odd-hours or unknown-signatory flags yet, no cross-channel corroboration, no REMOVED-AT-SOURCE verdict. |
 | Prompt injection | Make the AI say "verified" | No model in the verdict path; the matcher reads only OCR of the rendered page, never the PDF's text layer. | E5: `tests/injection/test_injection.py` | Once the span-pointer LLM fallback (plan P1) is added, E5 must be re-run against it. |
-| OCR confusion | Make OCR read a fake as genuine | Memo gates (confidence, mixed-script digits, disagreement with the listing and text layer); an image never gets VERIFIED; a critical change read with low confidence gives CAN'T VERIFY, never green. | `tests/test_engine.py::test_ocr_gates`, `tests/test_matcher.py::test_unsure_ocr_never_turns_red_or_green` | Measured robustness (E6) waits on AsolBench runs. |
-| Stale proof | Present a cancelled notice as current | CANCELS relations close the target's validity; the matcher says NOT CURRENT and names the cancelling notice. | `tests/test_relations.py` | Offline QR checks can't see later cancellations. Only explicit cancellations in one strict wording are detected; amendments and expiry are not. |
+| OCR confusion | Make OCR read a fake as genuine | Memo gates (confidence, mixed-script digits, disagreement with the listing and text layer); an image never gets VERIFIED; a changed number gives CAN'T VERIFY, never green, unless it is a substitution that OCR read well both at ingest and in the screenshot (only then ALTERED); 8 against ৪ never proves anything. A memo with a low confidence score is logged only when the channel's HTML listing confirms the exact memo. | `tests/test_engine.py::test_ocr_gates`, `tests/test_matcher.py` (`test_unsure_ocr_never_turns_red_or_green`, `test_only_a_substitution_read_well_on_both_sides_is_red`, `test_ocr_noise_around_digits_is_never_red`) | AsolBench dev ([asolbench.md](asolbench.md)): no false green so far, but false reds were found and fixed run by run. The test split has not been run. |
+| Stale proof | Present a cancelled notice as current | CANCELS closes the target's validity, and AMENDS marks it amended. The matcher says NOT CURRENT and names the later notice. | `tests/test_relations.py` | Offline QR checks can't see later cancellations. Only cancellations and amendments in the strict wordings of `src/compiler/ir.py` are detected, and a relation that fits more than one notice is left out, not guessed. Expiry is not detected. |
 | Compromised log key | Forge entries | Without the witnesses' cosignatures, a receipt signed with a stolen log key is refused at step 5. | `tests/attacks/test_receipts.py` | No key-rotation procedure is written yet. |
 | Rate limiting or blocking | Stop monitoring | Polite crawling, caching, and coverage windows, so NOT FOUND is only claimed where we looked. | `tests/test_matcher.py::test_outside_coverage_or_unmonitored_is_cant_verify` | The Dhaka board sits behind a browser challenge and is not monitored. We do not bypass it. |
+
+## Rules for code not yet written
+
+- **Approving a held notice.** There is no command yet to move a notice from the review table into the log. When
+  one is added, it must call `src/ledger/dedupe.same_notice` the way `src/ingest.py` does. Otherwise a reprint
+  could enter the log as a second notice, and V1_NO_UNIQUE_MATCH would hide both copies.
+- **Per-word confidence** (`word_conf`) is stored outside the leaf. It can only make the matcher more cautious, so a
+  tampered store row can turn ALTERED into CAN'T VERIFY but can never produce green.
 
 ## Privacy
 
