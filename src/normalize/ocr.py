@@ -10,6 +10,7 @@ evidence a leaf is built from (V8: a rebuild reuses the cache rather than re-run
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -34,6 +35,11 @@ LANG = "ben+eng"
 DPI = 300
 PSM = "3"
 ENV = {**os.environ, "OMP_THREAD_LIMIT": "1"}  # multithreaded LSTM can reorder float sums
+# Bump on any change to drop_noise: it changes canonical text, and the cache (raw OCR) does not record it.
+NOISE_FILTER = 1
+# A Bangla letter, a digit in either script, or two Latin letters in a row. Not confidence: Tesseract scores
+# real one-word headings such as "প্রজ্ঞাপন" at 0. Not 3 Latin letters: "OF" on its own line is real English.
+_CONTENT = re.compile("[অ-হৎড়-ৡ]|[0-9০-৯]|[A-Za-z]{2}")
 
 
 def _sha256(path):
@@ -87,16 +93,30 @@ def ocr_pdf(data, fp=None, cache=True, max_pages=None):
     fp = fp or fingerprint()
     path = CACHE / f"{hashlib.sha256(data).hexdigest()}.{fp}.json"
     if cache and path.exists():
-        return json.loads(path.read_text(encoding="utf-8"))
-    doc = pymupdf.open(stream=data, filetype="pdf")
-    if max_pages is not None and doc.page_count > max_pages:
-        raise ValueError(f"more than {max_pages} pages")
-    pages = [ocr_png(p.get_pixmap(dpi=DPI, colorspace=pymupdf.csGRAY).tobytes("png")) for p in doc]
-    result = {"fingerprint": fp, "pages": pages}
-    if cache:
-        CACHE.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
-    return result
+        result = json.loads(path.read_text(encoding="utf-8"))
+    else:
+        doc = pymupdf.open(stream=data, filetype="pdf")
+        if max_pages is not None and doc.page_count > max_pages:
+            raise ValueError(f"more than {max_pages} pages")
+        pages = [ocr_png(p.get_pixmap(dpi=DPI, colorspace=pymupdf.csGRAY).tobytes("png")) for p in doc]
+        result = {"fingerprint": fp, "pages": pages}
+        if cache:  # the cache keeps raw OCR: it is the evidence, and the filter can change without re-running OCR
+            CACHE.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
+    return {**result, "noise_filter": NOISE_FILTER, "pages": drop_noise(result["pages"])}
+
+
+def drop_noise(pages):
+    """Drop whole OCR lines with no content character (_CONTENT): specks from seals, stamps, signatures and
+    scanner watermarks, read as "(J)", "@", "|", "®". A line is kept or dropped whole, so a real word is never
+    cut from its line, and words and their confidences stay paired.
+    shortcut: seal and signature marks that OCR reads as Bangla letters or digits, or that share a line with
+    real words, stay; removing those needs image-level detection of the marks."""
+    out = []
+    for words in pages:
+        keep = {tuple(w["line"]) for w in words if _CONTENT.search(w["text"])}
+        out.append([w for w in words if tuple(w["line"]) in keep])
+    return out
 
 
 def text(pages):

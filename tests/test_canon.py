@@ -36,6 +36,21 @@ class OcrTextTest(unittest.TestCase):
         pages = [[w("a", 1, 1, 1), w("b", 1, 1, 1), w("c", 1, 1, 2), w("d", 1, 2, 1), w("e", 2, 1, 1)], [w("f", 1, 1, 1)]]
         self.assertEqual(ocr.text(pages), "a b c\nd\ne\nf")
 
+    def test_drop_noise(self):
+        # Lines seen in the cached corpus. Kept: one-word headings Tesseract scores 0, real English, digits,
+        # a signatory line. Dropped: watermark and seal specks.
+        lines = [("প্রজ্ঞাপন", 0.0), ("OF", 41.0), ("৫-১১-২০২৪", 30.0), ("মো. শফিকুল ইসলাম", 96.0),
+                 ("(J)", 14.0), ("@", 84.2), ("| ®", 61.0), ("A.", 47.0), ("(©)", 58.0)]
+        words = [{"text": t, "conf": c, "line": [1, 1, n], "box": [0, 0, 1, 1]}
+                 for n, (line, c) in enumerate(lines) for t in line.split()]
+        kept = ocr.drop_noise([words])[0]
+        self.assertEqual(ocr.text([kept]).split("\n"), ["প্রজ্ঞাপন OF ৫-১১-২০২৪ মো. শফিকুল ইসলাম"])
+        self.assertEqual({w["line"][2] for w in kept}, {0, 1, 2, 3})
+        self.assertTrue(all(w in words for w in kept))  # whole words with their confidences, never re-built
+        # A speck sharing a line with real words stays: the filter never cuts a line.
+        mixed = [{"text": t, "conf": 50.0, "line": [1, 1, 1], "box": [0, 0, 1, 1]} for t in ("(J)", "সচিব")]
+        self.assertEqual(ocr.drop_noise([mixed]), [mixed])
+
 
 @unittest.skipUnless(Path(ocr.TESSERACT).exists() and all(
     (ocr.MODELS / f"{lang}.traineddata").exists() for lang in ocr.MODEL_SHA256), "Tesseract or pinned models missing")
