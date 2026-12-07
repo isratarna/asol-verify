@@ -25,3 +25,6 @@ export const FLAGS: Record<string, Words> = strings.FLAGS;
 
 // What a green verdict means, and what it never means: under every result, and in the bot's help.
 export const MEANING: Words = strings.MEANING;
+
+// Where the notices come from, under every page (plan §9.5: source attribution in the UI footer).
+export const SOURCES: Words = strings.SOURCES;

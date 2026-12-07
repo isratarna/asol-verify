@@ -114,5 +114,9 @@
   "MEANING": {
     "bn": "\"যাচাইকৃত\" মানে দপ্তর হুবহু এই লেখা প্রকাশ করেছে — বিষয়বস্তু সত্য বা সঠিক তা নয়।",
     "en": "\"Verified\" means the office published this exact text, never that its content is true."
+  },
+  "SOURCES": {
+    "bn": "উৎস: জনপ্রশাসন মন্ত্রণালয়, গৃহায়ন ও গণপূর্ত মন্ত্রণালয়, জাতীয় রাজস্ব বোর্ড, কুমিল্লা শিক্ষা বোর্ড ও বাংলাদেশ গেজেটের প্রকাশিত নোটিশ। স্বতন্ত্র প্রকল্প; সরকারের সাথে সংশ্লিষ্ট নয়।",
+    "en": "Sources: notices published by the Ministry of Public Administration, the Ministry of Housing and Public Works, the National Board of Revenue, the Cumilla Education Board and the Bangladesh Gazette (see NOTICE). An independent project, not affiliated with the government."
   }
 }

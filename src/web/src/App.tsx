@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FLAGS, FOUND_COMPARE, MEANING, REASONS, VERDICTS, type Verdict } from "./i18n";
+import { FLAGS, FOUND_COMPARE, MEANING, REASONS, SOURCES, VERDICTS, type Verdict } from "./i18n";
 
 type Notice = {
   notice_id: string;
@@ -142,6 +142,9 @@ export default function App() {
       <footer>
         {MEANING.bn}
         <span className="en"> {MEANING.en}</span>
+        <br />
+        {SOURCES.bn}
+        <span className="en"> {SOURCES.en}</span>
       </footer>
     </main>
   );

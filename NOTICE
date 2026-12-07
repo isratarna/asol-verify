@@ -6,7 +6,7 @@ DATA SOURCES
 
 The notices Asol logs are public notices published by the offices below on their official channels. Each logged
 notice keeps its source URL and the SHA-256 of the file as fetched; the web app, the API, the MCP tools and the
-bot show the source with every result. The notices remain the issuing offices' publications.
+bot show the source with every result that names a notice. The notices remain the issuing offices' publications.
 
   Ministry of Public Administration                 mopa.gov.bd
   Ministry of Housing and Public Works              mohpw.gov.bd

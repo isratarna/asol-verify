@@ -108,7 +108,7 @@ flowchart TD
 | 4 | **Engine** | Apply relations deterministically, enforce invariants **V1–V8**, fail closed | Python, token-level diff |
 | 5 | **Bitemporal store** | Valid time (in force) × record time (known when): status as of a date, "what did the record show at 21:14?", history, upcoming | SQLite (or DuckDB) |
 | 6 | **Transparency log** | Canonical leaves, SHA-256 Merkle tree, Ed25519-signed checkpoints, static tiles | Python, C2SP formats |
-| 7 | **Witnesses** | Independent organisations cosign checkpoints after consistency checks, which stops split views and backdating | Python reference witness; Go `litewitness` |
+| 7 | **Witnesses** | Independent organisations cosign checkpoints after consistency checks, which stops split views and backdating | Python reference witness (built); Go `litewitness` (planned, not yet run: see SECURITY.md) |
 | 8 | **Monitors** | Re-fetch sources, record edits and removals, check log consistency | Python |
 | 9 | **Matcher** | Screenshot → OCR → candidates → alignment → verdict, with OCR-confidence gates | MinHash/LSH, token diff |
 | 10 | **API, MCP, bots** | `verify_notice`, `lookup_memo`, `notice_status`; Messenger/Telegram bot | `FastAPI`, MCP server |
@@ -138,7 +138,7 @@ A check can only end **VERIFIED** or **MATCHES OFFICIAL** if V1–V6 pass:
 
 - **Backend (Python):** `httpx`, `pypdf`/`pdfminer`, Tesseract OCR, `Lark` / ReDoS-safe regexes, SQLite (or DuckDB), `FastAPI`, `pandas`, `Hypothesis`; optional Z3 for cross-notice consistency checks.
 - **Frontend & offline verifier (TypeScript):** React + Vite for the web app; an installable offline-first PWA (service worker + camera API) using `@noble/curves` and `@noble/hashes` for Ed25519 and SHA-256 in the browser; optional `tesseract.js` for on-device OCR.
-- **Witnesses & cross-checks (Go, optional):** `filippo.io/torchwood` and `litewitness` for independent C2SP interoperability.
+- **Witnesses & cross-checks (Go):** `golang.org/x/mod/sumdb` for the cross-check (built); `filippo.io/torchwood`'s `litewitness` for C2SP witness interoperability (planned, not yet run).
 
 ### Applied CS & standards
 

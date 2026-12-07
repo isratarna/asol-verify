@@ -49,6 +49,16 @@ The witness makes a new key and tells the operator. Add its public key to the pi
 one, release the verifier, then remove the old one. The quorum counts witness names, so a witness with two pinned
 keys still counts once.
 
+## Outside witnesses
+
+- **Ed25519 keys only, for now.** The verifiers (Python and TypeScript) check timestamped Ed25519 cosignatures
+  (C2SP tlog-cosignature, key type 0x04) and skip every other key type. litewitness (filippo.io/torchwood) makes
+  ML-DSA-44 keys by default, as the C2SP witness spec recommends; a witness using one would never count toward
+  the quorum on any phone. A litewitness operator must give it an Ed25519 key (its `-key` flag takes the SSH
+  fingerprint of an Ed25519 key held by an ssh-agent) until the verifiers support ML-DSA-44.
+- **Platform.** litewitness v0.11.0 does not build on Windows (it uses Unix-only signals); run it on Linux or WSL.
+  It has not yet been run against this log.
+
 ## Not done yet
 
 - No outside witnesses: both dev witnesses run on the operator's machine.
