@@ -45,6 +45,7 @@ tampered copies; the number in brackets is how many of those name the changed wo
 | 7 (seed 2, fresh) | `59b6e36` | 0 / 40 | 0 / 40 | 0 / 40 | 11 / 40 (10) | 69 / 80 |
 | 8 (seed 0) | `4170b29` | 0 / 40 | 0 / 40 | 0 / 40 | 16 / 40 (16) | 64 / 80 |
 | 9 (seed 1) | `4170b29` | 0 / 40 | 0 / 40 | 0 / 40 | 7 / 40 (7) | 73 / 80 |
+| 10 (seed 3, chosen before ANCHOR = 1) | `8b89c5e` | 0 / 40 | 1 / 40 | 0 / 40 | 21 / 40 (21) | 58 / 80 |
 
 ¹ The report is named `596e4f5+dirty` because this card had uncommitted edits during the run; the code was
 `596e4f5`.
@@ -156,6 +157,17 @@ How each run went:
   Chosen, in `8b89c5e`: **ANCHOR = 1**. difflib always leaves at least one equal word between regions, so this
   only means that a change at the very start or end of the aligned text, a crop boundary, is never proof. The 07/09
   copy remains a **known false red**. Seed 3 (run 10) was chosen before this decision and is the check.
+
+- **Run 10** (seed 3; 28 of its 40 notices overlap seeds 0–2, because the dev pool is small). No false green and
+  21 tampers caught, all naming the right word. One false red, at every anchor size: the Liberation War item
+  number again. The page prints Bangla "৪১,", the log has "৪১,", and the screenshot's OCR read Latin "83,". That
+  makes three sightings (runs 4, 7 and 10).
+
+  Matching turns every digit into ASCII, which hid the script. The fix, in `76a4520`: a sure change keeps each
+  digit's script on both sides, compared before the digits are unified. A Bangla number read in Latin digits comes
+  from OCR's English model, not from an edit; a forger editing a Bangla notice types Bangla digits. This
+  generalises the 8/৪ rule. Run 11 covers the whole dev split (210 notices) at `76a4520`. Much of dev has now
+  been looked at, so run 11 is a dev measurement, not an independent one.
 
 ## What stands between a genuine screenshot and MATCHES (run 4)
 
