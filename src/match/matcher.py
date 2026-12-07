@@ -24,7 +24,9 @@ SHINGLE = 3
 CANDIDATE_MIN = 0.15  # shingle overlap to consider a notice at all
 MATCH_MIN = 0.35      # overlap for "this is that notice"; below it a query has no counterpart in the log
 TIE_GAP = 0.05        # V1: a runner-up this close means two notices fit, so no unique match
-ANCHOR = 3            # equal words needed on each side before a change can be proof
+# Equal words needed on each side before a change can be proof. 1: a change at a crop boundary is never proof.
+# AsolBench dev seeds 0+1: 1 gives 1 false red and 36 tampers caught, 3 gives 0 and 23 (docs/asolbench.md).
+ANCHOR = 1
 MAX_PAGES = 20
 MAX_PIXELS = 40_000_000
 # Letterhead names of the monitored offices, as printed (NFC). Used only to say which office a query claims.
@@ -188,8 +190,7 @@ def check_text(store, text, conf=None, today=None, issuer=None):
         # proof (AsolBench run 2: all nine false reds). Without the logged side's confidence nothing is sure.
         # And a number is replaced by a number of the same length: in run 3 every false red had digits gained or
         # lost (letters read as digits, ")" as "1", a page cut off). A change of length is shown, never proven.
-        # And both sides agree on the words around it: two similar lines (a date line and the copy list's date
-        # line) paired across each other are not a change (run 5).
+        # And both sides agree on the words around it (ANCHOR).
         sure = [r for r in crit if r[0] and r[1] and _sure(r[3]) and r[4] and
                 len(_digits(r[0])) == len(_digits(r[1])) and
                 _digits(r[0]).replace("8", "4") != _digits(r[1]).replace("8", "4")]

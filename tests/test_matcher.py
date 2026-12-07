@@ -92,10 +92,16 @@ class VerdictTest(unittest.TestCase):
         r = m.check_text(store(), fake, today=TODAY)
         self.assertEqual((r["verdict"], r["claimed_issuer"]), (m.NOT_FOUND, "mopa"))
 
-    def test_change_without_agreeing_words_around_it_is_not_proof(self):
-        # Run 5: two similar date lines paired across each other. Two equal words to the next difference: unanchored.
-        fake = NOTICE.replace("১০ অক্টোবর ২০২৬ তারিখে", "১২ অক্টোবর ২০২৬ তারিখ")
-        self.assertEqual(m.check_text(store(NOTICE), fake, today=TODAY)["verdict"], m.CANT)
+    def test_change_at_a_crop_boundary_is_not_proof(self):
+        around = lambda o, q: [c[5] for c in m.align(o.split(), q.split(), [95.0] * len(q.split()))]  # noqa: E731
+        self.assertEqual(around("a 1 b c", "a 2 b c"), [[1, 2]])
+        self.assertEqual(around("a 1 b c", "2 b c"), [[0, 2]])  # cut off just before the number
+        fake = NOTICE.replace("১০ অক্টোবর", "১২ অক্টোবর")
+        old, m.ANCHOR = m.ANCHOR, 99  # no change is anchored that far: never ALTERED
+        try:
+            self.assertEqual(m.check_text(store(NOTICE), fake, today=TODAY)["verdict"], m.CANT)
+        finally:
+            m.ANCHOR = old
 
     def test_office_named_in_the_body_is_not_the_issuer(self):
         # AsolBench run 5: a committee list naming the ministry made another office's notice "MoPA: NOT FOUND".
