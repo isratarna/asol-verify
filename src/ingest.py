@@ -4,7 +4,7 @@
     python -I src/ingest.py update [time]      # append to the log: new PDFs, then re-readings (plan §4.7)
     python -I src/ingest.py published          # record that the cosigned checkpoint went public: no rebuild after
     python -I src/ingest.py lookup <memo no.>  # the official notice, its fields and its source
-    python -I src/ingest.py replay             # build twice, compare roots (V8)
+    python -I src/ingest.py replay             # build twice, compare roots, then re-run the journal (V8)
     python -I src/ingest.py publish <witness url> ...   # collect cosignatures for the latest checkpoint
     python -I src/ingest.py pins               # write the verifier's pinned keys
     python -I src/ingest.py tiles              # write the log as static C2SP tlog-tiles (data/cache/tiles)
@@ -389,6 +389,54 @@ def lookup(store, query):
         "memo_no = ?", (k,))]
 
 
+def now():
+    from datetime import datetime, timezone
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def git(*args):
+    import subprocess
+    return subprocess.run(["git", *args], capture_output=True, text=True, cwd=ROOT)
+
+
+def journal_line(at, before, store, base=False):
+    """What an update (or, base=True, a rebuild) ran on and what it gave: the V8 record of it."""
+    return {"at": at, "base": base, "commit": git("rev-parse", "HEAD").stdout.strip(),
+            "dirty": bool(git("status", "--porcelain", "--untracked-files=no").stdout.strip()),
+            "ocr_fingerprint": ocr.fingerprint(), "noise_filter": ocr.NOISE_FILTER, "size_before": before[0],
+            "root_before": before[1], "size_after": store.size(), "root_after": store.root().hex()}
+
+
+def update(store, at):
+    """New cached PDFs fetched by `at`, held files that now pass, then re-readings: one append-only update."""
+    store, counts, reasons = build(store=store, at=at)  # before re-readings: fetch times are older
+    reread(store, at, counts=counts)
+    return store, counts, reasons
+
+
+def replay_journal(entries, build_base=lambda at: build(at=at)[0], apply=update,
+                   same_code=lambda commit: git("diff", "--quiet", commit, "HEAD", "--", "src").returncode == 0):
+    """V8 for an updated log: rebuild the base as of its journalled time, re-run each update, and compare every
+    size and root with the journal. Returns None, or why it cannot reproduce. Code runs as it is now, so a line
+    whose commit had other src/ is refused with the commit to check out, never replayed with today's code."""
+    if not entries or not entries[0].get("base"):
+        return "the journal does not start with its base build: rebuild with src/ingest.py first"
+    store = None
+    for n, e in enumerate(entries):
+        what = "base" if n == 0 else f"update {n} ({e['at']})"
+        if e["dirty"]:
+            return f"{what} ran on uncommitted code: it cannot be reproduced"
+        if not same_code(e["commit"]):
+            return f"{what} ran at {e['commit'][:12]}, whose src/ differs: check out that commit and replay there"
+        if n and (store.size(), store.root().hex()) != (e["size_before"], e["root_before"]):
+            return f"{what}: the log before it does not match the journal"
+        store = build_base(e["at"]) if n == 0 else apply(store, e["at"])[0]
+        if (store.size(), store.root().hex()) != (e["size_after"], e["root_after"]):
+            return f"{what}: gave root {store.root().hex()[:16]}…, the journal says {e['root_after'][:16]}…"
+        print(f"{what}: {store.size()} leaves, root {e['root_after'][:16]}… OK")
+    return None
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     if sys.argv[1:2] == ["lookup"]:
@@ -409,10 +457,14 @@ def main():
         return pins()
     if sys.argv[1:2] == ["tiles"]:
         return write_tiles()
-    if sys.argv[1:2] == ["replay"]:  # V8: two builds from one cache must give one root
-        roots = [build()[0].root().hex() for _ in range(2)]
+    if sys.argv[1:2] == ["replay"]:  # V8: two builds from one cache must give one root, and the journal its roots
+        entries = [json.loads(x) for x in JOURNAL.read_text(encoding="utf-8").splitlines()] if JOURNAL.exists() else []
+        at = entries[0]["at"] if entries else None
+        roots = [build(at=at)[0].root().hex() for _ in range(2)]
         print("replay roots:", roots, "OK" if roots[0] == roots[1] else "MISMATCH")
-        sys.exit(roots[0] != roots[1])
+        if roots[0] != roots[1]:
+            sys.exit(1)
+        sys.exit(replay_journal(entries) if entries else None)
     if sys.argv[1:2] == ["published"]:
         if not COSIGNED.exists():
             sys.exit("no cosigned checkpoint: run src/ingest.py publish first")
@@ -421,30 +473,22 @@ def main():
     if sys.argv[1:2] == ["update"]:
         if not DB.exists():
             sys.exit("no log to update: run src/ingest.py first")
-        from datetime import datetime, timezone
-        at = sys.argv[2] if len(sys.argv) > 2 else datetime.now(timezone.utc).isoformat(timespec="seconds")
+        at = sys.argv[2] if len(sys.argv) > 2 else now()
         store = Store(str(DB))
-        before = {"size": store.size(), "root": store.root().hex()}
-        store, counts, reasons = build(store=store, at=at)  # before re-readings: fetch times are older
-        reread(store, at, counts=counts)
-        import subprocess
-        commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, cwd=ROOT).stdout.strip()
-        dirty = bool(subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], capture_output=True,
-                                    text=True, cwd=ROOT).stdout.strip())
-        # Reproduce an updated log: rebuild at the published checkpoint's commit, then for each line check out
-        # its commit and run `src/ingest.py update <at>`; the root must equal root_after.
-        with JOURNAL.open("a", encoding="utf-8") as j:
-            j.write(json.dumps({"at": at, "commit": commit, "dirty": dirty, "ocr_fingerprint": ocr.fingerprint(),
-                                "noise_filter": ocr.NOISE_FILTER, "size_before": before["size"],
-                                "root_before": before["root"], "size_after": store.size(),
-                                "root_after": store.root().hex()}) + "\n")
+        before = (store.size(), store.root().hex())
+        store, counts, reasons = update(store, at)
+        with JOURNAL.open("a", encoding="utf-8") as j:  # `src/ingest.py replay` re-runs it (V8)
+            j.write(json.dumps(journal_line(at, before, store)) + "\n")
     else:
         if PUBLISHED.exists():  # plan §4.7: a published log is never rebuilt
             sys.exit(f"{PUBLISHED.relative_to(ROOT)} exists: the log is published; use src/ingest.py update")
         for path in (DB, JOURNAL):  # a rebuild is a new base: the journal of updates to the old one goes too
             if path.exists():
                 path.unlink()
-        store, counts, reasons = build(str(DB))
+        at = now()
+        store, counts, reasons = build(str(DB), at=at)
+        JOURNAL.write_text(json.dumps(journal_line(at, (0, merkle.root([]).hex()), store, base=True)) + "\n",
+                           encoding="utf-8")
     for k, v in sorted(counts.items()):
         print(f"{k}: {v}")
     print("review reasons:", dict(reasons.most_common()))

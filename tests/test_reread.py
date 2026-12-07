@@ -64,5 +64,39 @@ class RereadTest(unittest.TestCase):
                                     "https://example.test/reprint.pdf": "bd/mopa/a"})
 
 
+class JournalReplayTest(unittest.TestCase):
+    """V8 for an updated log: the base and each update re-run from the journal must give its roots."""
+
+    def journal(self):
+        def base(at):
+            return logged()
+
+        def apply(store, at):
+            store.append(version(f"bd/mopa/{at}"))
+            return store, None, None
+        b = base(None)
+        lines = [ingest.journal_line("2026-12-01T00:00:00+00:00", (0, merkle.root([]).hex()), b, base=True)]
+        for at in ("2026-12-02T00:00:00+00:00", "2026-12-03T00:00:00+00:00"):
+            before = (b.size(), b.root().hex())
+            apply(b, at)
+            lines.append(ingest.journal_line(at, before, b))
+        for e in lines:
+            e["dirty"] = False  # the test runs on whatever the working tree is
+        return lines, base, apply
+
+    def test_replay_gives_the_journalled_roots(self):
+        lines, base, apply = self.journal()
+        self.assertIsNone(ingest.replay_journal(lines, base, apply, same_code=lambda c: True))
+
+    def test_replay_refuses_what_it_cannot_reproduce(self):
+        lines, base, apply = self.journal()
+        wrong = [*lines[:2], {**lines[2], "root_after": "00" * 32}]
+        self.assertIn("the journal says", ingest.replay_journal(wrong, base, apply, same_code=lambda c: True))
+        self.assertIn("check out that commit", ingest.replay_journal(lines, base, apply, same_code=lambda c: False))
+        self.assertIn("uncommitted", ingest.replay_journal([{**lines[0], "dirty": True}], base, apply,
+                                                           same_code=lambda c: True))
+        self.assertIn("base build", ingest.replay_journal(lines[1:], base, apply, same_code=lambda c: True))
+
+
 if __name__ == "__main__":
     unittest.main()
