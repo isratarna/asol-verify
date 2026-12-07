@@ -31,6 +31,7 @@ type Result = {
   checkpoint?: string | null;
   proof?: string[];
   witnessed?: { size: number; witnesses: string[]; cosigned_at: string } | null;
+  later?: { notice_id: string; memo_no: string; issued_on: string; source_url: string };
 };
 
 type Receipt = ReturnType<typeof verify>;
@@ -237,7 +238,7 @@ function Verdict({ result }: { result: Result }) {
           ))}
         </ul>
       )}
-      {result.notice && <NoticeCard notice={result.notice} />}
+      {result.notice && <NoticeCard notice={result.notice} later={result.later} />}
       {result.checkpoint && (
         <details>
           <summary>স্বাক্ষরিত চেকপয়েন্ট · Signed checkpoint</summary>
@@ -248,7 +249,15 @@ function Verdict({ result }: { result: Result }) {
   );
 }
 
-function NoticeCard({ notice }: { notice: Notice }) {
+function Later({ later }: { later: NonNullable<Result["later"]> }) {
+  return (
+    <a href={later.source_url} target="_blank" rel="noreferrer">
+      {later.memo_no} ({later.issued_on})
+    </a>
+  );
+}
+
+function NoticeCard({ notice, later }: { notice: Notice; later?: Result["later"] }) {
   return (
     <article className="notice">
       <dl>
@@ -267,13 +276,13 @@ function NoticeCard({ notice }: { notice: Notice }) {
         {notice.status_reason?.startsWith("CANCELLED_BY:") && (
           <>
             <dt>বাতিল করেছে · Cancelled by</dt>
-            <dd>{notice.status_reason.slice("CANCELLED_BY:".length)}</dd>
+            <dd>{later ? <Later later={later} /> : notice.status_reason.slice("CANCELLED_BY:".length)}</dd>
           </>
         )}
         {notice.status_reason?.startsWith("AMENDED_BY:") && (
           <>
             <dt>সংশোধন করেছে · Amended by</dt>
-            <dd>{notice.status_reason.slice("AMENDED_BY:".length)}</dd>
+            <dd>{later ? <Later later={later} /> : notice.status_reason.slice("AMENDED_BY:".length)}</dd>
           </>
         )}
         <dt>উৎস · Source</dt>

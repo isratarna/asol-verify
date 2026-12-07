@@ -110,6 +110,10 @@ def create_app(store=None):
             result = matcher.check_text(s, text[:100_000])
         else:
             raise HTTPException(400, "send a file or text")
+        reason = ((result.get("notice") or {}).get("status_reason") or "").partition(":")[2]
+        later = s.current("notice_id = ?", (reason,)) if reason else []
+        if later:  # NOT CURRENT: the notice that cancelled or amended it, to link to (acceptance test 4)
+            result["later"] = {k: later[0][k] for k in ("notice_id", "memo_no", "issued_on", "source_url")}
         return result_json(result)
 
     @app.get("/api/lookup")
