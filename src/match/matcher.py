@@ -50,8 +50,9 @@ def claimed_issuer(text):
     return found[0] if len(found) == 1 else None
 
 
-def critical(word):
-    return any(ch.isdigit() for ch in word)  # dates, memo numbers, counts, amounts (digits already ASCII)
+def _digits(words):
+    """Dates, memo numbers, counts and amounts: the digits a change touches (already ASCII in matching form)."""
+    return "".join(ch for w in words for ch in w if ch.isdigit())
 
 
 def _memo_keys(text):
@@ -156,9 +157,13 @@ def check_text(store, text, conf=None, today=None, issuer=None):
                 for o, q, c, edge in changes if not edge]
         result = {**base, "notice": _notice(row), "similarity": round(score, 3), "diff": diff}
         real = [(o, q, c) for o, q, c, edge in changes if not edge]
-        crit = [(o, q, c) for o, q, c in real if any(map(critical, o + q))]
-        # Only the critical changes need a sure read: an unsure seal or watermark elsewhere does not unsee them.
-        confident = all(c and min(c) >= invariants.CONF_MIN for _, _, c in crit)  # a deletion (no c) is unsure
+        # A change is critical when the digits differ; a dot read as a comma or a misread letter beside a number is
+        # not. A change that is only 8 against 4 is OCR's ৪/8 confusion until shown otherwise (AsolBench: two of
+        # three false reds), so it blocks a match but never proves an alteration.
+        crit = [(o, q, c) for o, q, c in real if _digits(o) != _digits(q)]
+        sure = [(o, q, c) for o, q, c in crit if _digits(o).replace("8", "4") != _digits(q).replace("8", "4")]
+        # Only the sure changes need a sure read: an unsure seal or watermark elsewhere does not unsee them.
+        confident = bool(sure) and all(c and min(c) >= invariants.CONF_MIN for _, _, c in sure)  # deletion: unsure
         if crit:
             if confident and not v4(official, words, [w for o, *_ in changes for w in o],
                                     [w for _, q, *_ in changes for w in q]):

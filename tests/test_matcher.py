@@ -47,6 +47,12 @@ class VerdictTest(unittest.TestCase):
         self.assertEqual(r["verdict"], m.ALTERED)
         self.assertEqual([(d["official"], d["shown"]) for d in r["diff"]], [("10", "12")])
 
+    def test_ocr_noise_around_digits_is_never_red(self):
+        # From AsolBench's false reds: a dot read as a comma, and ৪ read as 8. Both read confidently.
+        for fake in (NOTICE.replace("১৪৭.১১", "১৪৭,১১"), NOTICE.replace("১৪৭", "1৪7".replace("৪", "8"))):
+            r = m.check_text(store(NOTICE), fake, today=TODAY)
+            self.assertEqual(r["verdict"], m.CANT, r["diff"])
+
     def test_unsure_watermark_does_not_hide_a_sure_change(self):
         fake = NOTICE.replace("১০ অক্টোবর", "১২ অক্টোবর") + "\nDEMO COPY - FAKE"
         conf = [95.0] * len(tokenize(fake))
