@@ -19,18 +19,29 @@ and is rebuilt from the log). It records the split hash, the OCR fingerprint, th
 - **TAMPERED:** one word that OCR read at confidence 90 or more and that holds digits gets one digit changed. The
   new word is painted into the old word's box (Nirmala font, sized to fit). The page is stamped "DEMO COPY — FAKE"
   and degraded the same way. Expected verdict: ALTERED, with the changed word in the diff.
-- **Split:** per issuer, by issue date. The latest 30% are test. Dev has 187 notices and test has 78; split hash
-  `5dcc6380c8cce288`.
+- **Split:** per issuer, by issue date. The latest 30% are test. The split is computed from the log, so it changes
+  when the log is rebuilt:
+  - runs 1 and 2: dev 187, test 78, hash `5dcc6380c8cce288`;
+  - from run 3 on: dev 210, test 88, hash `d2b884224aa93ac8`. The log was rebuilt under noise filter 2 (`1aeb621`),
+    and 300 notices are now logged.
+
+  The 40 notices sampled therefore differ between runs 1–2 and runs 3 on.
 - **Queries** stay in memory and are never ingested.
 
 ## Results
 
-All runs: dev, n = 40, seed 0, OCR fingerprint `f00250f103e25c46`.
+All runs: dev, n = 40, seed 0, OCR fingerprint `f00250f103e25c46`. "Tamper caught" counts ALTERED verdicts on
+tampered copies; the number in brackets is how many of those name the changed word in the diff.
 
 | Run | Commit | False VERIFIED / MATCHES | False ALTERED (genuine) | Genuine matched | Tamper caught | Abstained |
 |----|----|----|----|----|----|----|
 | 1 | `10ce56f` | 0 / 40 | 3 / 40 | 0 / 40 | 2 / 40 | 75 / 80 |
 | 2 | `21c039a` | 0 / 40 | **9 / 40** | 0 / 40 | 7 / 40 | 64 / 80 |
+| 3 | `bbe9ff2` | 0 / 40 | 4 / 40 | 0 / 40 | 16 / 40 (15) | 60 / 80 |
+| 4 | `596e4f5`¹ | 0 / 40 | 0 / 40 | 0 / 40 | 16 / 40 (16) | 64 / 80 |
+
+¹ The report is named `596e4f5+dirty` because this card had uncommitted edits during the run; the code was
+`596e4f5`.
 
 How each run went:
 
@@ -51,12 +62,40 @@ How each run went:
   stored with each logged version, outside the leaf, so the log's hashes do not change. A notice logged without it
   can never be ALTERED. This rule can only move a verdict from ALTERED to CAN'T VERIFY.
 
+- **Run 3.** This run uses the new split, the same-substitution rule (`342f28b`) and `fix_digits` (`1aeb621`).
+  Tampers caught rose to 16, but 4 false reds remained. The report keeps every diff, and in all four the number of
+  digits differs between the two sides:
+  - a logged "এর" read as "93" (`2026-93` against `2026-এর`);
+  - ")" read as "1" (`8),` against `41 ,`);
+  - a digit lost in the screenshot (`7.` against `a,`);
+  - logged digits read as letters, with high confidence, at ingest (`'DLE'` against `'4164'`, `ob` against `08`).
+
+  Two of the four also had a final region where the official pages 2 and later faced one junk token, because the
+  screenshot is page 1 only.
+
+  The fix, in `596e4f5`: a sure change replaces a number with a number of the same length. Replaying run 3's diffs
+  under that rule gives 0 false reds and 14 tampers caught, all 14 naming the right word. This was measured on the
+  same cases the rule was made from, so run 4 is not an independent check; only the test split is.
+
+  **Limit by design:** the bench only changes digits in place. An edit that changes a number's length (for
+  example "161" to "1610") now gets CAN'T VERIFY with the words shown, never ALTERED, and this bench does not
+  measure such edits.
+
+- **Run 4** (`596e4f5`, the same 40 notices as run 3). No false reds, and 16 tampers caught, all naming the
+  changed word. Replaying run 3's diffs had predicted 14. The two extra catches come from tampered copies that also
+  held a low-confidence region with a different number of digits on each side. The matcher needs every sure region
+  to be read confidently, so in run 3 those regions blocked ALTERED; the new rule no longer counts them.
+
+  Abstentions: POSSIBLE_DIFFERENCE 41, V1_NO_UNIQUE_MATCH 14, WORDS_DIFFER 7, ISSUER_UNKNOWN 2. The rule was
+  made from these same cases, so this run shows the rule does what was intended; it is not an estimate of the
+  error rate. That estimate needs the test split, which is run once, after tuning stops.
+
 ## What the numbers say
 
-- **No false green in either run.** That is the property the design is built to keep.
+- **No false green in any run.** That is the property the design is built to keep.
 - **A genuine screenshot never reaches MATCHES OFFICIAL.** OCR at 110 dpi and OCR of the 300 dpi original disagree
   on some words in every notice, and the matcher refuses to call any differing word harmless. The image path is
   therefore mostly a "compare it yourself" tool: it finds the right notice and shows the differing words. It is not
   a green-light machine. This is the main open problem for the image path. It will not be tuned away on test.
-- **V1_NO_UNIQUE_MATCH (11 per run)** comes from Election Commission notices that are near-identical to each other.
+- **V1_NO_UNIQUE_MATCH (11 in runs 1–2, 14 in runs 3–4)** comes from Election Commission notices that are near-identical to each other.
   Abstaining is the right answer for those.

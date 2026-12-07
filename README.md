@@ -10,12 +10,12 @@
 |---|---|---|
 | Polite collector, OCR with pinned models, canonical text | `src/collect/`, `src/normalize/` | Built; 486 cached PDFs from 5 sources |
 | Notice compiler (memo, dual date, type, CANCELS) and engine invariants V2, V3, V4, V6 | `src/compiler/`, `src/engine/` | Built; rules only, no LLM |
-| Bitemporal store, Merkle log, signed checkpoints, QR receipts | `src/ledger/` | Built |
+| Bitemporal store, Merkle log, signed checkpoints, QR receipts | `src/ledger/` | Built. The dev log (`make ingest`, from the cached PDFs) holds 300 notices in 318 leaves, and replays to the same root. 209 more are held for review |
 | Matcher with the six verdicts, HTTP API, Bangla-first web app | `src/match/`, `src/api/`, `src/web/` | Built; thresholds not yet tuned on real data |
 | Offline QR verifier (PWA) | `src/verifier-pwa/` | Built; not yet tried on phones |
 | Witnesses (C2SP tlog-witness) and monitors | `src/witness/`, `src/monitor/` | Built; no outside witness yet |
 | Attack tests (E7) and prompt-injection tests (E5) | `tests/attacks/`, `tests/injection/` | Passing |
-| AsolBench v1 (degraded and tampered screenshots); baselines and the vision-LLM comparison | `src/bench/`, [`docs/asolbench.md`](./docs/asolbench.md) | Dev runs only: no false green so far, and genuine screenshots do not yet reach MATCHES. Baselines not started |
+| AsolBench v1 (degraded and tampered screenshots); baselines and the vision-LLM comparison | `src/bench/`, [`docs/asolbench.md`](./docs/asolbench.md) | Dev split only, 4 runs, n = 40 each: no false green in any run, 0 false reds and 16/40 tampers caught in the latest. Genuine screenshots do not yet reach MATCHES. The test split and baselines have not been run |
 
 Run the tests with `python -m unittest discover -s tests`, and the verifier's tests with `npm test` in `src/verifier-pwa`.
 
