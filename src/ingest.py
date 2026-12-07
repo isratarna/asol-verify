@@ -45,6 +45,7 @@ DB = CACHE / "asol.sqlite"
 CHECKPOINT = CACHE / "checkpoint.txt"  # the latest signed checkpoint, served by the API
 COSIGNED = CACHE / "checkpoint.cosigned.txt"  # the same, with witness cosignatures (src/ingest.py publish)
 PUBLISHED = CACHE / "published.txt"  # the checkpoint that went public; from then on the log only grows
+JOURNAL = CACHE / "updates.jsonl"  # one line per update: what to re-run, and the root it must give (V8)
 PINS = ROOT / "src" / "verifier-pwa" / "src" / "pins.json"
 TILES = CACHE / "tiles"  # served by the API at /log/
 ISSUERS_FILE = ROOT / "src" / "ledger" / "issuers.json"
@@ -122,7 +123,7 @@ def build(db=":memory:", cache=CACHE, workers=8, store=None, at=None):
     review are tried again under today's rules: one that now passes is logged with record time `at`, the time it
     was accepted, and leaves the review queue; one that still fails stays held."""
     fp = ocr.fingerprint()
-    recs = manifest(cache)
+    recs = [r for r in manifest(cache) if at is None or r["fetched_at"] <= at]  # an update knows what was fetched by then
     index = gazette_index()
     pdfs = sorted({r["file"] for r in recs if (cache / "raw" / r["file"]).read_bytes()[:5] == b"%PDF-"})
     with ThreadPoolExecutor(workers) as pool:  # fill the OCR cache in parallel; order does not matter here
@@ -396,13 +397,27 @@ def main():
             sys.exit("no log to update: run src/ingest.py first")
         from datetime import datetime, timezone
         at = sys.argv[2] if len(sys.argv) > 2 else datetime.now(timezone.utc).isoformat(timespec="seconds")
-        store, counts, reasons = build(store=Store(str(DB)), at=at)  # before re-readings: fetch times are older
+        store = Store(str(DB))
+        before = {"size": store.size(), "root": store.root().hex()}
+        store, counts, reasons = build(store=store, at=at)  # before re-readings: fetch times are older
         reread(store, at, counts=counts)
+        import subprocess
+        commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, cwd=ROOT).stdout.strip()
+        dirty = bool(subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], capture_output=True,
+                                    text=True, cwd=ROOT).stdout.strip())
+        # Reproduce an updated log: rebuild at the published checkpoint's commit, then for each line check out
+        # its commit and run `src/ingest.py update <at>`; the root must equal root_after.
+        with JOURNAL.open("a", encoding="utf-8") as j:
+            j.write(json.dumps({"at": at, "commit": commit, "dirty": dirty, "ocr_fingerprint": ocr.fingerprint(),
+                                "noise_filter": ocr.NOISE_FILTER, "size_before": before["size"],
+                                "root_before": before["root"], "size_after": store.size(),
+                                "root_after": store.root().hex()}) + "\n")
     else:
         if PUBLISHED.exists():  # plan §4.7: a published log is never rebuilt
             sys.exit(f"{PUBLISHED.relative_to(ROOT)} exists: the log is published; use src/ingest.py update")
-        if DB.exists():
-            DB.unlink()
+        for path in (DB, JOURNAL):  # a rebuild is a new base: the journal of updates to the old one goes too
+            if path.exists():
+                path.unlink()
         store, counts, reasons = build(str(DB))
     for k, v in sorted(counts.items()):
         print(f"{k}: {v}")

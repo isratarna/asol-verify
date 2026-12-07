@@ -33,8 +33,11 @@ checks it, and the gap that remains. If something has no test listed here, it is
   one re-reading per current notice (298), carried every status over, and kept the old tree as a prefix of the new.
 - **Reproducing a log that has been updated (V8).** `make reproduce` rebuilds from the cache, so it matches the
   live log only until the first `update`. Updates append notices and re-readings in update order, not fetch
-  order. Before publication, each update's time and code commit must be journalled, so that reproduce means:
-  rebuild to the published checkpoint, then replay the journal. Until then, the dev log is rebuilt instead.
+  order. Built: each update appends a line to `data/cache/updates.jsonl` with its time, commit, OCR fingerprint,
+  noise filter, and the size and root before and after. An update sees only files fetched by its own time, so
+  re-running it later on a larger cache appends the same files. Reproduce = rebuild at the published checkpoint's
+  commit, then for each line check out its commit and run `src/ingest.py update <at>`; the root must equal
+  root_after. A rebuild starts a new base and clears the journal. The replay itself is not automated yet.
 - **Issuer of a reposted notice.** For a ministry's own channel, the issuer is the channel. MoHPW's site reposts
   MoPA circulars: 2 of 11 logged MoHPW notices carry MoPA memo numbers (05.…), and 1 MoPA notice has a 07.… memo.
   Leaves and QR receipts therefore name the channel, not the issuing office. A fix needs a table from ministry code
