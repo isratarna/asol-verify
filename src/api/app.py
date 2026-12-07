@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))  # runs under -I
 
 import segno  # noqa: E402
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile  # noqa: E402
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile  # noqa: E402
 from fastapi.responses import PlainTextResponse  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 
@@ -23,6 +23,7 @@ from src.ledger.store import Store  # noqa: E402
 from src.match import matcher  # noqa: E402
 
 MAX_UPLOAD = 15 * 2**20
+CHECKS_PER_MINUTE = 10  # per client address: each check may OCR up to 20 pages
 WEB = ROOT / "src" / "web" / "dist"
 PWA = ROOT / "src" / "verifier-pwa" / "dist"
 
@@ -33,6 +34,20 @@ def row_json(r):
         if k in out and isinstance(out[k], str):
             out[k] = json.loads(out[k])
     return out
+
+
+class Limiter:
+    """At most per_minute uses per key (a client address, a chat) in any 60 s. Memory only."""
+
+    def __init__(self, per_minute):
+        self.per_minute, self.recent = per_minute, {}
+
+    def allow(self, key, now=None):
+        import time
+        now = time.monotonic() if now is None else now
+        recent = [t for t in self.recent.get(key, []) if now - t < 60]
+        self.recent[key] = recent + [now] if len(recent) < self.per_minute else recent
+        return len(recent) < self.per_minute
 
 
 def result_json(result):
@@ -46,6 +61,7 @@ def result_json(result):
 def create_app(store=None):
     app = FastAPI(title="Asol", docs_url="/api/docs", openapi_url="/api/openapi.json")
     app.state.store = store
+    limit = Limiter(CHECKS_PER_MINUTE)
 
     def db():
         if app.state.store is None:
@@ -55,8 +71,11 @@ def create_app(store=None):
         return app.state.store
 
     @app.post("/api/check")
-    async def check(file: UploadFile | None = File(None), text: str | None = Form(None)):
+    async def check(request: Request, file: UploadFile | None = File(None), text: str | None = Form(None)):
         """One verdict for an uploaded PDF or image, or pasted text."""
+        # shortcut: keyed by the connecting address; behind a reverse proxy, key by its forwarded address instead
+        if not limit.allow(request.client.host if request.client else None):
+            raise HTTPException(429, f"at most {CHECKS_PER_MINUTE} checks a minute")
         s = db()
         if file is not None:
             data = await file.read(MAX_UPLOAD + 1)

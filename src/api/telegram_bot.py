@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT))  # runs under -I
 
 import httpx  # noqa: E402
 
-from src.api.app import MAX_UPLOAD  # noqa: E402
+from src.api.app import MAX_UPLOAD, Limiter  # noqa: E402
 from src.ingest import DB, lookup  # noqa: E402
 from src.ledger.store import Store  # noqa: E402
 from src.match import matcher  # noqa: E402
@@ -82,7 +82,7 @@ class Bot:
     def __init__(self, token, store, client=None):
         self.token, self.store = token, store
         self.client = client or httpx.Client(timeout=60)
-        self.recent = {}  # chat id -> times of its recent checks (memory only)
+        self.limit = Limiter(PER_MINUTE)  # checks per chat; help and /memo are not counted
 
     def call(self, method, **params):
         r = self.client.post(f"{API}/bot{self.token}/{method}", json=params)
@@ -104,13 +104,6 @@ class Bot:
                     return None
         return bytes(data)
 
-    def allow(self, chat, now=None):
-        """At most PER_MINUTE checks (OCR or matching) per chat in any 60 s; help and /memo are not counted."""
-        now = time.monotonic() if now is None else now
-        recent = [t for t in self.recent.get(chat, []) if now - t < 60]
-        self.recent[chat] = recent + [now] if len(recent) < PER_MINUTE else recent
-        return len(recent) < PER_MINUTE
-
     def handle(self, msg):
         """The reply to one message, or None for messages that are not for us."""
         text = msg.get("text") or ""
@@ -120,7 +113,7 @@ class Bot:
             return memo_text(self.store, text[5:].strip()) if text[5:].strip() else HELP
         doc = msg.get("document")
         photo = (msg.get("photo") or [None])[-1]  # Telegram lists sizes smallest first
-        if (doc or photo or text.strip()) and not self.allow(msg.get("chat", {}).get("id")):
+        if (doc or photo or text.strip()) and not self.limit.allow(msg.get("chat", {}).get("id")):
             return f"অনুগ্রহ করে এক মিনিট অপেক্ষা করুন · Please wait a minute ({PER_MINUTE} checks a minute per chat)."
         if doc or photo:
             f = doc or photo

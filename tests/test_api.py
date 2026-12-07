@@ -49,6 +49,11 @@ class ApiTest(unittest.TestCase):
         finally:
             api.COSIGNED = cosigned
 
+    def test_checks_are_limited_per_client(self):
+        from src.api.app import CHECKS_PER_MINUTE
+        codes = [self.c.post("/api/check", data={"text": "x"}).status_code for _ in range(CHECKS_PER_MINUTE + 1)]
+        self.assertEqual((codes[0], codes[-1]), (200, 429))
+
     def test_bad_uploads(self):
         self.assertEqual(self.c.post("/api/check", files={"file": ("x.txt", b"hello")}).status_code, 415)
         self.assertEqual(self.c.post("/api/check", files={"file": ("x.png", b"\x89PNG\r\n\x1a\nbroken")}).status_code,

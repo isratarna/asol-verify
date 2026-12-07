@@ -81,7 +81,7 @@ class TelegramTest(unittest.TestCase):
         self.assertIn("Please wait", bot.handle({"text": NOTICE, "chat": {"id": 1}}))
         self.assertIn("Matches official", bot.handle({"text": NOTICE, "chat": {"id": 2}}))  # another chat
         self.assertIn("/memo", bot.handle({"text": "/help", "chat": {"id": 1}}))  # help is not a check
-        self.assertTrue(bot.allow(1, now=10**9))  # a minute later
+        self.assertTrue(bot.limit.allow(1, now=10**9))  # a minute later
 
     def test_errors_never_print_the_token(self):
         def boom(req):
