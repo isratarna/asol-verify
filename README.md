@@ -14,6 +14,7 @@
 | Matcher with the six verdicts, HTTP API, Bangla-first web app | `src/match/`, `src/api/`, `src/web/` | Built; thresholds not yet tuned on real data |
 | MCP tools `verify_notice`, `lookup_memo`, `notice_status` for AI assistants and newsroom tools | `src/api/mcp_server.py`, `make mcp` | Built (stdio). Tried end to end with the MCP client library on the dev log; not yet with an outside assistant |
 | Telegram bot: forward a screenshot, PDF or text, or `/memo <number>` | `src/api/telegram_bot.py`, `make bot` | Built and tested against a mock Telegram; not yet run with a real bot token. Same verdicts and wording as the web app (`src/web/src/i18n.json`) |
+| QR stamp: a logged notice's PDF with its portable receipt in a strip below page 1, captioned as added by Asol | `src/issuer/stamp.py` | Built; `make rehearse` checks that the stamped page, rendered at 150 dpi, scans back to the receipt with the verifier's QR reader. Issuer keys (ISSUER-STAMPED) are not built |
 | Akoma Ntoso 3.0 export: each logged notice as an AKN `doc` with FRBR identifiers and Asol's evidence | `src/ledger/akn.py` | Built; all 308 current notices export and parse as XML. Not checked against the AKN schema |
 | Offline QR verifier (PWA); compact and portable receipts | `src/verifier-pwa/`, `src/ledger/qr.py` | Built; not yet tried on phones. On the dev log a compact receipt is 264–419 bytes (QR version 12–16 at level M); a portable one, which carries the checkpoint's three signatures and needs no cached checkpoint, is 488–643 bytes (version 17–20). `python -I src/ledger/qr_size.py` |
 | Witnesses (C2SP tlog-witness) and monitors | `src/witness/`, `src/monitor/` | Built; no outside witness yet |
@@ -21,7 +22,7 @@
 | Attack tests (E7) and prompt-injection tests (E5) | `tests/attacks/`, `tests/injection/` | Passing |
 | AsolBench v1 (degraded and tampered screenshots); baselines and the vision-LLM comparison | `src/bench/`, [`docs/asolbench.md`](./docs/asolbench.md) | Dev split only, 11 runs. On all 210 dev notices: 0 false green, 0 false red, and 114/210 tampers caught (54%), but most of dev has been looked at while the rules were made. Genuine screenshots do not yet reach MATCHES, so "no false green" does not yet test green. The tamper figure covers in-place digit edits only ([what ALTERED can catch](./docs/asolbench.md#what-altered-can-catch-and-what-the-tamper-figure-covers)). The test split (88 notices) is frozen in `data/fixtures/` and has never been run; baselines have not been started |
 
-Rehearse the demo with `make rehearse`: it makes the §9.1 inputs (a recreated fake, a doctored notice, an amended notice, a portable QR to print), all watermarked and all from the dev split, and checks each verdict offline. On the dev log all four come out as the script says.
+Rehearse the demo with `make rehearse`: it makes the §9.1 inputs (a recreated fake, a doctored notice, an amended notice, a portable QR, a stamped notice to print), all watermarked and all from the dev split, and checks each verdict offline. On the dev log all five come out as the script says.
 
 Run the tests with `python -m unittest discover -s tests`, and the verifier's tests with `npm test` in `src/verifier-pwa`.
 
@@ -219,7 +220,7 @@ A check can only end **VERIFIED** or **MATCHES OFFICIAL** if V1–V6 pass:
 | `tests/` | Unit, golden, attack (E7) and injection (E5) tests; vectors shared with TypeScript |
 | `data/fixtures/` | Gazette index, frozen AsolBench split |
 
-[`plan.md` §8.6](./plan.md#86-repo-skeleton) has the planned layout; `src/issuer` (the issuer console) is not built.
+[`plan.md` §8.6](./plan.md#86-repo-skeleton) has the planned layout. Of `src/issuer` (the issuer console), only the QR stamp is built.
 
 ---
 

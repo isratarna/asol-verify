@@ -28,6 +28,7 @@ import segno  # noqa: E402
 from src.bench import asolbench  # noqa: E402
 from src.compiler import dates  # noqa: E402
 from src.ingest import CACHE, COSIGNED, DB, PINS  # noqa: E402
+from src.issuer.stamp import stamp  # noqa: E402
 from src.ledger import qr  # noqa: E402
 from src.ledger.store import Store  # noqa: E402
 from src.match import matcher as m  # noqa: E402
@@ -59,6 +60,20 @@ def fake_text(store):
     dual = f"{bd} {dates.BN_MONTHS[bm][0]} {by}/{d.day:02d} {dates.EN_MONTHS[d.month][0]} {d.year}".translate(BN)
     return "\n".join(["গণপ্রজাতন্ত্রী বাংলাদেশ সরকার", "জনপ্রশাসন মন্ত্রণালয়", "পরিপত্র",
                       f"নম্বর: ০৫.০০.০০০০.১৪৭.১১.০৯৯.২৬.৯৯ তারিখ: {dual}", FAKE_BODY])
+
+
+def scan(pix):
+    """What the offline verifier's QR reader (jsQR, run by Node) reads from an RGBA pixmap; None if nothing."""
+    import subprocess
+    import tempfile
+    jsqr = ROOT / "src" / "verifier-pwa" / "node_modules" / "jsqr"
+    with tempfile.TemporaryDirectory() as d:
+        raw = Path(d) / "page.rgba"
+        raw.write_bytes(pix.samples)
+        js = (f"const q=require({json.dumps(str(jsqr))});const b=require('fs').readFileSync({json.dumps(str(raw))});"
+              f"const c=q(new Uint8ClampedArray(b),{pix.width},{pix.height});process.stdout.write(c?c.data:'')")
+        out = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=120).stdout
+    return out or None
 
 
 def beat(name, ok, detail):
@@ -125,6 +140,11 @@ def main():
         results.append(beat("QR", fields is not None and refused is None,
                             f"{len(trace)} steps, '{trace[-1][2]}'; one byte changed: "
                             f"{'refused' if refused is None else 'ACCEPTED'}; receipt.png"))
+        stamped = stamp((CACHE / "raw" / current["raw_sha256"]).read_bytes(), payload)
+        (OUT / "stamped.pdf").write_bytes(stamped)
+        read = scan(pymupdf.open(stream=stamped, filetype="pdf")[0].get_pixmap(dpi=150, alpha=True))
+        results.append(beat("STAMPED PDF", read == payload, "page 1 at 150 dpi scans back to the receipt (jsQR); "
+                            "stamped.pdf" if read == payload else f"jsQR read {read[:20] if read else 'nothing'}"))
 
     print(f"\n{sum(results)} of {len(results)} beats ready in {OUT.relative_to(ROOT)}")
     sys.exit(0 if all(results) else 1)
