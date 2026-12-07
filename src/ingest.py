@@ -83,14 +83,39 @@ def gazette_index():
     return {_http(r["pdf"]): r for r in map(json.loads, path.read_text(encoding="utf-8").splitlines())}
 
 
-BY_NAME = {cfg["name"]: code for code, cfg in OFFICES.items()}
+def _name_key(name):
+    """'Ministry of Housing & Public Works' and 'Ministry of Housing and Public Works' are one office."""
+    return re.sub(r"\s+", " ", re.sub(r"\([^)]*\)", "", name.lower().replace("&", " and "))).strip()
 
 
-def issuer_of(rec, row):
-    if rec["office"] != "gazette":
-        return rec["office"]
-    name = (row or {}).get("ministry", "")
-    return BY_NAME.get(name) or re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "unknown"
+BY_NAME = {_name_key(cfg["name"]): code for code, cfg in OFFICES.items()}
+
+
+def issuer_by_name(name):
+    return BY_NAME.get(_name_key(name)) or re.sub(r"[^a-z0-9]+", "-", _name_key(name)).strip("-") or "unknown"
+
+
+def ministry_codes(index=None, least=3, share=0.9):
+    """First memo segment -> issuer, learnt from the Gazette index: a code counts only where at least `least`
+    listings carry it and `share` of them name one ministry. Codes belong to divisions, so some ministries have
+    two; a mixed code (08: Finance and NBR) is left out."""
+    by = collections.defaultdict(collections.Counter)
+    for row in (index or gazette_index()).values():
+        found = memo.find_memos(unicodedata.normalize("NFC", row["title"]))
+        if found and found[0].scheme != "slashed":
+            by[found[0].key.split(".")[0]][row["ministry"]] += 1
+    return {code: issuer_by_name(c.most_common(1)[0][0]) for code, c in by.items()
+            if sum(c.values()) >= least and c.most_common(1)[0][1] >= share * sum(c.values())}
+
+
+def issuer_of(rec, row, memo_no=None, codes=None):
+    """Who issued it. A Gazette notice: the ministry its listing names. A notice from an office's own channel: the
+    office its memo number belongs to, when that code is unambiguous (MoHPW's site reposts MoPA circulars);
+    otherwise the channel."""
+    if rec["office"] == "gazette":
+        return issuer_by_name((row or {}).get("ministry", ""))
+    code = memo_no.split(".")[0] if memo_no and re.fullmatch(r"\d+(\.\d+)+(/\d+)?", memo_no) else None
+    return (codes or {}).get(code, rec["office"])
 
 
 def word_conf(text, pages):
@@ -125,6 +150,7 @@ def build(db=":memory:", cache=CACHE, workers=8, store=None, at=None):
     fp = ocr.fingerprint()
     recs = [r for r in manifest(cache) if at is None or r["fetched_at"] <= at]  # an update knows what was fetched by then
     index = gazette_index()
+    codes = ministry_codes(index)
     pdfs = sorted({r["file"] for r in recs if (cache / "raw" / r["file"]).read_bytes()[:5] == b"%PDF-"})
     with ThreadPoolExecutor(workers) as pool:  # fill the OCR cache in parallel; order does not matter here
         list(pool.map(lambda sha: ocr.ocr_pdf((cache / "raw" / sha).read_bytes(), fp), pdfs))
@@ -151,7 +177,6 @@ def build(db=":memory:", cache=CACHE, workers=8, store=None, at=None):
         res = ocr.ocr_pdf(data, fp)
         pages = res["pages"]
         text = canon.display(ocr.text(pages))
-        issuer = issuer_of(rec, row)
         if PRIVATE_HEADING in text[:HEAD_CHARS] or (row or {}).get("ministry") == PRIVATE_ISSUER:
             counts["skipped: private-person notice (§5.4)"] += 1  # nothing about it is stored
             continue
@@ -161,8 +186,9 @@ def build(db=":memory:", cache=CACHE, workers=8, store=None, at=None):
         why = gates(ir, text, pages, data, row)
         f = ir["fields"]
         memo_no, issued = f.get("memo_no", {}).get("value"), f.get("issued_on", {}).get("value")
+        issuer = issuer_of(rec, row, memo_no, codes)
         if issued:
-            captured[issuer].append(issued)
+            captured[rec["office"]].append(issued)  # coverage is where we looked: the channel
         if why:
             if retry:
                 counts["held before, still held"] += 1

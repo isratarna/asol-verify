@@ -38,10 +38,13 @@ checks it, and the gap that remains. If something has no test listed here, it is
   re-running it later on a larger cache appends the same files. Reproduce = rebuild at the published checkpoint's
   commit, then for each line check out its commit and run `src/ingest.py update <at>`; the root must equal
   root_after. A rebuild starts a new base and clears the journal. The replay itself is not automated yet.
-- **Issuer of a reposted notice.** For a ministry's own channel, the issuer is the channel. MoHPW's site reposts
-  MoPA circulars: 2 of 11 logged MoHPW notices carry MoPA memo numbers (05.…), and 1 MoPA notice has a 07.… memo.
-  Leaves and QR receipts therefore name the channel, not the issuing office. A fix needs a table from ministry code
-  to office, and must land before publication, because it changes leaves.
+- **Issuer of a reposted notice (fixed before publication).** The issuer used to be the channel, and the Gazette's
+  spellings ("Housing & Public Works", "(NBR)") gave one office two issuer codes. Now the names are normalised, and
+  a channel notice is attributed to the office its memo's ministry code belongs to. The code table is learnt from
+  the Gazette index, keeping only codes with at least 3 listings and 90% one ministry (29 codes; 08, shared by
+  Finance and NBR, is left out). Otherwise the issuer stays the channel. Coverage stays keyed by channel: it records
+  where we looked. On the dev log this moved 10 of 310 notices, and no others: 4 MoPA circulars from the MoHPW site,
+  4 Gazette MoHPW notices, 1 NBR notice and 1 Finance memo. Checked by `tests/test_issuer.py`.
 - **Per-word confidence** (`word_conf`) is stored outside the leaf. It can only make the matcher more cautious, so a
   tampered store row can turn ALTERED into CAN'T VERIFY but can never produce green.
 

@@ -25,7 +25,10 @@ and is rebuilt from the log). It records the split hash, the OCR fingerprint, th
   - from run 3 on: dev 210, test 88, hash `d2b884224aa93ac8`. The log was rebuilt under noise filter 2 (`1aeb621`),
     and 300 notices are now logged.
 
-  The 40 notices sampled therefore differ between runs 1–2 and runs 3 on. Seed 1 shares 6 of its 40 notices
+  The 40 notices sampled therefore differ between runs 1–2 and runs 3 on.
+  - Frozen on 2026-12-07 in `data/fixtures/asolbench-split-v1.json`. On 2026-12-08, issuer attribution renamed
+    8 of its notices (6 dev, 2 test). The file maps each old id to its new one, and membership is unchanged. Later
+    reports print a different split hash, because the hash covers the ids. Seed 1 shares 6 of its 40 notices
   with seed 0.
 - **Queries** stay in memory and are never ingested.
 
