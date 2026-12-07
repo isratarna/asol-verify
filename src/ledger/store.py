@@ -111,6 +111,12 @@ class Store:
             self.db.execute("INSERT INTO review VALUES (?,?,?,?,?,?,?,?)", (raw_sha256, source_url, issuer_code,
                             memo_no, issued_on, json.dumps(reasons), text_canon, recorded_at))
 
+    def resolve_review(self, raw_sha256):
+        """A held file is now logged (or recorded as a source): it leaves the review queue, which is a work list,
+        not evidence. The log's own entry is the record."""
+        with self.db:
+            self.db.execute("DELETE FROM review WHERE raw_sha256 = ?", (raw_sha256,))
+
     def add_source(self, row, source_url, raw_sha256, fetched_at, published_on):
         """Record another publication of the logged version row (same notice, same text): no new leaf."""
         with self.db:

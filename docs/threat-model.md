@@ -31,6 +31,14 @@ checks it, and the gap that remains. If something has no test listed here, it is
   then re-readings, under the rule above. Once `src/ingest.py published` has recorded the public checkpoint, a
   rebuild is refused. Checked by `tests/test_reread.py`. On a copy of the dev log, a simulated filter change gave
   one re-reading per current notice (298), carried every status over, and kept the old tree as a prefix of the new.
+- **Reproducing a log that has been updated (V8).** `make reproduce` rebuilds from the cache, so it matches the
+  live log only until the first `update`. Updates append notices and re-readings in update order, not fetch
+  order. Before publication, each update's time and code commit must be journalled, so that reproduce means:
+  rebuild to the published checkpoint, then replay the journal. Until then, the dev log is rebuilt instead.
+- **Issuer of a reposted notice.** For a ministry's own channel, the issuer is the channel. MoHPW's site reposts
+  MoPA circulars: 2 of 11 logged MoHPW notices carry MoPA memo numbers (05.…), and 1 MoPA notice has a 07.… memo.
+  Leaves and QR receipts therefore name the channel, not the issuing office. A fix needs a table from ministry code
+  to office, and must land before publication, because it changes leaves.
 - **Per-word confidence** (`word_conf`) is stored outside the leaf. It can only make the matcher more cautious, so a
   tampered store row can turn ALTERED into CAN'T VERIFY but can never produce green.
 

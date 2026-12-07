@@ -117,8 +117,10 @@ def gates(ir, text, pages, data, row):
                   text_layer_memos=layer or None)
 
 
-def build(db=":memory:", cache=CACHE, workers=8, store=None):
-    """From scratch, or (store given) appending what the store has not handled yet."""
+def build(db=":memory:", cache=CACHE, workers=8, store=None, at=None):
+    """From scratch, or (store given) appending what the store has not handled yet. With a store, files held for
+    review are tried again under today's rules: one that now passes is logged with record time `at`, the time it
+    was accepted, and leaves the review queue; one that still fails stays held."""
     fp = ocr.fingerprint()
     recs = manifest(cache)
     index = gazette_index()
@@ -127,7 +129,8 @@ def build(db=":memory:", cache=CACHE, workers=8, store=None):
         list(pool.map(lambda sha: ocr.ocr_pdf((cache / "raw" / sha).read_bytes(), fp), pdfs))
 
     counts, reasons, captured = collections.Counter(), collections.Counter(), collections.defaultdict(list)
-    handled, by_url = (store.raws(), store.urls()) if store else (set(), {})
+    held = {r["raw_sha256"] for r in store.reviews()} if store else set()
+    handled, by_url = (store.raws() - held, store.urls()) if store else (set(), {})
     store, seen_raw = store or Store(db), set()
     for rec in recs:
         data = (cache / "raw" / rec["file"]).read_bytes()
@@ -141,6 +144,8 @@ def build(db=":memory:", cache=CACHE, workers=8, store=None):
             counts["skipped: same file at another URL"] += 1
             continue
         seen_raw.add(rec["file"])
+        retry = rec["file"] in held
+        known_at = at if retry else rec["fetched_at"]
         row = index.get(_http(rec["url"]))
         res = ocr.ocr_pdf(data, fp)
         pages = res["pages"]
@@ -158,9 +163,12 @@ def build(db=":memory:", cache=CACHE, workers=8, store=None):
         if issued:
             captured[issuer].append(issued)
         if why:
-            store.review(rec["file"], rec["url"], issuer, memo_no, issued, why, text, rec["fetched_at"])
-            counts["sent to review"] += 1
-            reasons.update(why)
+            if retry:
+                counts["held before, still held"] += 1
+            else:
+                store.review(rec["file"], rec["url"], issuer, memo_no, issued, why, text, rec["fetched_at"])
+                counts["sent to review"] += 1
+                reasons.update(why)
             continue
         replaces = None
         if rec["url"] not in by_url:  # a reprint is another source of a logged version, not a leaf
@@ -175,12 +183,17 @@ def build(db=":memory:", cache=CACHE, workers=8, store=None):
                 store.add_source(same[0], rec["url"], rec["file"], rec["fetched_at"], row["date"] if row else None)
                 by_url[rec["url"]] = same[0]["notice_id"]
                 counts["reprint: recorded as another source"] += 1
+                if retry:
+                    store.resolve_review(rec["file"])
                 continue
             elif same or corrects or any(v == "review" for v, _ in calls):
-                store.review(rec["file"], rec["url"], issuer, memo_no, issued, ["POSSIBLE_REPRINT"], text,
-                             rec["fetched_at"])
-                counts["sent to review"] += 1
-                reasons["POSSIBLE_REPRINT"] += 1
+                if retry:
+                    counts["held before, still held"] += 1
+                else:
+                    store.review(rec["file"], rec["url"], issuer, memo_no, issued, ["POSSIBLE_REPRINT"], text,
+                                 rec["fetched_at"])
+                    counts["sent to review"] += 1
+                    reasons["POSSIBLE_REPRINT"] += 1
                 continue
         nid = by_url.get(rec["url"]) or replaces or leaf.notice_id(issuer, memo_no, date.fromisoformat(issued), text_sha)
         if any(r["text_sha256"] == text_sha for r in store.current("notice_id = ?", (nid,))):
@@ -193,12 +206,15 @@ def build(db=":memory:", cache=CACHE, workers=8, store=None):
         store.append({"notice_id": nid, "issuer_code": issuer, "memo_no": memo_no, "issued_on": issued,
                       "notice_type": ir["type"], "text_canon": text, "text_sha256": text_sha,
                       "match_sha256": canon.sha256(canon.match(text)), "nums": ir["nums"], "valid_from": issued,
-                      "valid_to": None, "recorded_from": rec["fetched_at"], "label": "OFFICIAL",
+                      "valid_to": None, "recorded_from": known_at, "label": "OFFICIAL",
                       "source_url": rec["url"], "raw_sha256": rec["file"],
                       "published_on": row["date"] if row else None, "ocr_fingerprint": fp,
                       "noise_filter": res["noise_filter"], "relations": ir["relations"],
                       "word_conf": word_conf(text, pages)})
         counts["logged"] += 1
+        if retry:
+            store.resolve_review(rec["file"])
+            counts["held before, now logged"] += 1
 
     apply_relations(store, counts)
 
@@ -380,7 +396,7 @@ def main():
             sys.exit("no log to update: run src/ingest.py first")
         from datetime import datetime, timezone
         at = sys.argv[2] if len(sys.argv) > 2 else datetime.now(timezone.utc).isoformat(timespec="seconds")
-        store, counts, reasons = build(store=Store(str(DB)))  # new files first: their fetch times are older
+        store, counts, reasons = build(store=Store(str(DB)), at=at)  # before re-readings: fetch times are older
         reread(store, at, counts=counts)
     else:
         if PUBLISHED.exists():  # plan §4.7: a published log is never rebuilt

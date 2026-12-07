@@ -117,10 +117,14 @@ class FindDatesTest(unittest.TestCase):
         text = "সোমবার, ডিসেম্বর ২, ২০২৪\nপ্রজ্ঞাপন\nতারিখ: ০২ অগ্রহায়ণ ১৪৩১/১৭ নভেম্বর ২০২৪"
         self.assertEqual(dates.notice_date(text), date(2024, 11, 17))
 
-    def test_notice_date_needs_both_calendars_on_one_line(self):
+    def test_notice_date_needs_both_calendars_on_one_line_or_stacked(self):
         self.assertIsNone(dates.notice_date("তারিখ: ১৭ নভেম্বর ২০২৪"))
-        self.assertIsNone(dates.notice_date("০২ অগ্রহায়ণ ১৪৩১\n১৭ নভেম্বর ২০২৪"))
         self.assertIsNone(dates.notice_date("০২ অগ্রহায়ণ ১৪৩১/১৮ নভেম্বর ২০২৪"))
+        # Letterheads stack them: the Bangla date, then the memo line with the Gregorian one (10 held notices).
+        self.assertEqual(dates.notice_date("০২ অগ্রহায়ণ ১৪৩১\nনং ০৫.০০ তারিখ: ১৭ নভেম্বর ২০২৪"), date(2024, 11, 17))
+        self.assertIsNone(dates.notice_date("০২ অগ্রহায়ণ ১৪৩১\nনং ০৫.০০\n১৭ নভেম্বর ২০২৪"))  # two lines away
+        # A disagreeing date printed beside it is a red flag; a matching date further down never pairs past it.
+        self.assertIsNone(dates.notice_date("০২ অগ্রহায়ণ ১৪৩১/১৮ নভেম্বর ২০২৪\n... ১৭ নভেম্বর ২০২৪ ..."))
 
     def test_doctored_english_date_is_flagged(self):
         text = NFC("তারিখ: ১৬ আশ্বিন ১৪৩৩ / ০২ অক্টোবর ২০২৬")
