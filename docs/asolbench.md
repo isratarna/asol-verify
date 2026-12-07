@@ -25,7 +25,8 @@ and is rebuilt from the log). It records the split hash, the OCR fingerprint, th
   - from run 3 on: dev 210, test 88, hash `d2b884224aa93ac8`. The log was rebuilt under noise filter 2 (`1aeb621`),
     and 300 notices are now logged.
 
-  The 40 notices sampled therefore differ between runs 1–2 and runs 3 on.
+  The 40 notices sampled therefore differ between runs 1–2 and runs 3 on. Seed 1 shares 6 of its 40 notices
+  with seed 0.
 - **Queries** stay in memory and are never ingested.
 
 ## Results
@@ -39,6 +40,7 @@ tampered copies; the number in brackets is how many of those name the changed wo
 | 2 | `21c039a` | 0 / 40 | **9 / 40** | 0 / 40 | 7 / 40 | 64 / 80 |
 | 3 | `bbe9ff2` | 0 / 40 | 4 / 40 | 0 / 40 | 16 / 40 (15) | 60 / 80 |
 | 4 | `596e4f5`¹ | 0 / 40 | 0 / 40 | 0 / 40 | 16 / 40 (16) | 64 / 80 |
+| 5 (seed 1, fresh) | `969fb3b` | 0 / 40 | **3 / 40** (2 NOT FOUND, 1 ALTERED) | 0 / 40 | 19 / 40 (19) | 56 / 80 |
 
 ¹ The report is named `596e4f5+dirty` because this card had uncommitted edits during the run; the code was
 `596e4f5`.
@@ -96,6 +98,26 @@ How each run went:
   error rate. Independent checks are a dev sample the rules were not built from (a new seed, reported whatever
   it shows; see run 5) and, once tuning stops, the test split, run once.
 
+- **Run 5** (seed 1). This sample was chosen before the run, and none of the rules had been built from it.
+  It is reported as it came out. It had no false green, but 3 false reds on genuine copies:
+  - **Two false NOT FOUND**, both Cabinet Division notices. Each lists committee members, among them "সিনিয়র
+    সচিব, জনপ্রশাসন মন্ত্রণালয়". The matcher took any monitored office named in the first 1500 characters as
+    the issuer. The screenshot had lost the memo's first digits, so the memo lookup found nothing, and the
+    search fell back to that ministry's notices only. The right notice overlapped the screenshot at 0.72 and 0.81,
+    but it was never compared. The result was "the public administration ministry has no such notice", which is
+    false.
+  - **One false ALTERED**: `07` against `09` on a housing notice. The notice has two date lines, the order dated
+    "07 অগ্রহায়ণ 1433" and the copy list dated "09 অগ্রহায়ণ 1433". Each OCR pass garbled a different line, and
+    the alignment paired the two dates, anchored by only two equal words.
+
+  The fixes, in `59b6e36`:
+  - every current notice is a candidate, whatever memo or office the screenshot seems to show;
+  - the issuer is read only from the letterhead, the text before the memo number (no memo, no claim, so no NOT
+    FOUND);
+  - a change is proof only with at least 3 equal words on each side.
+
+  Seed 1 is fitted from now on. The next independent check is seed 2, chosen before these fixes.
+
 ## What stands between a genuine screenshot and MATCHES (run 4)
 
 This is input for a decision, not a change. Of the 40 genuine copies, 7 found no unique notice (V1) and 1 had no
@@ -114,7 +136,7 @@ between 5 and 40 per notice, median 15. No copy was blocked by only one kind of 
 | Digits, same count, read below 80 | 3 |
 | Digits, same count, read at 80 or more in the screenshot | 1 (kept from ALTERED by the logged side's confidence) |
 
-Script: the classification is computed from the run's report. Every row above is a difference between two OCR
+Reproduce with `python -I src/bench/asolbench.py blockers data/cache/bench/dev-n40-s0-596e4f5+dirty.json`. Every row above is a difference between two OCR
 passes over the same genuine page.
 
 What follows: no narrow exemption gets a genuine copy to MATCHES. A green verdict for screenshots would need a
