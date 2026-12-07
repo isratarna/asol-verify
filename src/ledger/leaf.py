@@ -7,8 +7,8 @@ fixed: a corrected or edited notice keeps its id and chains to the old version t
 issued_on is the date printed on the notice (its dual date, both calendars agreeing: compiler.dates.notice_date),
 because that is what a paper copy shows. It is NOT the Gazette publication date, which can be days later and
 belongs in meta.
-shortcut: the same notice reprinted in two PDFs OCRs slightly differently and gets two ids; a dedupe step
-(memo + date + text similarity) is needed before that matters in the matcher.
+The same notice reprinted in another PDF OCRs slightly differently; ingest asks dedupe.same_notice before minting
+an id, so a reprint becomes another source of the logged version and a correction a new version under its id.
 
 The leaf is RFC 8785 canonical JSON. It holds only what a verifier shows and a QR can carry; everything
 else is folded into meta_sha256 so the QR can rebuild the leaf exactly.

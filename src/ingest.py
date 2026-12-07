@@ -30,6 +30,7 @@ from src.compiler import memo  # noqa: E402
 from src.compiler.ir import compile_notice, tokenize  # noqa: E402
 from src.engine.invariants import accept  # noqa: E402
 from src.ledger import leaf, merkle, note, qr  # noqa: E402
+from src.ledger.dedupe import same_notice  # noqa: E402
 from src.ledger.store import Store  # noqa: E402
 from src.normalize import canon, ocr  # noqa: E402
 
@@ -108,11 +109,6 @@ def build(db=":memory:", cache=CACHE, workers=8):
     with ThreadPoolExecutor(workers) as pool:  # fill the OCR cache in parallel; order does not matter here
         list(pool.map(lambda sha: ocr.ocr_pdf((cache / "raw" / sha).read_bytes(), fp), pdfs))
 
-    try:
-        from src.ledger.dedupe import same_notice  # statute-ledger-f9's reprint test
-    except ImportError:  # shortcut: until dedupe.py lands, a same-day reprint gets its own notice_id
-        same_notice = None
-        print("dedupe: src/ledger/dedupe.py not present; reprints are not merged")
     store, counts, reasons = Store(db), collections.Counter(), collections.Counter()
     seen_raw, by_url, captured = set(), {}, collections.defaultdict(list)
     for rec in recs:
@@ -149,22 +145,27 @@ def build(db=":memory:", cache=CACHE, workers=8):
             counts["sent to review"] += 1
             reasons.update(why)
             continue
-        if same_notice and rec["url"] not in by_url:  # a reprint is another source of a logged version, not a leaf
+        replaces = None
+        if rec["url"] not in by_url:  # a reprint is another source of a logged version, not a leaf
             twins = store.current("issuer_code = ? AND memo_no = ? AND issued_on = ?", (issuer, memo_no, issued))
-            calls = [(same_notice(canon.match(r["text_canon"]), canon.match(text)), r) for r in twins]
+            calls = [(same_notice(canon.match(r["text_canon"]), canon.match(text)), r) for r in twins]  # logged, new
             same = [r for v, r in calls if v == "same"]
-            if len(same) == 1:
+            corrects = [r for v, r in calls if v == "replaces"]
+            if len(corrects) == 1 and not same:  # "একই তারিখ ও স্মারকে প্রতিস্থাপিত": a new version of that notice
+                replaces = corrects[0]["notice_id"]
+                counts["correction: new version of a logged notice"] += 1
+            elif len(same) == 1 and not corrects:
                 store.add_source(same[0], rec["url"], rec["file"], rec["fetched_at"], row["date"] if row else None)
                 by_url[rec["url"]] = same[0]["notice_id"]
                 counts["reprint: recorded as another source"] += 1
                 continue
-            if same or any(v == "review" for v, _ in calls):
+            elif same or corrects or any(v == "review" for v, _ in calls):
                 store.review(rec["file"], rec["url"], issuer, memo_no, issued, ["POSSIBLE_REPRINT"], text,
                              rec["fetched_at"])
                 counts["sent to review"] += 1
                 reasons["POSSIBLE_REPRINT"] += 1
                 continue
-        nid = by_url.get(rec["url"]) or leaf.notice_id(issuer, memo_no, date.fromisoformat(issued), text_sha)
+        nid = by_url.get(rec["url"]) or replaces or leaf.notice_id(issuer, memo_no, date.fromisoformat(issued), text_sha)
         if any(r["text_sha256"] == text_sha for r in store.current("notice_id = ?", (nid,))):
             counts["skipped: same text already logged"] += 1
             continue
