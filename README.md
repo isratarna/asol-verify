@@ -10,7 +10,7 @@
 |---|---|---|
 | Polite collector, OCR with pinned models, canonical text | `src/collect/`, `src/normalize/` | Built; 486 cached PDFs from 5 sources |
 | Notice compiler (memo, dual date, type, CANCELS) and engine invariants V2, V3, V4, V6 | `src/compiler/`, `src/engine/` | Built; rules only, no LLM |
-| Bitemporal store, Merkle log, signed checkpoints, QR receipts | `src/ledger/` | Built. The dev log (`make ingest`, from the cached PDFs) holds 300 notices in 318 leaves, and replays to the same root. 209 more are held for review |
+| Bitemporal store, Merkle log, signed checkpoints, QR receipts | `src/ledger/` | Built. The dev log (`make ingest`, from the cached PDFs) holds 310 notices in 328 leaves, and replays to the same root. 199 more are held for review, 116 of them for printing no Bangla-and-Gregorian date pair that the parser can read |
 | Matcher with the six verdicts, HTTP API, Bangla-first web app | `src/match/`, `src/api/`, `src/web/` | Built; thresholds not yet tuned on real data |
 | Offline QR verifier (PWA) | `src/verifier-pwa/` | Built; not yet tried on phones |
 | Witnesses (C2SP tlog-witness) and monitors | `src/witness/`, `src/monitor/` | Built; no outside witness yet |
