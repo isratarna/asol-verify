@@ -43,6 +43,8 @@ tampered copies; the number in brackets is how many of those name the changed wo
 | 5 (seed 1, fresh) | `969fb3b` | 0 / 40 | **3 / 40** (2 NOT FOUND, 1 ALTERED) | 0 / 40 | 19 / 40 (19) | 56 / 80 |
 | 6 (seed 1) | `59b6e36` | 0 / 40 | 0 / 40 | 0 / 40 | **7 / 40** (7) | 73 / 80 |
 | 7 (seed 2, fresh) | `59b6e36` | 0 / 40 | 0 / 40 | 0 / 40 | 11 / 40 (10) | 69 / 80 |
+| 8 (seed 0) | `4170b29` | 0 / 40 | 0 / 40 | 0 / 40 | 16 / 40 (16) | 64 / 80 |
+| 9 (seed 1) | `4170b29` | 0 / 40 | 0 / 40 | 0 / 40 | 7 / 40 (7) | 73 / 80 |
 
 ¹ The report is named `596e4f5+dirty` because this card had uncommitted edits during the run; the code was
 `596e4f5`.
@@ -135,6 +137,25 @@ How each run went:
   fits. Each diff now records the agreeing words around each change. The bench runs OCR once per query and
   reports the verdict under anchors of 0, 1, 2 and 3 words, so the anchor size can be chosen from data on seeds 0
   and 1 and then checked on a new seed.
+
+- **Runs 8 and 9** (seeds 0 and 1 at `4170b29`, with the 3-word anchor). With memo candidates first, seed 1's
+  V1 ties fell back from 12 to 5. The anchor ablation, from one OCR pass per query:
+
+  | Anchor | Seed 0: false reds, tampers caught | Seed 1: false reds, tampers caught | Together |
+  |---|---|---|---|
+  | 0 | 0, 17 | 1, 19 | 1, 36 |
+  | 1 | 0, 17 | 1, 19 | 1, 36 |
+  | 2 | 0, 16 | 1, 9 | 1, 25 |
+  | 3 | 0, 16 | 0, 7 | 0, 23 |
+
+  The one false red is run 5's 07/09 case. The agreeing words around it (3 before, 2 after) are no fewer than
+  around many real tampers (1 and 1, 1 and 2: a year usually sits next to noise), so no anchor size separates
+  them, and the logged OCR lost the second date line altogether. An anchor of 3 "fixes" one fitted case and loses 13
+  real catches.
+
+  Chosen, in `8b89c5e`: **ANCHOR = 1**. difflib always leaves at least one equal word between regions, so this
+  only means that a change at the very start or end of the aligned text, a crop boundary, is never proof. The 07/09
+  copy remains a **known false red**. Seed 3 (run 10) was chosen before this decision and is the check.
 
 ## What stands between a genuine screenshot and MATCHES (run 4)
 
