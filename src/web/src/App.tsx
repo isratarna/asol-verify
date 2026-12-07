@@ -30,6 +30,7 @@ type Result = {
   log_size?: number;
   checkpoint?: string | null;
   proof?: string[];
+  witnessed?: { size: number; witnesses: string[]; cosigned_at: string } | null;
 };
 
 type Receipt = ReturnType<typeof verify>;
@@ -196,6 +197,12 @@ function Verdict({ result }: { result: Result }) {
         <p className="meta">
           নজরে থাকা সময় · coverage: {result.coverage.covered_from} – {result.coverage.covered_to}
           {result.log_size !== undefined && ` · log size ${result.log_size}`}
+        </p>
+      )}
+      {result.witnessed && (
+        <p className="meta">
+          সাক্ষী-স্বাক্ষরিত চেকপয়েন্ট · witnessed checkpoint: {result.witnessed.size} entries, cosigned by{" "}
+          {result.witnessed.witnesses.join(", ")} at {result.witnessed.cosigned_at.replace("+00:00", "Z")}
         </p>
       )}
       {result.diff.length > 0 && (

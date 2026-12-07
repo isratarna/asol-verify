@@ -4,9 +4,10 @@
 
 Uploads are untrusted: size-capped, sniffed by magic bytes, OCR'd in memory and never written to disk.
 """
+import base64
 import json
 import sys
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -17,7 +18,8 @@ from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile  # n
 from fastapi.responses import PlainTextResponse  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 
-from src.ingest import CHECKPOINT, COSIGNED, DB, TILES, lookup  # noqa: E402
+from src.ingest import CHECKPOINT, COSIGNED, DB, PINS, TILES, lookup  # noqa: E402
+from src.witness.witness import verify_cosigned  # noqa: E402
 from src.ledger import merkle, qr  # noqa: E402
 from src.ledger.store import Store  # noqa: E402
 from src.match import matcher  # noqa: E402
@@ -50,11 +52,28 @@ class Limiter:
         return len(recent) < self.per_minute
 
 
+def witnessed(cosigned_path=COSIGNED, pins_path=PINS):
+    """The cosigned checkpoint, checked against the verifier's pinned keys: its tree size, the witnesses whose
+    cosignatures hold, and the earliest cosignature time. None if there is none or it does not check out."""
+    if not cosigned_path.exists():
+        return None
+    text, pins = cosigned_path.read_text(encoding="utf-8"), json.loads(pins_path.read_text(encoding="utf-8"))
+    try:
+        body, names = verify_cosigned(text, pins["log_vkeys"], pins["witness_vkeys"], pins["quorum"])
+    except ValueError:
+        return None
+    lines = [line.split(" ") for line in text[text.rfind("\n\n") + 2:].splitlines()]
+    times = [int.from_bytes(base64.b64decode(b64)[4:12], "big") for _, name, b64 in lines if name in names]
+    return {"size": int(body.split("\n")[1]), "witnesses": names,
+            "cosigned_at": datetime.fromtimestamp(min(times), timezone.utc).isoformat(timespec="minutes")}
+
+
 def result_json(result):
     """A matcher result as JSON, with the inclusion proof in hex and the checkpoint it is against."""
     if result.get("proof") is not None:
         result["proof"] = [h.hex() for h in result["proof"]]
     result["checkpoint"] = CHECKPOINT.read_text(encoding="utf-8") if CHECKPOINT.exists() else None
+    result["witnessed"] = witnessed()
     return result
 
 

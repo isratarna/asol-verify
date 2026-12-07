@@ -54,6 +54,21 @@ class ApiTest(unittest.TestCase):
         codes = [self.c.post("/api/check", data={"text": "x"}).status_code for _ in range(CHECKS_PER_MINUTE + 1)]
         self.assertEqual((codes[0], codes[-1]), (200, 429))
 
+    def test_results_name_the_witnessed_checkpoint(self):
+        import json
+        import tempfile
+        from test_qr import LOG, W1, W2, fixture
+        from src.api.app import witnessed
+        _, cp, _, _ = fixture()  # 5 leaves, cosigned at 1765000000 and 1765000001
+        with tempfile.TemporaryDirectory() as d:
+            c, p = Path(d) / "cosigned.txt", Path(d) / "pins.json"
+            c.write_text(cp, encoding="utf-8")
+            p.write_text(json.dumps({"log_vkeys": [LOG.vkey], "witness_vkeys": [W1.vkey, W2.vkey], "quorum": 2}))
+            self.assertEqual(witnessed(c, p), {"size": 5, "witnesses": ["witness.test/w1", "witness.test/w2"],
+                                               "cosigned_at": "2025-12-06T05:46+00:00"})
+            p.write_text(json.dumps({"log_vkeys": [LOG.vkey], "witness_vkeys": [W1.vkey], "quorum": 2}))
+            self.assertIsNone(witnessed(c, p))  # below the quorum of pinned witnesses: claim nothing
+
     def test_bad_uploads(self):
         self.assertEqual(self.c.post("/api/check", files={"file": ("x.txt", b"hello")}).status_code, 415)
         self.assertEqual(self.c.post("/api/check", files={"file": ("x.png", b"\x89PNG\r\n\x1a\nbroken")}).status_code,
