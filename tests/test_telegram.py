@@ -74,6 +74,15 @@ class TelegramTest(unittest.TestCase):
         self.assertIn("too large", bot.handle({"document": {"file_id": "big", "file_size": telegram_bot.MAX_UPLOAD + 1}}))
         self.assertEqual(len(calls), n)  # refused before asking Telegram for the file
 
+    def test_checks_are_limited_per_chat(self):
+        bot = Bot(TOKEN, self.s, fake_telegram({})[0])
+        for _ in range(telegram_bot.PER_MINUTE):
+            self.assertIn("Matches official", bot.handle({"text": NOTICE, "chat": {"id": 1}}))
+        self.assertIn("Please wait", bot.handle({"text": NOTICE, "chat": {"id": 1}}))
+        self.assertIn("Matches official", bot.handle({"text": NOTICE, "chat": {"id": 2}}))  # another chat
+        self.assertIn("/memo", bot.handle({"text": "/help", "chat": {"id": 1}}))  # help is not a check
+        self.assertTrue(bot.allow(1, now=10**9))  # a minute later
+
     def test_errors_never_print_the_token(self):
         def boom(req):
             raise httpx.ConnectError(f"cannot reach {req.url}")  # as httpx does: the URL holds the token

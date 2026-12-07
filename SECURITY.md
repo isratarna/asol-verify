@@ -63,4 +63,4 @@ keys still counts once.
 
 - No outside witnesses: both dev witnesses run on the operator's machine.
 - No hardware or offline storage for the log key.
-- Neither the bot nor the API limits requests per user ([threat model](./docs/threat-model.md)).
+- The API has no per-user limit; the bot allows 5 checks a minute per chat ([threat model](./docs/threat-model.md)).
