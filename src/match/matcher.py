@@ -133,7 +133,7 @@ def check_image(store, image_bytes, today=None):
         raise ValueError("image too large")
     if pix.n - pix.alpha != 1:
         pix = pymupdf.Pixmap(pymupdf.csGRAY, pix)
-    words = ocr.drop_noise([ocr.ocr_png(pix.tobytes("png"))])[0]  # same filter as the logged text
+    words = ocr.clean([ocr.ocr_png(pix.tobytes("png"))])[0]  # same corrections as the logged text
     return check_text(store, ocr.text([words]), [w["conf"] for w in words], today=today)
 
 

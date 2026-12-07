@@ -51,6 +51,17 @@ class OcrTextTest(unittest.TestCase):
         mixed = [{"text": t, "conf": 50.0, "line": [1, 1, 1], "box": [0, 0, 1, 1]} for t in ("(J)", "সচিব")]
         self.assertEqual(ocr.drop_noise([mixed]), [mixed])
 
+    def test_fix_digits(self):
+        w = lambda t: {"text": t, "conf": 70.0, "line": [1, 1, 1], "box": [0, 0, 1, 1]}  # noqa: E731
+        cases = {"8৮.০০.০০০০.০০০.০০৪.৩৭.০০০৯.২৫.৩২": "৪৮.০০.০০০০.০০০.০০৪.৩৭.০০০৯.২৫.৩২",  # cached OCR
+                 "8৬.০০.০০০০.০৬৪.৩২.২৩৬.১৮-৪৯১-": "৪৬.০০.০০০০.০৬৪.৩২.২৩৬.১৮-৪৯১-",
+                 "(8৫)": "(৪৫)", "1980": "1980", "8-00": "8-00", "RAB-8": "RAB-8", "৮৮": "৮৮"}
+        out = ocr.fix_digits([[w(t) for t in cases]])[0]
+        self.assertEqual([x["text"] for x in out], list(cases.values()))
+        self.assertTrue(all(x["conf"] == 70.0 for x in out))
+        speck, memo = {**w("@"), "line": [1, 1, 2]}, w("8০")
+        self.assertEqual(ocr.clean([[memo, speck]]), [[{**memo, "text": "৪০"}]])  # both corrections, in order
+
 
 @unittest.skipUnless(Path(ocr.TESSERACT).exists() and all(
     (ocr.MODELS / f"{lang}.traineddata").exists() for lang in ocr.MODEL_SHA256), "Tesseract or pinned models missing")

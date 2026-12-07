@@ -35,8 +35,11 @@ LANG = "ben+eng"
 DPI = 300
 PSM = "3"
 ENV = {**os.environ, "OMP_THREAD_LIMIT": "1"}  # multithreaded LSTM can reorder float sums
-# Bump on any change to drop_noise: it changes canonical text, and the cache (raw OCR) does not record it.
-NOISE_FILTER = 1
+# Version of clean() (drop_noise, then fix_digits). Bump on any change: it changes canonical text, and the
+# cache (raw OCR) does not record it. 1: drop_noise. 2: adds fix_digits.
+NOISE_FILTER = 2
+# A run of digits and memo punctuation holding at least one Latin and one Bangla digit.
+_MIXED = re.compile(r"(?=[0-9০-৯.\-/]*[0-9])(?=[0-9০-৯.\-/]*[০-৯])[0-9০-৯][0-9০-৯.\-/]+")
 # A Bangla letter, a digit in either script, or two Latin letters in a row. Not confidence: Tesseract scores
 # real one-word headings such as "প্রজ্ঞাপন" at 0. Not 3 Latin letters: "OF" on its own line is real English.
 _CONTENT = re.compile("[অ-হৎড়-ৡ]|[0-9০-৯]|[A-Za-z]{2}")
@@ -103,7 +106,20 @@ def ocr_pdf(data, fp=None, cache=True, max_pages=None):
         if cache:  # the cache keeps raw OCR: it is the evidence, and the filter can change without re-running OCR
             CACHE.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
-    return {**result, "noise_filter": NOISE_FILTER, "pages": drop_noise(result["pages"])}
+    return {**result, "noise_filter": NOISE_FILTER, "pages": clean(result["pages"])}
+
+
+def clean(pages):
+    """Every correction applied to raw OCR words, in order. Callers that OCR an image themselves use this too."""
+    return fix_digits(drop_noise(pages))
+
+
+def fix_digits(pages):
+    """Tesseract reads the Bangla digit ৪ as a Latin "8" ("৪৮.০০" -> "8৮.০০"): 52 of 68 memo misses on the
+    Gazette sample. Inside a run that also holds a Bangla digit, a Latin 8 becomes ৪; runs without one (English
+    numbers) are left alone. Words are edited in place, so their count and confidences do not change."""
+    fix = lambda m: m.group().replace("8", "৪")  # noqa: E731
+    return [[{**w, "text": _MIXED.sub(fix, w["text"])} for w in words] for words in pages]
 
 
 def drop_noise(pages):
