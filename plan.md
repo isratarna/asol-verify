@@ -313,7 +313,7 @@ The LLM's only job is to turn messy text into a small JSON object, and it may no
 
 > Illustrative only. Build the real grammars from your Phase 0 corpus ⚠️.
 
-> ⚠️ **Measured in Phase 0:** a memo number does not identify a notice. In the 2026 Gazette, 73 memo keys are shared by 151 entries (same-day batches and reprints). `notice_id` needs more than issuer + memo: decide what (issue date, content hash) before freezing the IR and the leaf. See [docs/phase0-survey.md](docs/phase0-survey.md).
+> ⚠️ **Measured in Phase 0:** a memo number does not identify a notice. In the 2026 Gazette, 71 memo keys are shared by 147 entries (same-day batches and reprints). `notice_id` needs more than issuer + memo: decide what (issue date, content hash) before freezing the IR and the leaf. See [docs/phase0-survey.md](docs/phase0-survey.md).
 >
 > **Decided 7 Dec 2026:** `notice_id = bd/<issuer>/<memo key>/<issued_on>/<first 12 hex of the display-text hash>`, where the hash is of the **first version logged**. The id never changes after that: a corrected or edited notice keeps it and chains to the old version through `prev_version`. Known limit: the same notice reprinted in two PDFs OCRs slightly differently and gets two ids, so a dedupe step is needed before matching relies on ids. Code: `src/ledger/leaf.py`.
 >

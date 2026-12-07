@@ -126,26 +126,26 @@ Counts are documents using each font, with the subset prefix removed:
 
 **Reproduce:** `python -I src/compiler/memo.py` prints every figure in this section.
 
-**Two schemes cover 92% of these memos:**
+**Two schemes cover 95% of these memos:**
 
 | Scheme | Segment widths | Example | Count |
 |---|---|---|---|
-| legacy | 2.2.4.3.2.3.2 + serial (dash or 8th segment) | `১৭.০০.০০০০.০৯০.৪৪.০১৬.২৫-৫৮` | 828 |
-| e-Nothi | 2.2.4.3.3.2.4.2 + serial | `০৪.০০.০০০০.০০০.৪২১.৫৬.০০১১.২৬.৫৯` | 462 |
-| other | e.g. a part qualifier `০০২০(অংশ-২)`, extra segments | | 107 |
+| legacy | 2.2.4.3.2.3.2 + serial (dash or 8th segment) | `১৭.০০.০০০০.০৯০.৪৪.০১৬.২৫-৫৮` | 860 |
+| e-Nothi | 2.2.4.3.3.2.4.2 + serial | `০৪.০০.০০০০.০০০.৪২১.৫৬.০০১১.২৬.৫৯` | 467 |
+| other | extra or missing segments; a part qualifier such as `০০২০(অংশ-২)` is allowed in either scheme | | 70 |
 
 **Findings that change the plan:**
 
 1. **A memo number does not identify a notice.**
-   - 73 memo keys are shared by 151 entries, about 11% of entries that have a memo.
-   - 43 of those groups were published on the same day. For example, the Election Commission used one memo number for several constituency gazettes.
+   - 71 memo keys are shared by 147 entries, about 10.5% of entries that have a memo.
+   - 42 of those groups were published on the same day. For example, the Election Commission used one memo number for several constituency gazettes.
    - 22 are reprints with an identical title, such as `[একই তারিখ ও স্মারকে প্রতিস্থাপিত]`.
    - So `notice_id = bd/<issuer>/<memo-no>` (§4.3, §4.6) needs the issue date and a content hash. A memo lookup should return a set of candidates, and V1 should settle the match by content.
 2. **The year part of a memo is when the *file* was opened, not when the notice was issued.**
-   - In legacy memos it is the issue year in only 47 of 828 cases. In 662 it is one year earlier, and 119 differ otherwise.
-   - In e-Nothi memos it matches the issue year in 342 of 462 cases. 74 are one year earlier, and 46 differ otherwise.
+   - In legacy memos it is the issue year in only 50 of 860 cases. In 666 it is one year earlier, and 144 differ otherwise.
+   - In e-Nothi memos it matches the issue year in 344 of 467 cases. 76 are one year earlier, and 47 differ otherwise.
    - So §2.2's red flag "year segment doesn't match the issue date" would fire on most genuine notices. The implemented flag fires only when the file year is *later* than the issue date: 1 of 1,397 genuine entries, a legacy memo that seems to lack its year part.
-3. **An unrecognised format is a weak signal.** 107 of 1,397 genuine memos (7.7%) don't match either scheme. Show this flag as context, never as a warning on its own.
+3. **An unrecognised format is a weak signal.** 70 of 1,397 genuine memos (5.0%) don't match either scheme. Show this flag as context, never as a warning on its own.
 
 **Dates:** the Bangla calendar follows both government revisions (1987, and 2019 from 1426 BS). It is checked against:
 

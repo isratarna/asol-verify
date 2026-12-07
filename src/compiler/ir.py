@@ -65,10 +65,12 @@ def cut(text, tokens, span):
     return text[tokens[span[0]][0]:tokens[span[1] - 1][1]]
 
 
-def own_memo(text):
-    # shortcut: the first memo in the text is the notice's own; later ones are references or the copy-distribution
-    # line. A PDF holding two notices is not split. Upgrade when a heading-aware splitter exists.
-    found = memo.find_memos(text)
+def own_memo(text, tokens=None, not_spans=()):
+    # shortcut: the first memo in the text is the notice's own, skipping memos a relation points at (their token
+    # spans in not_spans); later ones are references or the copy-distribution line. A PDF holding two notices is
+    # not split. Upgrade when a heading-aware splitter exists.
+    found = [m for m in memo.find_memos(text)
+             if not not_spans or span_of(tokens, m.start, m.end) not in not_spans]
     return found[0] if found else None
 
 
@@ -76,7 +78,8 @@ def compile_notice(text, source):
     """text is canonical display text; source carries url, raw_sha256, fetched_at, encoding, ocr_fingerprint."""
     tokens = tokenize(text)
     fields = {}
-    m = own_memo(text)
+    rels = relations(text, tokens)
+    m = own_memo(text, tokens, [r["target"]["span"] for r in rels])  # a cancelled memo is not ours
     if m:
         fields["memo_no"] = {"span": span_of(tokens, m.start, m.end), "method": "rule",
                              "grammar": f"memo_{m.scheme}_v1", "value": m.key}
@@ -93,6 +96,6 @@ def compile_notice(text, source):
             break
     nums = list(dict.fromkeys(dt.isoformat() for *_, dt in dates.find_dates(text)))[:MAX_NUMS]
     return {"ir_version": IR_VERSION, "source": {**source, "tokens": len(tokens)}, "fields": fields,
-            "type": kind, "nums": nums, "relations": relations(text, tokens),
+            "type": kind, "nums": nums, "relations": rels,
             "provenance": {"rules": sorted({f["grammar"] for f in fields.values() if "grammar" in f}),
                            "model": None, "prompt_sha256": None}}

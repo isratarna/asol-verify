@@ -48,6 +48,24 @@ class CompileTest(unittest.TestCase):
         circular = NOTICE.replace("পরীক্ষামূলক বিজ্ঞপ্তি:", "০৫.০০.০০০০.১৭০.১১.০১৬.২২.৯৬ নং পরিপত্র সংশোধনপূর্বক")
         self.assertEqual([r["op"] for r in compile_notice(circular, SOURCE)["relations"]], ["AMENDS"])
 
+    def test_part_qualifier_with_or_without_a_space(self):
+        for text in ("০৩.২২.০০০০.০৭৬.৪৬.০০৫.২০২৩(অংশ-১)-০৪", "০৩.২২.০০০০.০৭৬.৪৬.০০৫.২০২৩ (অংশ-১)-০৪"):
+            (m_,) = memo.find_memos(text)
+            self.assertEqual((m_.scheme, m_.key), ("legacy", "03.22.0000.076.46.005.2023(অংশ-1)/04"))
+
+    def test_memo_cut_short_by_ocr_is_not_trusted(self):
+        (m_,) = memo.find_memos("নং ১৭.০০.৮১৩৪.০৩৫.৪৬.১৪৮.২১তেংশ-১)-৩৬৯")  # OCR's reading of ২১(অংশ-১)
+        self.assertEqual(m_.scheme, "unknown")
+
+    def test_a_cancelled_memo_is_never_the_notices_own(self):
+        # Real shape: the cancelled notice's memo comes before the notice's own memo is found.
+        text = NOTICE.replace("নম্বর: ০৫.০০.০০০০.১৪৭.১১.০১৪.২৫.০৬",
+                              "০৫.০০.০০০০.১৪৭.১১.০১৪.২৫.০৬ নং স্মারকে জারিকৃত প্রজ্ঞাপন বাতিল করা হলো। "
+                              "নম্বর: ০৫.০০.০০০০.১৪৭.১১.০১৪.২৫.০৭")
+        ir = compile_notice(text, SOURCE)
+        self.assertEqual((ir["fields"]["memo_no"]["value"], ir["relations"][0]["target"]["value"]),
+                         ("05.00.0000.147.11.014.25/07", TARGET_KEY))
+
     def test_the_targets_date_is_captured_and_grounded(self):
         ir = compile_notice(AMENDER, SOURCE)
         self.assertEqual(ir["relations"][0]["target_date"]["value"], "2026-10-01")

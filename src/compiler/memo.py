@@ -1,6 +1,6 @@
 """Memo-number (স্মারক নং) grammar: find, parse and key memo numbers in notice text (plan §4.3, §5.2).
 
-Two schemes cover ~92% of dotted memo numbers in the 2026 Gazette index (docs/phase0-survey.md):
+Two schemes cover ~95% of dotted memo numbers in the 2026 Gazette index (docs/phase0-survey.md):
   enothi  2.2.4.3.3.2.4.2 + serial   ০৪.০০.০০০০.০০০.৪২১.৫৬.০০১১.২৬.৫৯
   legacy  2.2.4.3.2.3.2   + serial   ১৭.০০.০০০০.০৯০.৪৪.০১৬.২৫-৫৮
 The year part is the year the FILE was opened, not the issue year, so it is only suspicious when it
@@ -9,13 +9,14 @@ is later than the issue date. The format is a red-flag check, never proof: forge
     python -I src/compiler/memo.py     # the measurements quoted in docs/phase0-survey.md
 """
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 
 DIGIT = "[০-৯0-9]"
 TO_ASCII = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
-# A segment may carry a part qualifier, ০০২০(অংশ-২); it stays in the key because it tells memos apart.
-SEG = rf"{DIGIT}+(?:\([^().\n]{{1,12}}\))?"
+# A segment may carry a part qualifier, ০০২০(অংশ-২); it stays in the key because it tells memos apart. OCR may
+# put one space before it.
+SEG = rf"{DIGIT}+(?: ?\([^().\n]{{1,12}}\))?"
 # Linear-time: digit runs, '(' and '.' are disjoint and the qualifier is bounded, so there is one way to match.
 # OCR often puts a space after a dot inside a memo (০৬. ০০৪); one space is allowed there, never two.
 MEMO = re.compile(rf"(?<![০-৯0-9.])({SEG}(?:\. ?{SEG}){{4,}})(?:\s?[-/]\s?({DIGIT}{{1,6}}))?(?![০-৯0-9])")
@@ -49,17 +50,21 @@ def parse(match):
     for scheme, shape in SCHEMES.items():
         n = len(shape)
         # the year part may be written in full (2026); the serial is either one more dotted segment or the tail
-        if lens[: n - 1] == shape[:-1] and len(segs) >= n and lens[n - 1] in (2, 4) and segs[n - 1].isdigit() \
+        year = segs[n - 1].split("(")[0] if len(segs) >= n else ""  # the year may carry a part, ২৬(অংশ-৩)
+        if lens[: n - 1] == shape[:-1] and len(segs) >= n and lens[n - 1] in (2, 4) and year.isdigit() \
                 and len(segs) <= n + (tail is None):
             serial = segs[n] if len(segs) > n else tail
-            yy = int(segs[n - 1])
+            yy = int(year)
             return Memo(match.start(), match.end(), scheme, tuple(segs[:n]), serial, yy if yy > 999 else 2000 + yy)
     return Memo(match.start(), match.end(), "unknown", tuple(segs), tail, None)
 
 
 def find_memos(text):
     """Every memo number in text order: dotted ones anywhere, slashed ones after a স্মারক label."""
-    found = [parse(m) for m in MEMO.finditer(text)]
+    # A memo running straight into a letter (২১তেংশ: OCR's reading of ২১(অংশ) was cut short): its key is not
+    # trusted, so it is kept, at its place, as an unknown format, never read as a shorter memo.
+    found = [replace(parse(m), scheme="unknown") if text[m.end():m.end() + 1].isalpha() else parse(m)
+             for m in MEMO.finditer(text)]
     for m in SLASHED.finditer(text):
         if not any(d.start < m.end(1) and m.start(1) < d.end for d in found):
             segs = m.group(1).translate(TO_ASCII).split("/")
