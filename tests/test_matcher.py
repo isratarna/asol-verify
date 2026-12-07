@@ -72,6 +72,9 @@ class VerdictTest(unittest.TestCase):
         # AsolBench run 2's false reds: digits inserted (a masthead, junk OCR), or a logged word read badly.
         inserted = NOTICE.replace("১০ অক্টোবর", "১০ ২৩ অক্টোবর")
         self.assertEqual(m.check_text(store(NOTICE), inserted, today=TODAY)["verdict"], m.CANT)
+        for longer in ("১০০ অক্টোবর", "১অ অক্টোবর"):  # run 3: digits gained or lost are OCR's, until shown otherwise
+            fake = NOTICE.replace("১০ অক্টোবর", longer)
+            self.assertEqual(m.check_text(store(NOTICE), fake, today=TODAY)["verdict"], m.CANT, longer)
         fake = NOTICE.replace("১০ অক্টোবর", "১২ অক্টোবর")
         s = store(NOTICE)
         row = s.current()[0]

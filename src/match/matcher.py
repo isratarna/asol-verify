@@ -171,7 +171,10 @@ def check_text(store, text, conf=None, today=None, issuer=None):
         # ALTERED needs a substitution read surely on both sides: the logged words, as OCR read them at ingest, and
         # the shown words. An insertion or deletion, or a logged word read badly (a masthead, a smudge), is never
         # proof (AsolBench run 2: all nine false reds). Without the logged side's confidence nothing is sure.
+        # And a number is replaced by a number of the same length: in run 3 every false red had digits gained or
+        # lost (letters read as digits, ")" as "1", a page cut off). A change of length is shown, never proven.
         sure = [r for r in crit if r[0] and r[1] and _sure(r[3]) and
+                len(_digits(r[0])) == len(_digits(r[1])) and
                 _digits(r[0]).replace("8", "4") != _digits(r[1]).replace("8", "4")]
         # Only the sure changes need a sure read: an unsure seal or watermark elsewhere does not unsee them.
         confident = bool(sure) and all(_sure(c) for _, _, c, _ in sure)
