@@ -248,6 +248,8 @@ def publish(urls):
                     continue
                 print(f"{url}: {e.code} {answer}")
                 break
+    if len(lines) < QUORUM:  # the verifier would refuse it; keep the last cosigned checkpoint instead
+        sys.exit(f"{len(lines)} of {len(urls)} witnesses cosigned, quorum is {QUORUM}: nothing saved")
     COSIGNED.write_text(cp + "".join(lines), encoding="utf-8")
     print(f"{len(lines)} of {len(urls)} witnesses cosigned; saved {COSIGNED.relative_to(ROOT)}")
 
