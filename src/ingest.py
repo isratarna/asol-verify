@@ -125,7 +125,8 @@ def build(db=":memory:", cache=CACHE, workers=8):
             continue
         seen_raw.add(rec["file"])
         row = index.get(_http(rec["url"]))
-        pages = ocr.ocr_pdf(data, fp)["pages"]
+        res = ocr.ocr_pdf(data, fp)
+        pages = res["pages"]
         text = canon.display(ocr.text(pages))
         issuer = issuer_of(rec, row)
         if PRIVATE_HEADING in text[:HEAD_CHARS] or (row or {}).get("ministry") == PRIVATE_ISSUER:
@@ -177,7 +178,7 @@ def build(db=":memory:", cache=CACHE, workers=8):
                       "valid_to": None, "recorded_from": rec["fetched_at"], "label": "OFFICIAL",
                       "source_url": rec["url"], "raw_sha256": rec["file"],
                       "published_on": row["date"] if row else None, "ocr_fingerprint": fp,
-                      "relations": ir["relations"]})
+                      "noise_filter": res["noise_filter"], "relations": ir["relations"]})
         counts["logged"] += 1
 
     apply_relations(store, counts)
