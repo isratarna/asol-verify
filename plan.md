@@ -419,6 +419,7 @@ CREATE TABLE notice_version (
 > - Old leaves stay in the log and keep verifying, so a QR printed against them still checks. The verifier says when a newer version exists.
 > - Such a version is a re-reading of the same notice, not an amendment: status, validity and relations carry over unchanged.
 > - Batch these changes, since each one re-logs most notices. Freeze the canonical text before launch (golden vectors, fingerprint, `NOISE_FILTER`) so they stay rare.
+> - Code: `python -I src/ingest.py published` records the public checkpoint; after it, a plain rebuild is refused. `python -I src/ingest.py update` appends new PDFs and the re-readings. A re-reading that fails the gates or changes memo or date is printed, not logged. Tests: `tests/test_reread.py`.
 
 1. ~~Convert legacy-font text to Unicode with a versioned converter.~~ Replaced by OCR of the rendered page, with the OCR fingerprint recorded.
 2. Apply Unicode NFC.
