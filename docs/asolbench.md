@@ -96,6 +96,32 @@ How each run went:
   error rate. Independent checks are a dev sample the rules were not built from (a new seed, reported whatever
   it shows; see run 5) and, once tuning stops, the test split, run once.
 
+## What stands between a genuine screenshot and MATCHES (run 4)
+
+This is input for a decision, not a change. Of the 40 genuine copies, 7 found no unique notice (V1) and 1 had no
+recognisable issuer. The other 32 matched the right notice, but every one of them had several differing regions:
+between 5 and 40 per notice, median 15. No copy was blocked by only one kind of region.
+
+| Kind of differing region | Copies that have it (of 32) |
+|---|---|
+| Words without digits, read below 80 | 32 |
+| Words without digits, read at 80 or more on both passes, still different | 29 |
+| Text in the screenshot that the log lacks (masthead, stamp) | 20 |
+| Logged words missing from the screenshot | 18 |
+| Digits, different count | 17 |
+| The logged pages 2 and later, against one junk token (the screenshot is page 1 only) | 8 |
+| Digits, 8 against ৪ only | 6 |
+| Digits, same count, read below 80 | 3 |
+| Digits, same count, read at 80 or more in the screenshot | 1 (kept from ALTERED by the logged side's confidence) |
+
+Script: the classification is computed from the run's report. Every row above is a difference between two OCR
+passes over the same genuine page.
+
+What follows: no narrow exemption gets a genuine copy to MATCHES. A green verdict for screenshots would need a
+different definition, for example: the memo, the dates and every number agree, and all other differences are
+shown. That would move a verdict from CAN'T VERIFY to green, the one direction no change here has taken so far.
+It is left to the project owner.
+
 ## What the numbers say
 
 - **No false green in any run.** That is the property the design is built to keep.
