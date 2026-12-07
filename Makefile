@@ -1,7 +1,7 @@
 # Plan §8.6. Each target is one documented command; on Windows without make, run the command itself.
 PY ?= python
 
-.PHONY: fetch ingest update test attack bench reproduce web demo
+.PHONY: fetch ingest update crosscheck test attack bench reproduce web demo
 
 fetch:      ## polite crawl of the five sources into data/cache (robots.txt, 3 s apart, no retries)
 	$(PY) -I src/collect/survey.py
@@ -22,6 +22,10 @@ attack:     ## E5 and E7 only
 
 bench:      ## AsolBench on the dev split (tune here; run the test split once, at the end)
 	$(PY) -I src/bench/asolbench.py dev 40 0
+
+crosscheck: ## check the log with the Go team's reference code (x/mod/sumdb tlog and note); needs Go
+	$(PY) -I src/crosscheck/export.py
+	cd src/crosscheck/go && go run . ../../../data/cache/crosscheck.json
 
 reproduce:  ## build the log twice from the cache and print its root (V8)
 	$(PY) -I src/ingest.py replay

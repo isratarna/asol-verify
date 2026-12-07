@@ -14,6 +14,7 @@
 | Matcher with the six verdicts, HTTP API, Bangla-first web app | `src/match/`, `src/api/`, `src/web/` | Built; thresholds not yet tuned on real data |
 | Offline QR verifier (PWA) | `src/verifier-pwa/` | Built; not yet tried on phones |
 | Witnesses (C2SP tlog-witness) and monitors | `src/witness/`, `src/monitor/` | Built; no outside witness yet |
+| Go cross-check against the Go team's reference code (`x/mod/sumdb`) | `src/crosscheck/`, `make crosscheck` | The dev log's signature, root, all 328 inclusion proofs and all 327 consistency proofs agree |
 | Attack tests (E7) and prompt-injection tests (E5) | `tests/attacks/`, `tests/injection/` | Passing |
 | AsolBench v1 (degraded and tampered screenshots); baselines and the vision-LLM comparison | `src/bench/`, [`docs/asolbench.md`](./docs/asolbench.md) | Dev split only, 11 runs. On all 210 dev notices: 0 false green, 0 false red, and 114/210 tampers caught (54%), but most of dev has been looked at while the rules were made. Genuine screenshots do not yet reach MATCHES, so "no false green" does not yet test green. The tamper figure covers in-place digit edits only ([what ALTERED can catch](./docs/asolbench.md#what-altered-can-catch-and-what-the-tamper-figure-covers)). The test split (88 notices) is frozen in `data/fixtures/` and has never been run; baselines have not been started |
 
