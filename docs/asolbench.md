@@ -75,20 +75,26 @@ How each run went:
 
   The fix, in `596e4f5`: a sure change replaces a number with a number of the same length. Replaying run 3's diffs
   under that rule gives 0 false reds and 14 tampers caught, all 14 naming the right word. This was measured on the
-  same cases the rule was made from, so run 4 is not an independent check; only the test split is.
+  same cases the rule was made from, so run 4 is not an independent check.
 
   **Limit by design:** the bench only changes digits in place. An edit that changes a number's length (for
   example "161" to "1610") now gets CAN'T VERIFY with the words shown, never ALTERED, and this bench does not
   measure such edits.
 
 - **Run 4** (`596e4f5`, the same 40 notices as run 3). No false reds, and 16 tampers caught, all naming the
-  changed word. Replaying run 3's diffs had predicted 14. The two extra catches come from tampered copies that also
-  held a low-confidence region with a different number of digits on each side. The matcher needs every sure region
-  to be read confidently, so in run 3 those regions blocked ALTERED; the new rule no longer counts them.
+  changed word. Replaying run 3's diffs had predicted 14. That replay used only the screenshot side's confidence,
+  because the report does not store the logged side's. In run 3, both extra catches were blocked by a region with a
+  different number of digits on each side, read below 80:
+  - `8-00` against `B00 DEMO COPY - FAKE` at 52.9 (the watermark);
+  - `2।` against `al` at 70.8.
+
+  The matcher needs every sure region to be read confidently. The new rule no longer counts such regions, so the
+  real change (`6` to `7`, `1433/` to `1434/`) now decides.
 
   Abstentions: POSSIBLE_DIFFERENCE 41, V1_NO_UNIQUE_MATCH 14, WORDS_DIFFER 7, ISSUER_UNKNOWN 2. The rule was
   made from these same cases, so this run shows the rule does what was intended; it is not an estimate of the
-  error rate. That estimate needs the test split, which is run once, after tuning stops.
+  error rate. Independent checks are a dev sample the rules were not built from (a new seed, reported whatever
+  it shows; see run 5) and, once tuning stops, the test split, run once.
 
 ## What the numbers say
 

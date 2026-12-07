@@ -15,7 +15,7 @@
 | Offline QR verifier (PWA) | `src/verifier-pwa/` | Built; not yet tried on phones |
 | Witnesses (C2SP tlog-witness) and monitors | `src/witness/`, `src/monitor/` | Built; no outside witness yet |
 | Attack tests (E7) and prompt-injection tests (E5) | `tests/attacks/`, `tests/injection/` | Passing |
-| AsolBench v1 (degraded and tampered screenshots); baselines and the vision-LLM comparison | `src/bench/`, [`docs/asolbench.md`](./docs/asolbench.md) | Dev split only, 4 runs, n = 40 each: no false green in any run, 0 false reds and 16/40 tampers caught in the latest. Genuine screenshots do not yet reach MATCHES. The test split and baselines have not been run |
+| AsolBench v1 (degraded and tampered screenshots); baselines and the vision-LLM comparison | `src/bench/`, [`docs/asolbench.md`](./docs/asolbench.md) | Dev split only, 4 runs, n = 40 each: no false green in any run. The latest run had 0 false reds and caught 16/40 tampers, but on the cases its rules were fitted to; a fresh dev sample is pending. Genuine screenshots do not yet reach MATCHES. The test split and baselines have not been run |
 
 Run the tests with `python -m unittest discover -s tests`, and the verifier's tests with `npm test` in `src/verifier-pwa`.
 
