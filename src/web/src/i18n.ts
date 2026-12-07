@@ -17,6 +17,15 @@ export const VERDICTS: Record<Verdict, { bn: string; en: string; tone: "green" |
   CANT_VERIFY: { bn: "যাচাই করা যাচ্ছে না", en: "Can't verify", tone: "grey", icon: "⚪" },
 };
 
+// A screenshot whose official notice was found but whose words differ somewhere: Asol makes no claim either way,
+// it shows the evidence (the official notice, its source, and every place the copy differs).
+export const FOUND_COMPARE = {
+  bn: "দাপ্তরিক নোটিশ পাওয়া গেছে — নিজে মিলিয়ে দেখুন",
+  en: "Official notice found — compare it yourself",
+  tone: "grey" as const,
+  icon: "🔎",
+};
+
 export const REASONS: Record<string, { bn: string; en: string }> = {
   EXACT_LOGGED_BYTES: {
     bn: "এটি হুবহু সেই ফাইল যা দপ্তর প্রকাশ করেছে এবং লগে আছে।",

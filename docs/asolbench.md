@@ -208,7 +208,10 @@ Reproduce with `python -I src/bench/asolbench.py blockers data/cache/bench/dev-n
 What follows: no narrow exemption gets a genuine copy to MATCHES. A green verdict for screenshots would need a
 different definition, for example: the memo, the dates and every number agree, and all other differences are
 shown. That would move a verdict from CAN'T VERIFY to green, the one direction no change here has taken so far.
-It is left to the project owner.
+Decided by the project owner (2026-12-08): no green claim for screenshots. When the official notice is found
+but words differ, the app leads with the evidence, "Official notice found — compare it yourself": the official
+notice, its source, and every place the copy differs. It says neither real nor fake. The API verdict stays
+CAN'T VERIFY.
 
 ## Plan §6.3 (dev only; the test split and the baselines have not been run)
 

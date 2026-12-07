@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FLAGS, REASONS, VERDICTS, type Verdict } from "./i18n";
+import { FLAGS, FOUND_COMPARE, REASONS, VERDICTS, type Verdict } from "./i18n";
 
 type Notice = {
   notice_id: string;
@@ -148,7 +148,9 @@ export default function App() {
 }
 
 function Verdict({ result }: { result: Result }) {
-  const v = VERDICTS[result.verdict];
+  // Found but not proven either way: lead with the evidence, not with "can't verify".
+  const found = result.verdict === "CANT_VERIFY" && result.notice !== null && result.diff.length > 0;
+  const v = found ? FOUND_COMPARE : VERDICTS[result.verdict];
   const reason = REASONS[result.reason];
   return (
     <section className={`verdict ${v.tone}`}>
@@ -158,6 +160,11 @@ function Verdict({ result }: { result: Result }) {
       {reason && (
         <p>
           {reason.bn} <span className="en">{reason.en}</span>
+        </p>
+      )}
+      {found && (
+        <p className="meta">
+          {result.diff.length} জায়গায় পার্থক্য · differs in {result.diff.length} place{result.diff.length > 1 ? "s" : ""}
         </p>
       )}
       {result.coverage && (
