@@ -205,8 +205,9 @@ def verify(text, checkpoints, log_vkeys, witness_vkeys, quorum):
     trace.append((1, True, "payload parsed"))
     leaf_bytes = leaf.leaf_from_meta_hash(*_fields(p))
     trace.append((2, True, "leaf rebuilt"))
+    cached = list(checkpoints)
     if p["signatures"]:  # after the cached ones: a cached checkpoint for this tree is used first
-        checkpoints = [*checkpoints, *filter(None, [portable_note(p, log_vkeys, witness_vkeys)])]
+        checkpoints = [*cached, *filter(None, [portable_note(p, log_vkeys, witness_vkeys)])]
     for cp in checkpoints:
         try:
             _, size, root = note.parse_checkpoint(note.open_note(cp, [])[0])
@@ -218,7 +219,8 @@ def verify(text, checkpoints, log_vkeys, witness_vkeys, quorum):
         return fail(4, "no cached checkpoint for this tree")
     if not merkle.verify_inclusion(p["leaf_index"], size, merkle.leaf_hash(leaf_bytes), p["proof"], root):
         return fail(3, "inclusion proof does not lead to the checkpoint's root")
-    trace += [(3, True, "inclusion proof checks"), (4, True, f"checkpoint for tree size {size}")]
+    where = "cached" if cp in cached else "carried in the QR"
+    trace += [(3, True, "inclusion proof checks"), (4, True, f"checkpoint for tree size {size}, {where}")]
     try:
         _, names = verify_cosigned(cp, log_vkeys, witness_vkeys, quorum)
     except ValueError as e:

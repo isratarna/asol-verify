@@ -84,6 +84,8 @@ test("portable receipts verify with no cached checkpoint, byte for byte as Pytho
     assert.ok(r.fields, JSON.stringify(r.trace));
     assert.deepEqual(r.trace.map((s) => s[0]), [1, 2, 3, 4, 5, 6]);
     assert.equal(r.fields!.memo_no, V.cases[i].memo_no);
+    assert.ok(r.carried && r.trace[3][2].endsWith("carried in the QR"));
+    assert.equal(verify(payload, [r.carried!], pins).carried, null); // once kept, the cached one is used
   }
 });
 

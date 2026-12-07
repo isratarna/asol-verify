@@ -242,7 +242,9 @@ export function portableNote(p: Payload, pins: Pins): string | null {
 
 export function verify(payloadText: string, checkpoints: string[], pins: Pins) {
   const trace: Step[] = [];
-  const fail = (step: number, why: string) => (trace.push([step, false, why]), { fields: null, trace, cosigned: null });
+  const fail = (step: number, why: string) =>
+    (trace.push([step, false, why]), { fields: null, trace, cosigned: null, carried: null });
+  const cached = checkpoints;
   let p: Payload;
   try {
     p = unpack(b45decode(payloadText.trim()), pins.issuers);
@@ -271,7 +273,9 @@ export function verify(payloadText: string, checkpoints: string[], pins: Pins) {
   if (!found) return fail(4, "no cached checkpoint for this tree");
   if (!verifyInclusion(p.leaf_index, found.size, leafHash(leaf), p.proof, found.root))
     return fail(3, "inclusion proof does not lead to the checkpoint's root");
-  trace.push([3, true, "inclusion proof checks"], [4, true, `checkpoint for tree size ${found.size}`]);
+  const carried = cached.includes(found.note) ? null : found.note; // a portable receipt's own checkpoint
+  const where = carried ? "carried in the QR" : "cached";
+  trace.push([3, true, "inclusion proof checks"], [4, true, `checkpoint for tree size ${found.size}, ${where}`]);
   let cosigned: Map<string, number>;
   try {
     cosigned = verifyCheckpoint(found.note, pins).cosigned;
@@ -279,5 +283,5 @@ export function verify(payloadText: string, checkpoints: string[], pins: Pins) {
     return fail(5, (e as Error).message);
   }
   trace.push([5, true, "log signature valid"], [6, true, `cosigned by ${[...cosigned.keys()].sort().join(", ")}`]);
-  return { fields: p, trace, cosigned };
+  return { fields: p, trace, cosigned, carried };
 }

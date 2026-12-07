@@ -43,6 +43,10 @@ async function sync() {
 function show(payload: string) {
   const r = verify(payload, cached(), pins);
   const ok = r.fields !== null;
+  if (ok && r.carried) {
+    // its signatures passed the same checks as a synced checkpoint's: keep it for compact receipts of this tree
+    localStorage.setItem(STORE, JSON.stringify([r.carried, ...cached()].slice(0, 50)));
+  }
   const box = el("section", { className: `result ${ok ? "green" : "red"}` });
   box.append(el("h2", {}, ok ? "✅ লগে আছে · In the log" : "🔴 যাচাই হয়নি · Not verified"));
   if (r.fields) {

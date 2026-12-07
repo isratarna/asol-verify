@@ -93,6 +93,7 @@ class QrTest(unittest.TestCase):
             self.assertIsNotNone(fields, trace)
             self.assertEqual(fields["memo_no"], row["memo_no"])
             self.assertEqual([t[0] for t in trace], [1, 2, 3, 4, 5, 6])
+            self.assertTrue(trace[3][2].endswith("carried in the QR"))
             self.assertLessEqual(len(qr.b45decode(text)) - len(qr.b45decode(self.payloads[0])), 300)
 
     def test_portable_forgeries_fail(self):
