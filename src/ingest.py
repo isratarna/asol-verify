@@ -108,6 +108,11 @@ def build(db=":memory:", cache=CACHE, workers=8):
     with ThreadPoolExecutor(workers) as pool:  # fill the OCR cache in parallel; order does not matter here
         list(pool.map(lambda sha: ocr.ocr_pdf((cache / "raw" / sha).read_bytes(), fp), pdfs))
 
+    try:
+        from src.ledger.dedupe import same_notice  # statute-ledger-f9's reprint test
+    except ImportError:  # shortcut: until dedupe.py lands, a same-day reprint gets its own notice_id
+        same_notice = None
+        print("dedupe: src/ledger/dedupe.py not present; reprints are not merged")
     store, counts, reasons = Store(db), collections.Counter(), collections.Counter()
     seen_raw, by_url, captured = set(), {}, collections.defaultdict(list)
     for rec in recs:
@@ -143,6 +148,21 @@ def build(db=":memory:", cache=CACHE, workers=8):
             counts["sent to review"] += 1
             reasons.update(why)
             continue
+        if same_notice and rec["url"] not in by_url:  # a reprint is another source of a logged version, not a leaf
+            twins = store.current("issuer_code = ? AND memo_no = ? AND issued_on = ?", (issuer, memo_no, issued))
+            calls = [(same_notice(canon.match(r["text_canon"]), canon.match(text)), r) for r in twins]
+            same = [r for v, r in calls if v == "same"]
+            if len(same) == 1:
+                store.add_source(same[0], rec["url"], rec["file"], rec["fetched_at"], row["date"] if row else None)
+                by_url[rec["url"]] = same[0]["notice_id"]
+                counts["reprint: recorded as another source"] += 1
+                continue
+            if same or any(v == "review" for v, _ in calls):
+                store.review(rec["file"], rec["url"], issuer, memo_no, issued, ["POSSIBLE_REPRINT"], text,
+                             rec["fetched_at"])
+                counts["sent to review"] += 1
+                reasons["POSSIBLE_REPRINT"] += 1
+                continue
         nid = by_url.get(rec["url"]) or leaf.notice_id(issuer, memo_no, date.fromisoformat(issued), text_sha)
         if any(r["text_sha256"] == text_sha for r in store.current("notice_id = ?", (nid,))):
             counts["skipped: same text already logged"] += 1
@@ -182,10 +202,13 @@ def apply_relations(store, counts):
     for row in store.current():
         for rel in json.loads(row["relations"]):
             targets = [t for t in store.lookup_memo(rel["target"]["value"]) if t["notice_id"] != row["notice_id"]]
+            if rel.get("target_date"):  # the wording names the target's date: only that notice can be meant
+                targets = [t for t in targets if t["issued_on"] == rel["target_date"]["value"]]
             if not targets:
                 counts[f"{rel['op']}: target not in the log"] += 1
-            elif len(targets) > 1:
+            elif len(targets) > 1:  # never guessed: a wrong CANCELS voids a valid notice
                 counts[f"{rel['op']}: target ambiguous (V5)"] += 1
+                print(f"  ambiguous {rel['op']} in {row['notice_id']}: {[t['notice_id'] for t in targets]}")
             elif targets[0]["issued_on"] >= row["issued_on"]:
                 counts[f"{rel['op']}: target not earlier (V5)"] += 1
             else:

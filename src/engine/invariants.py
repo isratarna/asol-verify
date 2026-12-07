@@ -56,6 +56,10 @@ def v3_grounded(ir, text):
         if not (0 <= lo < hi <= len(tokens)) or rel["target"]["value"] not in {
                 m.key for m in memo.find_memos(cut(text, tokens, rel["target"]["span"]))}:
             out.append("V3_UNGROUNDED_RELATION")
+        said = rel.get("target_date")
+        if said and not (0 <= said["span"][0] < said["span"][1] <= len(tokens) and said["value"] in {
+                d.isoformat() for *_, d in dates.find_dates(cut(text, tokens, said["span"]))}):
+            out.append("V3_UNGROUNDED_RELATION_DATE")
     if set(ir["nums"]) - {d.isoformat() for *_, d in dates.find_dates(text)}:
         out.append("V3_UNGROUNDED_NUMS")
     return out

@@ -19,7 +19,9 @@ MAX_NUMS = 8  # QR budget: 3 bytes a date, at most 32 bytes (plan §4.7)
 # CANCELS (plan §4.3): "<memo> [নং|নম্বর] [স্মারকে] [জারিকৃত] প্রজ্ঞাপন|পরিপত্র|আদেশ [এতদ্বারা] বাতিল করা হলো|বাতিল বলে
 # গণ্য হবে". Strict on purpose: the same verb also cancels committees, plots or parts of a notice, and anything
 # this does not match stays unrelated (abstain) rather than guessed.
-CANCEL_TAIL = re.compile(r"^\s*(?:নং|নম্বর)?\s*(?:স্মারকে)?\s*(?:জারিকৃত|জারীকৃত)?\s*(?:অফিস\s*আদেশ|প্রজ্ঞাপন|পরিপত্র|আদেশ)"
+TAIL_DATE = (r"(?:[,;]?\s*(?:তারিখ|তাং)\s*[:ঃ-]?\s*(?:[০-৯0-9]{1,2}[./-][০-৯0-9]{1,2}[./-][০-৯0-9]{2,4}|"
+             r"[০-৯0-9]{1,2}\s+\S+,?\s+[০-৯0-9]{4})\s*(?:খ্রি\S*)?)?")  # "<memo>, তারিখ: <date> ..." names the target's date
+CANCEL_TAIL = re.compile(r"^" + TAIL_DATE + r"\s*(?:নং|নম্বর)?\s*(?:স্মারকে)?\s*(?:জারিকৃত|জারীকৃত)?\s*(?:অফিস\s*আদেশ|প্রজ্ঞাপন|পরিপত্র|আদেশ)"
                          r"(?:টি)?\s*(?:এতদ্বারা)?\s*বাতিল\s*(?:করা\s*হলো|করা\s*হল|বলে\s*গণ্য\s*হবে)")
 
 
@@ -36,9 +38,15 @@ def relations(text, tokens):
         tail = text[m.end:m.end + 200]
         for op, scope, grammar, rule in (("CANCELS", "WHOLE", "cancel_v1", CANCEL_TAIL),
                                          ("AMENDS", "PART", "amend_v1", AMEND_TAIL)):
-            if rule.match(tail):
-                out.append({"op": op, "target": {"span": span_of(tokens, m.start, m.end), "value": m.key},
-                            "scope": scope, "grammar": grammar})
+            hit = rule.match(tail)
+            if hit:
+                rel = {"op": op, "target": {"span": span_of(tokens, m.start, m.end), "value": m.key},
+                       "scope": scope, "grammar": grammar}
+                said = sorted(dates.find_dates(tail[:hit.end()]))  # the target's own date, when the wording gives it
+                if said:
+                    a, b, _, d = said[0]
+                    rel["target_date"] = {"span": span_of(tokens, m.end + a, m.end + b), "value": d.isoformat()}
+                out.append(rel)
     return out
 
 

@@ -46,6 +46,11 @@ CREATE TABLE IF NOT EXISTS review (     -- captured but not logged: a match here
   raw_sha256 TEXT, source_url TEXT, issuer_code TEXT, memo_no TEXT, issued_on DATE, reasons TEXT NOT NULL,
   text_canon TEXT, recorded_at TIMESTAMP NOT NULL
 );
+CREATE TABLE IF NOT EXISTS source (     -- more places one logged version was published (e.g. a Gazette reprint):
+  notice_id TEXT NOT NULL, version_id TEXT NOT NULL, source_url TEXT NOT NULL, raw_sha256 TEXT NOT NULL,
+  fetched_at TIMESTAMP NOT NULL, published_on DATE, -- not in the log: these bytes are no leaf's evidence
+  UNIQUE (version_id, raw_sha256)
+);
 CREATE TABLE IF NOT EXISTS coverage (   -- where NOT FOUND may be claimed: an issuer's channel over a date window
   issuer_code TEXT PRIMARY KEY, channel TEXT NOT NULL, covered_from DATE NOT NULL, covered_to DATE NOT NULL,
   note TEXT NOT NULL
@@ -103,6 +108,16 @@ class Store:
         with self.db:
             self.db.execute("INSERT INTO review VALUES (?,?,?,?,?,?,?,?)", (raw_sha256, source_url, issuer_code,
                             memo_no, issued_on, json.dumps(reasons), text_canon, recorded_at))
+
+    def add_source(self, row, source_url, raw_sha256, fetched_at, published_on):
+        """Record another publication of the logged version row (same notice, same text): no new leaf."""
+        with self.db:
+            self.db.execute("INSERT OR IGNORE INTO source VALUES (?,?,?,?,?,?)", (row["notice_id"], row["version_id"],
+                            source_url, raw_sha256, fetched_at, published_on))
+
+    def sources(self, notice_id):
+        return self.db.execute("SELECT * FROM source WHERE notice_id = ? ORDER BY fetched_at, raw_sha256",
+                               (notice_id,)).fetchall()
 
     def set_coverage(self, issuer_code, channel, covered_from, covered_to, note_text):
         with self.db:

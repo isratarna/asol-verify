@@ -85,7 +85,8 @@ def create_app(store=None):
             raise HTTPException(404, "no such version")
         return {"notice": row_json(r), "leaf": r["leaf"].decode("utf-8"),
                 "proof": [h.hex() for h in s.inclusion_proof(r["log_index"])], "tree_size": s.size(),
-                "checkpoint": CHECKPOINT.read_text(encoding="utf-8") if CHECKPOINT.exists() else None}
+                "checkpoint": CHECKPOINT.read_text(encoding="utf-8") if CHECKPOINT.exists() else None,
+                "other_sources": [dict(x) for x in s.sources(r["notice_id"])]}  # reprints; not in the log
 
     @app.get("/api/status/{notice_id:path}")
     def status(notice_id: str, on: str | None = None):

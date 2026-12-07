@@ -48,6 +48,17 @@ class CompileTest(unittest.TestCase):
         circular = NOTICE.replace("পরীক্ষামূলক বিজ্ঞপ্তি:", "০৫.০০.০০০০.১৭০.১১.০১৬.২২.৯৬ নং পরিপত্র সংশোধনপূর্বক")
         self.assertEqual([r["op"] for r in compile_notice(circular, SOURCE)["relations"]], ["AMENDS"])
 
+    def test_the_targets_date_is_captured_and_grounded(self):
+        ir = compile_notice(AMENDER, SOURCE)
+        self.assertEqual(ir["relations"][0]["target_date"]["value"], "2026-10-01")
+        dated = CANCELLER.replace("২৫.০৬ নং স্মারকে", "২৫.০৬, তারিখ: ০১/১০/২০২৬ খ্রি. নং স্মারকে")
+        ir = compile_notice(dated, SOURCE)
+        self.assertEqual([(r["op"], r["target_date"]["value"]) for r in ir["relations"]], [("CANCELS", "2026-10-01")])
+        self.assertEqual(v3_grounded(ir, dated), [])
+        ir["relations"][0]["target_date"]["value"] = "2026-10-02"
+        self.assertEqual(v3_grounded(ir, dated), ["V3_UNGROUNDED_RELATION_DATE"])
+        self.assertNotIn("target_date", compile_notice(CANCELLER, SOURCE)["relations"][0])
+
     def test_a_mere_reference_is_not_a_relation(self):
         self.assertEqual(compile_notice(NOTICE, SOURCE)["relations"], [])
 
@@ -105,6 +116,34 @@ class ApplyTest(unittest.TestCase):
         s, _ = cancelling("2026-10-01", ("amender", AMENDER, "07", "2026-11-01"))
         self.assertTrue(s.status_as_of("bd/mopa/target", "2026-12-07")[1])
         self.assertEqual(m.check_text(s, NOTICE, today=date(2026, 12, 7))["verdict"], m.NOT_CURRENT)
+
+    def test_a_named_date_picks_one_of_two_notices_sharing_a_memo(self):
+        s = Store()
+        for nid, issued in (("bd/mopa/sept", "2026-09-15"), ("bd/mopa/oct", "2026-10-01")):
+            v = version(nid, text=NOTICE + nid)
+            v.update(issued_on=issued, valid_from=issued, raw_sha256=nid.encode().hex().ljust(64, "0"))
+            s.append(v)
+        for text, name in ((AMENDER, "dated"), (CANCELLER, "undated")):
+            c = version(f"bd/mopa/{name}", at="2026-12-06T07:00:00+00:00", text=text)
+            c.update(memo_no=f"05.00.0000.147.11.014.25/{name}", issued_on="2026-11-01", valid_from="2026-11-01",
+                     raw_sha256=name.encode().hex().ljust(64, "0"), relations=compile_notice(text, SOURCE)["relations"])
+            s.append(c)
+        counts = collections.Counter()
+        ingest.apply_relations(s, counts)
+        self.assertEqual(counts, {"AMENDS: applied": 1, "CANCELS: target ambiguous (V5)": 1})
+        self.assertEqual(s.current("notice_id = ?", ("bd/mopa/oct",))[0]["status_reason"], "AMENDED_BY:bd/mopa/dated")
+        self.assertIsNone(s.current("notice_id = ?", ("bd/mopa/sept",))[0]["status_reason"])
+
+
+class SourceTest(unittest.TestCase):
+    def test_a_reprint_is_another_source_not_a_leaf(self):
+        s = Store()
+        row = s.append(version("bd/mopa/x"))
+        s.add_source(row, "https://example.test/reprint.pdf", "ef" * 32, "2026-12-06T07:00:00+00:00", "2026-10-02")
+        s.add_source(row, "https://example.test/reprint.pdf", "ef" * 32, "2026-12-06T07:00:00+00:00", "2026-10-02")
+        self.assertEqual(s.size(), 1)
+        self.assertEqual([x["source_url"] for x in s.sources("bd/mopa/x")], ["https://example.test/reprint.pdf"])
+        self.assertEqual(s.by_raw("ef" * 32), [])  # its bytes are no leaf's evidence: never VERIFIED by bytes
 
 
 if __name__ == "__main__":
