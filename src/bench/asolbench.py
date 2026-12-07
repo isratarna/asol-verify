@@ -39,6 +39,7 @@ TEST_SHARE = 0.3
 FONT = Path("C:/Windows/Fonts/Nirmala.ttc")  # shortcut: Windows only; point at a Noto Bengali file elsewhere
 SCREEN_DPI, JPEG_QUALITY = 110, 60  # roughly a phone screenshot of an A4 page, recompressed by a chat app
 TAMPER_CONF = 90.0
+ANCHORS = (0, 1, 2, 3)  # ablation: the verdict under each matcher.ANCHOR, from one OCR pass per query
 BN, EN = "০১২৩৪৫৬৭৮৯", "0123456789"
 NUMBER = re.compile(r"[০-৯0-9][০-৯0-9.,/:\-]*")  # digits and punctuation only: drawable without shaping
 GREEN = (m.VERIFIED, m.MATCHES, m.NOT_CURRENT)  # a tampered copy given any of these was let through
@@ -97,6 +98,19 @@ def target_word(words, rng):
     return rng.choice(pool) if pool else None
 
 
+def judge(store, image, today):
+    """-> (verdict at the matcher's settings, {anchor: verdict}). OCR runs once; only the rules are re-applied."""
+    text, conf = m.read_image(image)
+    res, default, ablation = m.check_text(store, text, conf, today=today), m.ANCHOR, {}
+    try:
+        for a in ANCHORS:
+            m.ANCHOR = a
+            ablation[a] = m.check_text(store, text, conf, today=today)["verdict"]
+    finally:
+        m.ANCHOR = default
+    return res, ablation
+
+
 def run(part="dev", n=40, seed=0, today=None):
     store = Store(str(DB))
     rows = store.current()
@@ -109,15 +123,15 @@ def run(part="dev", n=40, seed=0, today=None):
         data = (CACHE / "raw" / r["raw_sha256"]).read_bytes()
         page_pix = pymupdf.open(stream=data, filetype="pdf")[0].get_pixmap(dpi=ocr.DPI, colorspace=pymupdf.csGRAY)
         t0 = time.monotonic()
-        res = m.check_image(store, degrade(page_pix), today=today)
-        cases.append(_case(r, "GENUINE", res, time.monotonic() - t0))
+        res, abl = judge(store, degrade(page_pix), today)
+        cases.append({**_case(r, "GENUINE", res, time.monotonic() - t0), "anchor_ablation": abl})
         word = target_word(ocr.ocr_pdf(data, fp)["pages"][0], rng)
         if word is None:
             cases.append({**_case(r, "TAMPERED", None, 0), "verdict": "SKIPPED_NO_DIGIT_WORD"})
             continue
         t0 = time.monotonic()
-        res = m.check_image(store, degrade(tamper(page_pix, word)), today=today)
-        case = _case(r, "TAMPERED", res, time.monotonic() - t0)
+        res, abl = judge(store, degrade(tamper(page_pix, word)), today)
+        case = {**_case(r, "TAMPERED", res, time.monotonic() - t0), "anchor_ablation": abl}
         old, new = canon.match(word["text"]), canon.match(bump(word["text"]))
         case.update(changed=[old, new], right_words=any(old in d["official"] and new in d["shown"]
                                                         for d in res["diff"]))
@@ -188,6 +202,11 @@ def report(part, n, seed, parts, cases, commit):
         "abstention_reasons": dict(collections.Counter(c["reason"] for c in gen + tam if c["verdict"] == m.CANT)),
         "verdicts": {k: dict(collections.Counter(c["verdict"] for c in cases if c["kind"] == k))
                      for k in ("GENUINE", "TAMPERED")},
+        "anchor_ablation": {a: {
+            "false_red": sum(c["anchor_ablation"][a] in (m.ALTERED, m.NOT_FOUND) for c in gen),
+            "altered": sum(c["anchor_ablation"][a] == m.ALTERED for c in tam),
+            "altered_with_right_words": sum(c["anchor_ablation"][a] == m.ALTERED and c["right_words"] for c in tam),
+            "false_verified": sum(c["anchor_ablation"][a] in GREEN for c in tam)} for a in ANCHORS},
     }
     split_sha = hashlib.sha256(json.dumps(sorted(parts.items())).encode()).hexdigest()[:16]
     out = {"part": part, "n": n, "seed": seed, "commit": commit,

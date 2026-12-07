@@ -67,26 +67,31 @@ def _memo_keys(text):
     return keys + [re.sub(r"^8", "4", k) for k in keys if k.startswith("8")]
 
 
-def candidates(store, words):
-    # Every current notice, whatever memo or office the query seems to claim: a misread memo or a wrong office
-    # must never hide the right notice (run 5: two genuine copies called NOT FOUND that way).
-    # shortcut: scans the whole log per query; index shingles once the log passes a few thousand notices.
+def candidates(store, words, keys):
+    """Notices with a memo the query shows, if one of them fits; else every current notice. The memo tells apart
+    near-identical notices (Election Commission); a misread memo must never hide the right notice, and no office
+    the query seems to name limits the search (run 5: two genuine copies called NOT FOUND that way)."""
     q = shingles(words)
-    scored = [(overlap(q, shingles(canon.match(r["text_canon"]).split())), r) for r in store.current()]
-    return sorted([s for s in scored if s[0] >= CANDIDATE_MIN], key=lambda s: -s[0])
+
+    def score(rows):
+        scored = [(overlap(q, shingles(canon.match(r["text_canon"]).split())), r) for r in rows]
+        return sorted([s for s in scored if s[0] >= CANDIDATE_MIN], key=lambda s: -s[0])
+    by_memo = score({r["version_id"]: r for k in keys for r in store.lookup_memo(k)}.values())
+    # shortcut: the fallback scans the whole log per query; index shingles past a few thousand notices.
+    return by_memo if by_memo and by_memo[0][0] >= MATCH_MIN else score(store.current())
 
 
 def align(official, query, conf, oconf=None):
     """difflib alignment -> changed regions [(official words, query words, query confidences, at_edge,
-    official confidences or None, anchored)]. anchored: at least ANCHOR equal words right before and after."""
+    official confidences or None, [equal words right before, right after])]."""
     out = []
     ops = difflib.SequenceMatcher(None, official, query, autojunk=False).get_opcodes()
     run = [i2 - i1 if op == "equal" else 0 for op, i1, i2, _, _ in ops]
     for n, (op, i1, i2, j1, j2) in enumerate(ops):
         if op != "equal":
             edge = op == "delete" and (n == 0 or n == len(ops) - 1)  # cropped off the top or bottom
-            anchored = n > 0 and run[n - 1] >= ANCHOR and n < len(ops) - 1 and run[n + 1] >= ANCHOR
-            out.append((official[i1:i2], query[j1:j2], conf[j1:j2], edge, oconf and oconf[i1:i2], anchored))
+            around = [run[n - 1] if n > 0 else 0, run[n + 1] if n < len(ops) - 1 else 0]
+            out.append((official[i1:i2], query[j1:j2], conf[j1:j2], edge, oconf and oconf[i1:i2], around))
     return out
 
 
@@ -129,8 +134,12 @@ def check_pdf(store, data, today=None):
 
 
 def check_image(store, image_bytes, today=None):
-    # Decode with MuPDF and re-encode as greyscale PNG: Tesseract never parses the uploaded bytes directly,
-    # and a huge image is refused before OCR.
+    return check_text(store, *read_image(image_bytes), today=today)
+
+
+def read_image(image_bytes):
+    """-> (text, confidence per word). Decode with MuPDF and re-encode as greyscale PNG: Tesseract never parses
+    the uploaded bytes directly, and a huge image is refused before OCR."""
     try:
         pix = pymupdf.Pixmap(image_bytes)
     except Exception as e:  # MuPDF raises its own error types for undecodable input
@@ -140,7 +149,7 @@ def check_image(store, image_bytes, today=None):
     if pix.n - pix.alpha != 1:
         pix = pymupdf.Pixmap(pymupdf.csGRAY, pix)
     words = ocr.clean([ocr.ocr_png(pix.tobytes("png"))])[0]  # same corrections as the logged text
-    return check_text(store, ocr.text([words]), [w["conf"] for w in words], today=today)
+    return ocr.text([words]), [w["conf"] for w in words]
 
 
 def check_text(store, text, conf=None, today=None, issuer=None):
@@ -156,7 +165,7 @@ def check_text(store, text, conf=None, today=None, issuer=None):
     issuer = issuer or claimed_issuer(display)
     base = {"notice": None, "diff": [], "red_flags": flags, "claimed_issuer": issuer}
 
-    scored = candidates(store, words)
+    scored = candidates(store, words, _memo_keys(display))
     if scored and scored[0][0] >= MATCH_MIN:
         if len(scored) > 1 and scored[1][0] >= scored[0][0] - TIE_GAP and \
                 scored[1][1]["notice_id"] != scored[0][1]["notice_id"]:
@@ -166,10 +175,10 @@ def check_text(store, text, conf=None, today=None, issuer=None):
         official = canon.match(row["text_canon"]).split()
         oconf = json.loads(row["word_conf"]) if row["word_conf"] else None
         changes = align(official, words, conf, oconf if oconf and len(oconf) == len(official) else None)
-        diff = [{"official": " ".join(o), "shown": " ".join(q), "confidence": min(c, default=None)}
-                for o, q, c, edge, *_ in changes if not edge]
+        diff = [{"official": " ".join(o), "shown": " ".join(q), "confidence": min(c, default=None), "around": a}
+                for o, q, c, edge, _, a in changes if not edge]
         result = {**base, "notice": _notice(row), "similarity": round(score, 3), "diff": diff}
-        real = [(o, q, c, oc, anchored) for o, q, c, edge, oc, anchored in changes if not edge]
+        real = [(o, q, c, oc, min(a) >= ANCHOR) for o, q, c, edge, oc, a in changes if not edge]
         # A change is critical when the digits differ; a dot read as a comma or a misread letter beside a number is
         # not. A change that is only 8 against 4 is OCR's ৪/8 confusion until shown otherwise (AsolBench: two of
         # three false reds), so it blocks a match but never proves an alteration.
