@@ -46,6 +46,7 @@ tampered copies; the number in brackets is how many of those name the changed wo
 | 8 (seed 0) | `4170b29` | 0 / 40 | 0 / 40 | 0 / 40 | 16 / 40 (16) | 64 / 80 |
 | 9 (seed 1) | `4170b29` | 0 / 40 | 0 / 40 | 0 / 40 | 7 / 40 (7) | 73 / 80 |
 | 10 (seed 3, chosen before ANCHOR = 1) | `8b89c5e` | 0 / 40 | 1 / 40 | 0 / 40 | 21 / 40 (21) | 58 / 80 |
+| **11 (all of dev)** | `76a4520` | **0 / 210** | **0 / 210** | 0 / 210 | **114 / 210 (114)** | 306 / 420 |
 
 ¹ The report is named `596e4f5+dirty` because this card had uncommitted edits during the run; the code was
 `596e4f5`.
@@ -169,26 +170,37 @@ How each run went:
   generalises the 8/৪ rule. Run 11 covers the whole dev split (210 notices) at `76a4520`. Much of dev has now
   been looked at, so run 11 is a dev measurement, not an independent one.
 
-## What stands between a genuine screenshot and MATCHES (run 4)
+- **Run 11** (all 210 dev notices, at `76a4520`). No false green, no false red, and 114 of 210 tampers caught
+  (54%), every one naming the changed word. The anchor ablation gives 114 caught at anchors 0 and 1, 94 at 2 and
+  77 at 3, with no false red at any of them. The 07/09 copy from run 5 is now CAN'T VERIFY at every anchor. The
+  log has Bangla "০৭", and the screenshot's OCR read that date line in Latin digits, so the same-script rule
+  (`76a4520`) closes it, not a rule fitted to it.
 
-This is input for a decision, not a change. Of the 40 genuine copies, 7 found no unique notice (V1) and 1 had no
-recognisable issuer. The other 32 matched the right notice, but every one of them had several differing regions:
-between 5 and 40 per notice, median 15. No copy was blocked by only one kind of region.
+  Abstentions: POSSIBLE_DIFFERENCE 215, V1_NO_UNIQUE_MATCH 60, WORDS_DIFFER 30, ISSUER_UNKNOWN 1.
 
-| Kind of differing region | Copies that have it (of 32) |
+  Most of dev has been looked at while the rules were made, so this is the best dev figure, **not** an unbiased
+  estimate. The test split (88 notices) has never been run; it should be run once, when the rules are frozen.
+
+## What stands between a genuine screenshot and MATCHES (run 11)
+
+This is input for a decision, not a change. Of the 210 genuine copies, 181 found their notice and every one of them
+still had several differing regions: between 4 and 41 per copy, median 14. Every row below is a difference between
+two OCR passes over the same genuine page.
+
+| Kind of differing region | Copies that have it (of 181) |
 |---|---|
-| Words without digits, read below 80 | 32 |
-| Words without digits, read at 80 or more on both passes, still different | 29 |
-| Text in the screenshot that the log lacks (masthead, stamp) | 20 |
-| Logged words missing from the screenshot | 18 |
-| Digits, different count | 17 |
-| The logged pages 2 and later, against one junk token (the screenshot is page 1 only) | 8 |
-| Digits, 8 against ৪ only | 6 |
-| Digits, same count, read below 80 | 3 |
-| Digits, same count, read at 80 or more in the screenshot | 1 (kept from ALTERED by the logged side's confidence) |
+| Words without digits, read below 80 | 181 |
+| Words without digits, read at 80 or more, still different | 171 |
+| Digits, different count | 113 |
+| Logged words missing from the screenshot | 104 |
+| Text in the screenshot that the log lacks (masthead, stamp) | 93 |
+| The logged pages 2 and later, against one junk token (the screenshot is page 1 only) | 57 |
+| Digits, 8 against ৪ only | 51 |
+| Digits, same count, read below 80 | 16 |
+| Digits, same count, read at 80 or more in the screenshot | 10 (none ALTERED: kept off by the other rules) |
+| Logged text at the end, nothing shown | 5 |
 
-Reproduce with `python -I src/bench/asolbench.py blockers data/cache/bench/dev-n40-s0-596e4f5+dirty.json`. Every row above is a difference between two OCR
-passes over the same genuine page.
+Reproduce with `python -I src/bench/asolbench.py blockers data/cache/bench/dev-n210-s0-76a4520.json`.
 
 What follows: no narrow exemption gets a genuine copy to MATCHES. A green verdict for screenshots would need a
 different definition, for example: the memo, the dates and every number agree, and all other differences are
