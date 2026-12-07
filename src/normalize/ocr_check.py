@@ -44,11 +44,12 @@ def keys(text):
 
 
 def scan_labels(path=ROOT / "data" / "fixtures" / "scan_labels.jsonl"):
-    """Hand labels for scans, the last answer per file: {"file", "status", "memo", "date"}."""
+    """Labels for scans (by hand, or by Claude where "by" says so), the last answer per file: {"file", "status", "memo", "date"}."""
     if not path.exists():
         return []
     last = {r["sha"]: r for r in map(json.loads, path.read_text(encoding="utf-8").splitlines())}
-    return [{"file": sha, "status": r["status"], "memo": r["memo"], "date": r["date"]} for sha, r in last.items()]
+    return [{"file": sha, "status": r["status"], "memo": r["memo"], "date": r["date"], **({"by": r["by"]} if "by" in r else {})}
+            for sha, r in last.items()]
 
 
 def main():
@@ -127,7 +128,9 @@ def main():
     for m in misses:
         print(f"    {m}")
 
-    # Scans: no listing covers them, so the truth is hand labels (src/normalize/label_scans.py).
+    # Scans: no listing covers them, so the truth is labels (src/normalize/label_scans.py). Labels marked "by"
+    # are Claude's reading; disagreements with OCR on handwritten serials are left for a human, so until those
+    # are labelled these rates lean high.
     labelled = [r for r in scan_labels() if r["file"] in texts]
     ok = [r for r in labelled if r["status"] == "ok"]
     s = collections.Counter()
@@ -137,7 +140,8 @@ def main():
         if r["date"]:
             s["with a printed date"] += 1
             s["notice date read correctly"] += dates.notice_date(o) == date.fromisoformat(r["date"])
-    print(f"\nScans, hand-labelled: {len(labelled)} labelled, {len(ok)} with a memo number")
+    print(f"\nScans: {len(labelled)} labelled ({sum('by' not in r for r in labelled)} by hand, the rest by Claude, "
+          f"read from the page image), {len(ok)} with a memo number")
     for k, v, n in [("memo found by OCR", s["memo found by OCR"], len(ok)),
                     ("notice date read correctly", s["notice date read correctly"], s["with a printed date"])]:
         lo, hi = wilson(v, n)
