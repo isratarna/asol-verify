@@ -13,26 +13,15 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import pymupdf  # noqa: E402
 from test_engine import NOTICE  # noqa: E402
 from test_matcher import OTHER, store  # noqa: E402
 
+from src.demo.rehearse import FONTS, render  # noqa: E402
 from src.match import matcher as m  # noqa: E402
 from src.normalize import ocr  # noqa: E402
 
-FONTS = Path("C:/Windows/Fonts")  # shortcut: Nirmala UI on Windows; point at a Noto Bengali file elsewhere
 TODAY = date(2026, 12, 7)
 FAKE_BODY = "সপ্তাহে দুই দিন বাসা থেকে অফিস করার সুযোগ থাকবে বলে জানানো যাচ্ছে।"
-
-
-def render(text):
-    doc = pymupdf.open()
-    page = doc.new_page(width=595, height=842)
-    html = "<div style='font-family: bn; font-size: 14pt; line-height: 1.6'>" + "<br>".join(text.split("\n")) + "</div>"
-    page.insert_htmlbox(pymupdf.Rect(60, 80, 540, 500), html, archive=pymupdf.Archive(str(FONTS)),
-                        css="@font-face {font-family: bn; src: url(Nirmala.ttc);}")
-    page.insert_text((150, 700), "DEMO COPY — FAKE", fontsize=36, color=(0.8, 0, 0))
-    return page.get_pixmap(dpi=200).tobytes("png")
 
 
 @unittest.skipUnless((FONTS / "Nirmala.ttc").exists() and Path(ocr.TESSERACT).exists(),

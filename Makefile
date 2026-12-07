@@ -1,7 +1,7 @@
 # Plan §8.6. Each target is one documented command; on Windows without make, run the command itself.
 PY ?= python
 
-.PHONY: fetch ingest update crosscheck test attack bench reproduce web demo mcp bot
+.PHONY: fetch ingest update crosscheck test attack bench reproduce web demo mcp bot rehearse
 
 fetch:      ## polite crawl of the five sources into data/cache (robots.txt, 3 s apart, no retries)
 	$(PY) -I src/collect/survey.py
@@ -42,3 +42,6 @@ mcp:        ## MCP server on stdio (verify_notice, lookup_memo, notice_status), 
 
 bot:        ## Telegram bot, long polling; needs TELEGRAM_BOT_TOKEN in the environment (from @BotFather)
 	$(PY) -I src/api/telegram_bot.py
+
+rehearse:   ## make the demo's inputs (watermarked) from the dev log and check each verdict, offline (plan 9.1, 9.4)
+	$(PY) -I src/demo/rehearse.py
