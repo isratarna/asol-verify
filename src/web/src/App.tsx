@@ -1,4 +1,7 @@
 import { useState } from "react";
+import jsQR from "jsqr";
+import pinsJson from "../../verifier-pwa/src/pins.json";
+import { verify, type Pins } from "../../verifier-pwa/src/verify.ts";
 import { FLAGS, FOUND_COMPARE, MEANING, REASONS, SOURCES, VERDICTS, type Verdict } from "./i18n";
 
 type Notice = {
@@ -29,6 +32,21 @@ type Result = {
   proof?: string[];
 };
 
+type Receipt = ReturnType<typeof verify>;
+
+/** Plan §4.6 step 1: a QR receipt in the image takes the cryptographic path, the offline verifier's own code. */
+async function readReceipt(file: File): Promise<Receipt | null> {
+  if (!file.type.startsWith("image/")) return null;
+  const bitmap = await createImageBitmap(file);
+  const canvas = Object.assign(document.createElement("canvas"), { width: bitmap.width, height: bitmap.height });
+  const ctx = canvas.getContext("2d")!;
+  ctx.drawImage(bitmap, 0, 0);
+  const code = jsQR(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
+  if (!code) return null;
+  const r = await fetch("/api/checkpoint/cosigned");
+  return verify(code.data, r.ok ? [await r.text()] : [], pinsJson as Pins);
+}
+
 async function post(body: FormData): Promise<Result> {
   const r = await fetch("/api/check", { method: "POST", body });
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail ?? r.statusText);
@@ -39,6 +57,7 @@ export default function App() {
   const [text, setText] = useState("");
   const [memo, setMemo] = useState("");
   const [result, setResult] = useState<Result | null>(null);
+  const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [found, setFound] = useState<Notice[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -47,6 +66,7 @@ export default function App() {
     setBusy(true);
     setError(null);
     setResult(null);
+    setReceipt(null);
     setFound(null);
     try {
       await job();
@@ -59,6 +79,7 @@ export default function App() {
 
   const checkFile = (file: File) =>
     run(async () => {
+      setReceipt(await readReceipt(file).catch(() => null));
       const body = new FormData();
       body.append("file", file);
       setResult(await post(body));
@@ -127,6 +148,7 @@ export default function App() {
 
       {busy && <p className="busy">পড়া হচ্ছে… Reading…</p>}
       {error && <p className="error">{error}</p>}
+      {receipt && <ReceiptCard receipt={receipt} />}
       {result && <Verdict result={result} />}
       {found && (
         <section>
@@ -263,5 +285,31 @@ function NoticeCard({ notice }: { notice: Notice }) {
         <pre className="text">{notice.text_canon}</pre>
       </details>
     </article>
+  );
+}
+
+function ReceiptCard({ receipt }: { receipt: Receipt }) {
+  const f = receipt.fields;
+  return (
+    <section className={`verdict ${f ? "green" : "red"}`}>
+      <h2>
+        {f ? "✅ QR রসিদ লগে আছে" : "🔴 QR রসিদ যাচাই হয়নি"}{" "}
+        <span className="en">{f ? "QR receipt is in the log" : "QR receipt did not verify"}</span>
+      </h2>
+      {f && (
+        <p>
+          আপনার কাগজে কি হুবহু এগুলোই লেখা? <span className="en">Does your paper say exactly this?</span>{" "}
+          <strong>{f.memo_no}</strong> · {f.issued_on} · {f.issuer}
+          {f.nums.length > 0 && <> · {f.nums.join(" · ")}</>}
+        </p>
+      )}
+      <ol className="trace">
+        {receipt.trace.map(([n, ok, why]) => (
+          <li key={n} className={ok ? "ok" : "bad"}>
+            {ok ? "✓" : "✗"} {n}. {why}
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
