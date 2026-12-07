@@ -200,9 +200,25 @@ A check can only end **VERIFIED** or **MATCHES OFFICIAL** if V1–V6 pass:
 
 ---
 
-## Planned repository structure
+## Repository structure
 
-See [`plan.md` §8.6](./plan.md#86-repo-skeleton) for the full layout (`src/collect`, `src/normalize`, `src/compiler`, `src/engine`, `src/ledger`, `src/match`, `src/api`, `src/web`, `src/verifier-pwa`, `src/issuer`, `src/witness`, `src/bench`, and `tests/`), the phased roadmap and the acceptance tests.
+| Folder | What is in it |
+|---|---|
+| `src/collect/` | Polite crawler and source survey |
+| `src/normalize/` | OCR with pinned models, canonical text |
+| `src/compiler/` | Memo, dual-date and relation rules; the Notice IR |
+| `src/engine/` | Invariants V2, V3, V4 and V6 |
+| `src/ledger/` | Version store, Merkle log, signed notes, QR receipts, tiles |
+| `src/match/` | Matcher and verdicts |
+| `src/api/` | HTTP API, MCP tools, Telegram bot |
+| `src/web/`, `src/verifier-pwa/` | Web app; offline QR verifier |
+| `src/witness/`, `src/monitor/` | Witness (C2SP tlog-witness) and log/source monitors |
+| `src/crosscheck/` | Go cross-check with `x/mod/sumdb` |
+| `src/bench/`, `src/demo/` | AsolBench; demo rehearsal |
+| `tests/` | Unit, golden, attack (E7) and injection (E5) tests; vectors shared with TypeScript |
+| `data/fixtures/` | Gazette index, frozen AsolBench split |
+
+[`plan.md` §8.6](./plan.md#86-repo-skeleton) has the planned layout; `src/issuer` (the issuer console) is not built.
 
 ---
 
