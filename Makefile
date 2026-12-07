@@ -31,8 +31,8 @@ reproduce:  ## build the log twice from the cache, print its root, then re-run e
 	$(PY) -I src/ingest.py replay
 
 web:        ## build the web app and the offline verifier that the API serves
-	cd src/web && npm ci && npm run build
 	cd src/verifier-pwa && npm ci && npm run build
+	cd src/web && npm ci && npm run build  # after: it imports the verifier's code and packages
 
 demo: web   ## everything local: http://127.0.0.1:8000 (web app) and /verify/ (offline verifier)
 	$(PY) -I src/api/app.py
