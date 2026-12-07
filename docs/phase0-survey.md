@@ -56,6 +56,26 @@ These are first measurements from one non-random sample of 37–40 files per off
 - **The matcher must expect ৪/8 confusion** in screenshots. It may use it to find candidates, never to declare a match (§4.5: OCR noise can never produce a green verdict).
 - **n = 16 is small.** Grow the ground-truth set before quoting an accuracy rate.
 
+## The OCR confidence floor for memo numbers (7 Dec 2026)
+
+**Reproduce:** `python -I src/engine/calibrate.py` (reads the OCR cache; no OCR is run).
+
+**Question:** how confident must OCR be in a memo number before a notice may be logged (`CONF_MIN` in [invariants.py](../src/engine/invariants.py))? The first full ingest, with the floor at 80, logged 71 notices and held 474 for review; 363 of those were held for low memo confidence.
+
+**Method:** the ground truth is the Gazette index title (HTML). The sample is the 203 cached Gazette PDFs whose title carries a memo number, whose memo and date no other index entry shares (so a reprint pair isn't counted twice), and which pass every other gate apart from the listing check. Leaving the listing check out puts these PDFs in the position of an office that publishes no listing. Dev is the older 142 by issue date (Jan–Apr); test is the newer 61 (May–Nov).
+
+**Results:**
+
+- **On dev, no floor makes a difference.** Between 0 and 90, none lets a wrong memo through, and the 95% upper bound on the wrong-memo rate is 2.6% at a floor of 0 (n = 142). The floor cannot be identified from this data. The pre-stated rule ("the lowest floor with no wrong memo on dev") returns 0, but that only means every floor passed.
+- **Test: 1 wrong memo of 61 at a floor of 0.** OCR read `(অংশ-2)` as `(ংশ-2)` at confidence 34. **This test split is not clean.** While calibrating I inspected wrong memos from every row, including two from September and October. That led to the grammar fix in commit `ebc9871` (a space before a part qualifier; a memo running into a letter). So this is not a held-out result.
+- **Where wrong memos come from:** in this sample, a cut-off or garbled part qualifier and one misread digit (165 → 163, confidence 37). Confidence was below 40 in the two misreads, but the truncations were read at 83 and 91, so confidence does not catch every kind of error.
+
+**Decision:**
+
+- **`CONF_MIN` stays at 80.** The data can't support any value. A wrong memo in the log is a false red later: a correct screenshot of that notice would differ on a critical word. Holding a notice for review costs only a CAN'T VERIFY.
+- **An exact match with the channel's listing memo waives the floor.** That listing is HTML, independent of OCR, and stronger evidence than any confidence score. In the first ingest this applies to about 231 of the 363 low-confidence holds. Agreement with the PDF's text layer does not waive it, because a scan's text layer may be the publisher's own OCR, with the same misreads.
+- **Open, for the owner:** the floor for the four portal offices, which publish no listing memo. The Gazette proxy says little about their scans. Lowering it logs more of their notices at the risk of false reds.
+
 ## Format mix by office
 
 | Office | n | unicode | legacy | english | scanned | ocr-layer | unreadable | image | not-a-file |

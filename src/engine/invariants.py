@@ -87,9 +87,13 @@ def cross_checks(ir, text, conf=None, listing_memo=None, text_layer_memos=None):
     tokens = tokenize(text)
     if MIXED_DIGITS.match(cut(text, tokens, f["span"])):
         out.append("MEMO_MIXED_SCRIPT_DIGITS")  # Bangla ৪ read as Latin 8 is the measured failure
+    # An exact match with the channel's own listing (HTML, not OCR) is stronger evidence than any confidence
+    # score: the floor guards only memos nothing else confirms. Text-layer agreement is not enough: a scan's
+    # text layer may be the publisher's own OCR, with the same misreads.
+    confirmed = listing_memo is not None and listing_memo == f["value"]
     if conf is None:
         out.append("MEMO_NO_OCR_CONFIDENCE")
-    elif min(conf[f["span"][0]:f["span"][1]]) < CONF_MIN:
+    elif min(conf[f["span"][0]:f["span"][1]]) < CONF_MIN and not confirmed:
         out.append("MEMO_LOW_OCR_CONFIDENCE")
     if listing_memo and listing_memo != f["value"]:
         out.append("MEMO_DISAGREES_WITH_LISTING")

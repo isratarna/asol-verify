@@ -66,6 +66,12 @@ class EngineTest(unittest.TestCase):
         low = ok_conf(NOTICE)
         low[self.ir["fields"]["memo_no"]["span"][0]] = 40.0
         self.assertEqual(accept(self.ir, NOTICE, conf=low), ["MEMO_LOW_OCR_CONFIDENCE"])
+        # the channel's listing (HTML) confirming the exact memo outweighs a low OCR score; the text layer does not
+        self.assertEqual(accept(self.ir, NOTICE, conf=low, listing_memo="05.00.0000.147.11.014.25/06"), [])
+        self.assertEqual(accept(self.ir, NOTICE, conf=low, text_layer_memos={"05.00.0000.147.11.014.25/06"}),
+                         ["MEMO_LOW_OCR_CONFIDENCE"])
+        self.assertEqual(accept(self.ir, NOTICE, conf=low, listing_memo="05.00.0000.147.11.014.25/09"),
+                         ["MEMO_LOW_OCR_CONFIDENCE", "MEMO_DISAGREES_WITH_LISTING"])
         self.assertEqual(accept(self.ir, NOTICE), ["MEMO_NO_OCR_CONFIDENCE"])
         self.assertEqual(accept(self.ir, NOTICE, conf=ok_conf(NOTICE), listing_memo="05.00.0000.147.11.014.25/09"),
                          ["MEMO_DISAGREES_WITH_LISTING"])
