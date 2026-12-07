@@ -43,6 +43,14 @@ def keys(text):
     return {m.key for m in memo.find_memos(unicodedata.normalize("NFC", text))}
 
 
+def scan_labels(path=ROOT / "data" / "fixtures" / "scan_labels.jsonl"):
+    """Hand labels for scans, the last answer per file: {"file", "status", "memo", "date"}."""
+    if not path.exists():
+        return []
+    last = {r["sha"]: r for r in map(json.loads, path.read_text(encoding="utf-8").splitlines())}
+    return [{"file": sha, "status": r["status"], "memo": r["memo"], "date": r["date"]} for sha, r in last.items()]
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     fp = ocr.fingerprint()
@@ -118,6 +126,22 @@ def main():
     print("  OCR memo misses (file, truth, OCR memos):")
     for m in misses:
         print(f"    {m}")
+
+    # Scans: no listing covers them, so the truth is hand labels (src/normalize/label_scans.py).
+    labelled = [r for r in scan_labels() if r["file"] in texts]
+    ok = [r for r in labelled if r["status"] == "ok"]
+    s = collections.Counter()
+    for r in ok:
+        o = unicodedata.normalize("NFC", texts[r["file"]][0])
+        s["memo found by OCR"] += bool(keys(r["memo"]) & keys(o))
+        if r["date"]:
+            s["with a printed date"] += 1
+            s["notice date read correctly"] += dates.notice_date(o) == date.fromisoformat(r["date"])
+    print(f"\nScans, hand-labelled: {len(labelled)} labelled, {len(ok)} with a memo number")
+    for k, v, n in [("memo found by OCR", s["memo found by OCR"], len(ok)),
+                    ("notice date read correctly", s["notice date read correctly"], s["with a printed date"])]:
+        lo, hi = wilson(v, n)
+        print(f"  {k}: {v} of {n}" + (f" ({v / n:.0%}, 95% CI {lo:.0%}-{hi:.0%})" if n else ""))
     print(f"\nDate red flags on these genuine notices (OCR text, documents): {dict(flags)}")
     print("\nAll cached PDFs, by probe bucket: documents with at least one parsed memo number")
     print("| bucket | n | OCR | text layer | mixed-script digit runs in OCR |\n|---|---|---|---|---|")
