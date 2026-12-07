@@ -27,7 +27,10 @@ checks it, and the gap that remains. If something has no test listed here, it is
   never rebuilt and witness state is never reset. A new OCR fingerprint, NOISE_FILTER or `canon.py` is applied by
   appending a new version under each existing notice_id: prev_version set, with the new fingerprint and filter in
   its metadata, and status, validity and relations carried over. Until then, rebuilds of the local dev log with a
-  witness reset are allowed; the last one was at NOISE_FILTER 2. Today `src/ingest.py` can only rebuild.
+  witness reset are allowed; the last one was at NOISE_FILTER 2. Built: `src/ingest.py update` appends new PDFs,
+  then re-readings, under the rule above. Once `src/ingest.py published` has recorded the public checkpoint, a
+  rebuild is refused. Checked by `tests/test_reread.py`. On a copy of the dev log, a simulated filter change gave
+  one re-reading per current notice (298), carried every status over, and kept the old tree as a prefix of the new.
 - **Per-word confidence** (`word_conf`) is stored outside the leaf. It can only make the matcher more cautious, so a
   tampered store row can turn ALTERED into CAN'T VERIFY but can never produce green.
 

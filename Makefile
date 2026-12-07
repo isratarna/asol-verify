@@ -1,13 +1,16 @@
 # Plan §8.6. Each target is one documented command; on Windows without make, run the command itself.
 PY ?= python
 
-.PHONY: fetch ingest test attack bench reproduce web demo
+.PHONY: fetch ingest update test attack bench reproduce web demo
 
 fetch:      ## polite crawl of the five sources into data/cache (robots.txt, 3 s apart, no retries)
 	$(PY) -I src/collect/survey.py
 
 ingest:     ## OCR, compile, check and log every cached PDF; writes data/cache/asol.sqlite and the checkpoint
 	$(PY) -I src/ingest.py
+
+update:     ## append to the log: new cached PDFs, then re-readings; the only way once published (plan 4.7)
+	$(PY) -I src/ingest.py update
 
 test:       ## every unit, golden, attack and injection test, Python and TypeScript
 	$(PY) -m unittest discover -s tests

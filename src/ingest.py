@@ -1,6 +1,8 @@
 """Build the version store and the transparency log from the raw cache (plan §4.2, Gate G1).
 
     python -I src/ingest.py                    # rebuild data/cache/asol.sqlite; print counts and the checkpoint
+    python -I src/ingest.py update [time]      # append to the log: new PDFs, then re-readings (plan §4.7)
+    python -I src/ingest.py published          # record that the cosigned checkpoint went public: no rebuild after
     python -I src/ingest.py lookup <memo no.>  # the official notice, its fields and its source
     python -I src/ingest.py replay             # build twice, compare roots (V8)
     python -I src/ingest.py publish <witness url> ...   # collect cosignatures for the latest checkpoint
@@ -9,6 +11,10 @@
 
 Replayable (V8): notices are taken in (fetched_at, raw_sha256) order, record time is the fetch time from the
 manifest, and OCR output comes from the fingerprinted cache, so two runs over one cache give one root.
+
+Once a checkpoint is published the log is never rebuilt and witness state never reset (plan §4.7): `update` only
+appends. A notice read under an older OCR fingerprint, noise filter or canon.py gets a new version, a re-reading:
+status, validity and relations carry over.
 """
 import collections
 import json
@@ -38,6 +44,7 @@ CACHE = ROOT / "data" / "cache"
 DB = CACHE / "asol.sqlite"
 CHECKPOINT = CACHE / "checkpoint.txt"  # the latest signed checkpoint, served by the API
 COSIGNED = CACHE / "checkpoint.cosigned.txt"  # the same, with witness cosignatures (src/ingest.py publish)
+PUBLISHED = CACHE / "published.txt"  # the checkpoint that went public; from then on the log only grows
 PINS = ROOT / "src" / "verifier-pwa" / "src" / "pins.json"
 TILES = CACHE / "tiles"  # served by the API at /log/
 ISSUERS_FILE = ROOT / "src" / "ledger" / "issuers.json"
@@ -101,7 +108,17 @@ def signer():
     return note.Signer.from_skey(KEY.read_text().strip())
 
 
-def build(db=":memory:", cache=CACHE, workers=8):
+def gates(ir, text, pages, data, row):
+    """Every reason not to log this reading (engine invariants and OCR cross-checks); [] means log it."""
+    listing = memo.find_memos(unicodedata.normalize("NFC", row["title"])) if row else []
+    layer = {m.key for m in memo.find_memos(unicodedata.normalize(
+        "NFC", "".join(p.get_text() for p in pymupdf.open(stream=data, filetype="pdf"))))} if data else set()
+    return accept(ir, text, conf=word_conf(text, pages), listing_memo=listing[0].key if listing else None,
+                  text_layer_memos=layer or None)
+
+
+def build(db=":memory:", cache=CACHE, workers=8, store=None):
+    """From scratch, or (store given) appending what the store has not handled yet."""
     fp = ocr.fingerprint()
     recs = manifest(cache)
     index = gazette_index()
@@ -109,12 +126,16 @@ def build(db=":memory:", cache=CACHE, workers=8):
     with ThreadPoolExecutor(workers) as pool:  # fill the OCR cache in parallel; order does not matter here
         list(pool.map(lambda sha: ocr.ocr_pdf((cache / "raw" / sha).read_bytes(), fp), pdfs))
 
-    store, counts, reasons = Store(db), collections.Counter(), collections.Counter()
-    seen_raw, by_url, captured = set(), {}, collections.defaultdict(list)
+    counts, reasons, captured = collections.Counter(), collections.Counter(), collections.defaultdict(list)
+    handled, by_url = (store.raws(), store.urls()) if store else (set(), {})
+    store, seen_raw = store or Store(db), set()
     for rec in recs:
         data = (cache / "raw" / rec["file"]).read_bytes()
         if data[:5] != b"%PDF-":
             counts["skipped: not a PDF"] += 1
+            continue
+        if rec["file"] in handled:
+            counts["skipped: handled by an earlier run"] += 1
             continue
         if rec["file"] in seen_raw:
             counts["skipped: same file at another URL"] += 1
@@ -131,11 +152,7 @@ def build(db=":memory:", cache=CACHE, workers=8):
         text_sha = canon.sha256(text)
         ir = compile_notice(text, {"url": rec["url"], "raw_sha256": rec["file"], "fetched_at": rec["fetched_at"],
                                    "encoding": "ocr", "ocr_fingerprint": fp, "text_sha256": text_sha})
-        listing = memo.find_memos(unicodedata.normalize("NFC", row["title"])) if row else []
-        layer = {m.key for m in memo.find_memos(unicodedata.normalize(
-            "NFC", "".join(p.get_text() for p in pymupdf.open(stream=data, filetype="pdf"))))}
-        why = accept(ir, text, conf=word_conf(text, pages), listing_memo=listing[0].key if listing else None,
-                     text_layer_memos=layer or None)
+        why = gates(ir, text, pages, data, row)
         f = ir["fields"]
         memo_no, issued = f.get("memo_no", {}).get("value"), f.get("issued_on", {}).get("value")
         if issued:
@@ -190,9 +207,48 @@ def build(db=":memory:", cache=CACHE, workers=8):
             # shortcut: the window is inferred from the notices captured, newest first, and the crawl stopped
             # at 40 files mid-listing; record listing rows in the collector to make it exact.
             to = max(r["fetched_at"][:10] for r in recs if r["office"] == code)
-            store.set_coverage(code, OFFICES[code]["pages"][0], min(captured[code]), to,
+            old = store.coverage(code)  # an update only widens the window
+            store.set_coverage(code, OFFICES[code]["pages"][0], min([*captured[code], *([old["covered_from"]] if old else [])]),
+                               max([to, *([old["covered_to"]] if old else [])]),
                                "inferred from captured notices; Gazette-only issuers are not covered")
     return store, counts, reasons
+
+
+def reread(store, at, read=None, counts=None):
+    """Plan §4.7: each current notice not read by today's pipeline (OCR fingerprint, noise filter, canon.py) gets a
+    new version from today's reading of its own logged bytes. Status, validity and relations carry over: it is a
+    re-reading, not an amendment. A reading that fails the gates, or names another memo, date or issuer, is not
+    logged: the older reading stays current, and the case is printed for review.
+    read(row) -> (text, pages, fingerprint, noise_filter, raw bytes); by default from the fingerprinted OCR cache."""
+    counts = counts if counts is not None else collections.Counter()
+    index = gazette_index()
+
+    def read_cache(row):
+        data = (CACHE / "raw" / row["raw_sha256"]).read_bytes()
+        res = ocr.ocr_pdf(data, ocr.fingerprint())
+        return canon.display(ocr.text(res["pages"])), res["pages"], ocr.fingerprint(), res["noise_filter"], data
+    for row in store.current():
+        text, pages, fp, nf, data = (read or read_cache)(row)
+        text_sha = canon.sha256(text)
+        if (row["ocr_fingerprint"], row["noise_filter"], row["text_sha256"]) == (fp, nf, text_sha):
+            continue
+        ir = compile_notice(text, {"url": row["source_url"], "raw_sha256": row["raw_sha256"], "fetched_at": at,
+                                   "encoding": "ocr", "ocr_fingerprint": fp, "text_sha256": text_sha})
+        why = gates(ir, text, pages, data, index.get(_http(row["source_url"])))
+        f = ir["fields"]
+        if (f.get("memo_no", {}).get("value"), f.get("issued_on", {}).get("value")) != (row["memo_no"],
+                                                                                          row["issued_on"]):
+            why = [*why, "REREAD_CHANGES_IDENTITY"]
+        if why:
+            counts["re-read: held, older reading stays current"] += 1
+            print(f"  re-read held ({', '.join(why)}): {row['notice_id']}")
+            continue
+        store.append({**{k: row[k] for k in row.keys()}, "text_canon": text, "text_sha256": text_sha,
+                      "match_sha256": canon.sha256(canon.match(text)), "nums": ir["nums"],
+                      "relations": json.loads(row["relations"]), "recorded_from": at, "ocr_fingerprint": fp,
+                      "noise_filter": nf, "word_conf": word_conf(text, pages)})
+        counts["re-read: new version"] += 1
+    return counts
 
 
 def apply_relations(store, counts):
@@ -314,9 +370,24 @@ def main():
         roots = [build()[0].root().hex() for _ in range(2)]
         print("replay roots:", roots, "OK" if roots[0] == roots[1] else "MISMATCH")
         sys.exit(roots[0] != roots[1])
-    if DB.exists():
-        DB.unlink()
-    store, counts, reasons = build(str(DB))
+    if sys.argv[1:2] == ["published"]:
+        if not COSIGNED.exists():
+            sys.exit("no cosigned checkpoint: run src/ingest.py publish first")
+        PUBLISHED.write_text(COSIGNED.read_text(encoding="utf-8"), encoding="utf-8")
+        return print(f"recorded {PUBLISHED.relative_to(ROOT)}: from now on, src/ingest.py update only")
+    if sys.argv[1:2] == ["update"]:
+        if not DB.exists():
+            sys.exit("no log to update: run src/ingest.py first")
+        from datetime import datetime, timezone
+        at = sys.argv[2] if len(sys.argv) > 2 else datetime.now(timezone.utc).isoformat(timespec="seconds")
+        store, counts, reasons = build(store=Store(str(DB)))  # new files first: their fetch times are older
+        reread(store, at, counts=counts)
+    else:
+        if PUBLISHED.exists():  # plan §4.7: a published log is never rebuilt
+            sys.exit(f"{PUBLISHED.relative_to(ROOT)} exists: the log is published; use src/ingest.py update")
+        if DB.exists():
+            DB.unlink()
+        store, counts, reasons = build(str(DB))
     for k, v in sorted(counts.items()):
         print(f"{k}: {v}")
     print("review reasons:", dict(reasons.most_common()))

@@ -117,6 +117,16 @@ class Store:
             self.db.execute("INSERT OR IGNORE INTO source VALUES (?,?,?,?,?,?)", (row["notice_id"], row["version_id"],
                             source_url, raw_sha256, fetched_at, published_on))
 
+    def raws(self):
+        """Every raw file already handled: logged (any version), recorded as another source, or held for review."""
+        return {r[0] for r in self.db.execute("SELECT raw_sha256 FROM notice_version UNION SELECT raw_sha256 FROM "
+                                              "source UNION SELECT raw_sha256 FROM review")}
+
+    def urls(self):
+        """source URL -> notice_id, for every logged version and every other source."""
+        return dict(self.db.execute("SELECT source_url, notice_id FROM notice_version UNION "
+                                    "SELECT source_url, notice_id FROM source").fetchall())
+
     def sources(self, notice_id):
         return self.db.execute("SELECT * FROM source WHERE notice_id = ? ORDER BY fetched_at, raw_sha256",
                                (notice_id,)).fetchall()
