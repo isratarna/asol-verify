@@ -4,7 +4,12 @@ Reviewed 2026-12-07, at commit 7c0924b. The review covers every file tracked in 
 
 ## What is committed
 
-`data/fixtures/gazette_index.jsonl` is the only data file. It holds 3,741 rows of the 2026 index of the public
+`data/fixtures/asolbench-split-v1.json` (added 2026-12-07) lists the notice_id of each of the 298 notices in the dev
+log, with its AsolBench part (dev or test). A notice_id is an office slug, a memo number, an issue date and a hash.
+It contains no names and no notice text. Notices about private individuals are excluded at ingest (plan §5.4), so
+none of them is listed.
+
+`data/fixtures/gazette_index.jsonl` is the other data file. It holds 3,741 rows of the 2026 index of the public
 Bangladesh Gazette at dpp.gov.bd. Each row has four fields: date, title, ministry and PDF URL. No PDF and no OCR
 text has ever been committed: `data/cache/` is gitignored and has never appeared in any commit.
 

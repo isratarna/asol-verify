@@ -2,6 +2,7 @@
 
     python -I src/bench/asolbench.py [dev|test] [n] [seed]    # default: dev 40 0
     python -I src/bench/asolbench.py blockers <report.json>   # what keeps genuine copies from MATCHES
+    python -I src/bench/asolbench.py freeze                   # once: fix today's split in data/fixtures/
 
 For each sampled logged notice, page 1 of its own PDF is rendered at 300 dpi and turned into two queries:
   GENUINE  downscaled and JPEG-compressed like a shared screenshot. Expected: MATCHES OFFICIAL (or NOT CURRENT).
@@ -35,6 +36,7 @@ from src.match import matcher as m  # noqa: E402
 from src.normalize import canon, ocr  # noqa: E402
 
 OUT = CACHE / "bench"
+FROZEN = ROOT / "data" / "fixtures" / "asolbench-split-v1.json"  # which logged notice is dev and which is test
 TEST_SHARE = 0.3
 FONT = Path("C:/Windows/Fonts/Nirmala.ttc")  # shortcut: Windows only; point at a Noto Bengali file elsewhere
 SCREEN_DPI, JPEG_QUALITY = 110, 60  # roughly a phone screenshot of an A4 page, recompressed by a chat app
@@ -45,8 +47,13 @@ NUMBER = re.compile(r"[০-৯0-9][০-৯0-9.,/:\-]*")  # digits and punctuatio
 GREEN = (m.VERIFIED, m.MATCHES, m.NOT_CURRENT)  # a tampered copy given any of these was let through
 
 
-def split(rows):
-    """{notice_id: 'dev' | 'test'}: per issuer, the latest TEST_SHARE of notices by issue date are test."""
+def split(rows, frozen=FROZEN):
+    """{notice_id: 'dev' | 'test'}: per issuer, the latest TEST_SHARE of notices by issue date are test.
+    Once frozen (`freeze`), a notice keeps its part, and notices logged later are 'new': in neither, so new crawls
+    never move a test notice into dev."""
+    if frozen and Path(frozen).exists():
+        parts = json.loads(Path(frozen).read_text(encoding="utf-8"))["parts"]
+        return {r["notice_id"]: parts.get(r["notice_id"], "new") for r in rows}
     out, by_issuer = {}, collections.defaultdict(list)
     for r in rows:
         by_issuer[r["issuer_code"]].append(r)
@@ -224,6 +231,16 @@ def report(part, n, seed, parts, cases, commit):
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     a = sys.argv[1:]
+    if a[:1] == ["freeze"]:  # once: records today's split for good
+        if FROZEN.exists():
+            sys.exit(f"{FROZEN} exists; a new split needs a new file name")
+        parts = split(Store(str(DB)).current(), frozen=None)
+        FROZEN.write_text(json.dumps({"split_sha256": hashlib.sha256(json.dumps(sorted(parts.items())).encode())
+                                      .hexdigest()[:16], "frozen_on": date.today().isoformat(),
+                                      "parts": dict(sorted(parts.items()))}, ensure_ascii=False, indent=0) + "\n",
+                          encoding="utf-8")
+        print(FROZEN, collections.Counter(parts.values()))
+        sys.exit()
     if a[:1] == ["blockers"]:  # python -I src/bench/asolbench.py blockers data/cache/bench/<report>.json
         print(json.dumps(blockers(a[1]), ensure_ascii=False, indent=1))
         sys.exit()

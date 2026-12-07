@@ -34,9 +34,17 @@ class BenchTest(unittest.TestCase):
     def test_split_is_by_office_and_time(self):
         rows = [{"notice_id": f"{i}/{k}", "issuer_code": i, "issued_on": f"2026-{k:02d}-01"}
                 for i in ("a", "b") for k in range(1, 11)]
-        parts = b.split(rows)
+        parts = b.split(rows, frozen=None)
         for i in ("a", "b"):
             self.assertEqual([parts[f"{i}/{k}"] for k in range(1, 11)], ["dev"] * 7 + ["test"] * 3)
+
+    def test_frozen_split_keeps_parts_and_leaves_new_notices_out(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "split.json"
+            f.write_text('{"parts": {"a/1": "test", "a/2": "dev"}}', encoding="utf-8")
+            rows = [{"notice_id": n, "issuer_code": "a", "issued_on": "2026-01-01"} for n in ("a/1", "a/2", "a/3")]
+            self.assertEqual(b.split(rows, frozen=f), {"a/1": "test", "a/2": "dev", "a/3": "new"})
 
     @unittest.skipUnless((FONTS / "Nirmala.ttc").exists() and Path(ocr.TESSERACT).exists(), "needs OCR and a font")
     def test_painted_tamper_reads_as_altered(self):

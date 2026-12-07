@@ -85,7 +85,7 @@ How each run went:
   under that rule gives 0 false reds and 14 tampers caught, all 14 naming the right word. This was measured on the
   same cases the rule was made from, so run 4 is not an independent check.
 
-  **Limit by design:** the bench only changes digits in place. An edit that changes a number's length (for
+  **Limit by design:** see "What ALTERED can catch" below. The bench only changes digits in place. An edit that changes a number's length (for
   example "161" to "1610") now gets CAN'T VERIFY with the words shown, never ALTERED, and this bench does not
   measure such edits.
 
@@ -207,9 +207,27 @@ different definition, for example: the memo, the dates and every number agree, a
 shown. That would move a verdict from CAN'T VERIFY to green, the one direction no change here has taken so far.
 It is left to the project owner.
 
+## What ALTERED can catch, and what the tamper figure covers
+
+The tamper generator makes exactly the edit the rules let ALTERED prove: one digit changed in place, so the
+number keeps its length and its script, away from the page edges. "114 of 210 caught" is a figure for that edit
+only. These edits can never get ALTERED; they get CAN'T VERIFY, with the differing words shown:
+- a number whose length changes ("161" to "1610");
+- a number retyped in the other script (Bangla to Latin digits, or back);
+- words inserted or deleted;
+- an edit at the very start or end of what the screenshot shows (a crop boundary);
+- an edit to words without digits (a name, "বন্ধ" to "খোলা").
+
+This is the intended fail-closed behaviour: the reader is asked to compare, and is never told that a genuine
+notice was altered on OCR noise.
+
 ## What the numbers say
 
-- **No false green in any run.** That is the property the design is built to keep.
+- **No false green in any run, but that does not yet show green is safe.** The image path gave green to none
+  of the 210 genuine copies either, so it cannot give a false one. Zero false-verified starts to mean something only
+  once screenshots can reach MATCHES. If green is redefined (see the table above), false-verified becomes the
+  number that counts. The tamper set would then need edits without digits as well, such as "বন্ধ" changed to
+  "খোলা" or a changed name; today every tamper changes one digit.
 - **A genuine screenshot never reaches MATCHES OFFICIAL.** OCR at 110 dpi and OCR of the 300 dpi original disagree
   on some words in every notice, and the matcher refuses to call any differing word harmless. The image path is
   therefore mostly a "compare it yourself" tool: it finds the right notice and shows the differing words. It is not
