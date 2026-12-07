@@ -92,6 +92,11 @@ class VerdictTest(unittest.TestCase):
         r = m.check_text(store(), fake, today=TODAY)
         self.assertEqual((r["verdict"], r["claimed_issuer"]), (m.NOT_FOUND, "mopa"))
 
+    def test_bangla_number_read_in_latin_digits_is_not_proof(self):
+        # Runs 4, 7 and 10: "৪১," logged, read "83," in the screenshot. Both read confidently.
+        fake = NOTICE.replace("১০ অক্টোবর", "83 অক্টোবর")
+        self.assertEqual(m.check_text(store(NOTICE), fake, today=TODAY)["verdict"], m.CANT)
+
     def test_change_at_a_crop_boundary_is_not_proof(self):
         around = lambda o, q: [c[5] for c in m.align(o.split(), q.split(), [95.0] * len(q.split()))]  # noqa: E731
         self.assertEqual(around("a 1 b c", "a 2 b c"), [[1, 2]])

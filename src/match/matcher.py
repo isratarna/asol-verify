@@ -85,7 +85,7 @@ def candidates(store, words, keys):
 
 def align(official, query, conf, oconf=None):
     """difflib alignment -> changed regions [(official words, query words, query confidences, at_edge,
-    official confidences or None, [equal words right before, right after])]."""
+    official confidences or None, [equal words right before, right after], (i1, i2, j1, j2))]."""
     out = []
     ops = difflib.SequenceMatcher(None, official, query, autojunk=False).get_opcodes()
     run = [i2 - i1 if op == "equal" else 0 for op, i1, i2, _, _ in ops]
@@ -93,8 +93,14 @@ def align(official, query, conf, oconf=None):
         if op != "equal":
             edge = op == "delete" and (n == 0 or n == len(ops) - 1)  # cropped off the top or bottom
             around = [run[n - 1] if n > 0 else 0, run[n + 1] if n < len(ops) - 1 else 0]
-            out.append((official[i1:i2], query[j1:j2], conf[j1:j2], edge, oconf and oconf[i1:i2], around))
+            out.append((official[i1:i2], query[j1:j2], conf[j1:j2], edge, oconf and oconf[i1:i2], around,
+                        (i1, i2, j1, j2)))
     return out
+
+
+def _scripts(words):
+    """The script of each digit, as printed (display form): b for Bangla, e for Latin."""
+    return "".join("b" if "০" <= ch <= "৯" else "e" for w in words for ch in w if ch.isdigit())
 
 
 def _sure(c):
@@ -178,9 +184,13 @@ def check_text(store, text, conf=None, today=None, issuer=None):
         oconf = json.loads(row["word_conf"]) if row["word_conf"] else None
         changes = align(official, words, conf, oconf if oconf and len(oconf) == len(official) else None)
         diff = [{"official": " ".join(o), "shown": " ".join(q), "confidence": min(c, default=None), "around": a}
-                for o, q, c, edge, _, a in changes if not edge]
+                for o, q, c, edge, _, a, _ in changes if not edge]
         result = {**base, "notice": _notice(row), "similarity": round(score, 3), "diff": diff}
-        real = [(o, q, c, oc, min(a) >= ANCHOR) for o, q, c, edge, oc, a in changes if not edge]
+        oraw, qraw = row["text_canon"].split(), display.split()  # same words, digits not yet unified
+        paired = len(oraw) == len(official) and len(qraw) == len(words)
+        real = [(o, q, c, oc, min(a) >= ANCHOR,
+                 paired and _scripts(oraw[i1:i2]) == _scripts(qraw[j1:j2]))
+                for o, q, c, edge, oc, a, (i1, i2, j1, j2) in changes if not edge]
         # A change is critical when the digits differ; a dot read as a comma or a misread letter beside a number is
         # not. A change that is only 8 against 4 is OCR's ৪/8 confusion until shown otherwise (AsolBench: two of
         # three false reds), so it blocks a match but never proves an alteration.
@@ -190,8 +200,10 @@ def check_text(store, text, conf=None, today=None, issuer=None):
         # proof (AsolBench run 2: all nine false reds). Without the logged side's confidence nothing is sure.
         # And a number is replaced by a number of the same length: in run 3 every false red had digits gained or
         # lost (letters read as digits, ")" as "1", a page cut off). A change of length is shown, never proven.
-        # And both sides agree on the words around it (ANCHOR).
-        sure = [r for r in crit if r[0] and r[1] and _sure(r[3]) and r[4] and
+        # And both sides agree on the words around it (ANCHOR). And each digit is in the same script on both sides:
+        # a Bangla number read in Latin digits is OCR's English model at work, not an edit (৪১ read "83": AsolBench
+        # runs 4, 7 and 10). A forger editing a Bangla notice types Bangla digits.
+        sure = [r for r in crit if r[0] and r[1] and _sure(r[3]) and r[4] and r[5] and
                 len(_digits(r[0])) == len(_digits(r[1])) and
                 _digits(r[0]).replace("8", "4") != _digits(r[1]).replace("8", "4")]
         # Only the sure changes need a sure read: an unsure seal or watermark elsewhere does not unsee them.
