@@ -91,6 +91,22 @@ class WitnessTest(unittest.TestCase):
         self.assertEqual(self.wit.add_checkpoint(request(0, [b"x" * 32], cp(h)))[0], 422)
         self.assertEqual(self.wit.add_checkpoint("old 01\n\n" + cp(h))[0], 400)
 
+    def test_log_key_rotation_keeps_one_history(self):
+        # SECURITY.md: same origin, new key. Witnesses restart trusting both keys, keep their state, and only
+        # cosign the new key's checkpoint if it extends what the old key signed. Then the old key is dropped.
+        new = note.Signer(ORIGIN, b"\x07" * 32)
+        state = Path(self.dir.name) / "w1.json"
+        h5, h8 = leaves(5), leaves(8)
+        self.assertEqual(self.wit.add_checkpoint(request(0, [], cp(h5)))[0], 200)
+        both = Witness(self.w1, {ORIGIN: [LOG.vkey, new.vkey]}, state)
+        fork = leaves(8, b"stolen")
+        self.assertEqual(both.add_checkpoint(request(5, merkle.consistency_proof(5, fork), cp(fork, new)))[0], 422)
+        status, line, _ = both.add_checkpoint(request(5, merkle.consistency_proof(5, h8), cp(h8, new)))
+        self.assertEqual(status, 200)
+        verify_cosigned(cp(h8, new) + line, [LOG.vkey, new.vkey], [self.w1.vkey], 1)  # a phone pinning both
+        only_new = Witness(self.w1, {ORIGIN: [new.vkey]}, state)
+        self.assertEqual(only_new.add_checkpoint(request(8, [], cp(h8)))[0], 403)  # the old key is refused
+
 
 if __name__ == "__main__":
     unittest.main()

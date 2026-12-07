@@ -192,7 +192,10 @@ A check can only end **VERIFIED** or **MATCHES OFFICIAL** if V1–V6 pass:
 |---|---|
 | Log origin | `asol.example/log/v1` (placeholder) |
 | Log public key | TBD. Dev key: `asol.example/log/v1+c6e0c7d9+AYRTgl5oL2w8f+OwND6likBMhJXtqPR7gK19F7OV3NN6` |
-| Witness keys | TBD (target: 2 of 3, from fact-checkers, newsrooms and universities). Dev: two local witnesses, `witness.local/w1` and `w2`, pinned in `src/verifier-pwa/src/pins.json` |
+| Witness keys | TBD (target: 2 of 3, from fact-checkers, newsrooms and universities). Dev, two local witnesses run by us: `witness.local/w1+757667b6+BGN1DGdwRXXdJaky6kupADaBo7kSSp1UVP3lIKURF7Fk` and `witness.local/w2+b1bc53f8+BAtpSU11JB32rbnGSJjM2rizoIV3decaE6p2vfTskNu8` |
+| Quorum | 2 witness cosignatures, as pinned in the offline verifier (`src/verifier-pwa/src/pins.json`) |
+| Scanner | Only the Asol verifier holds these keys. Another QR app shows the receipt's text, which proves nothing. |
+| Key rotation | [SECURITY.md](./SECURITY.md) |
 | Reproducible root hash | Dev log, 328 leaves: `5cb2f6c90bbe1868d9cac7bee16fe19009faacaeadbdbedf078764c32827a287` (`make reproduce`: two builds from the cache, then every update in `data/cache/updates.jsonl` re-run and checked against its root) |
 
 ---

@@ -47,6 +47,7 @@ COSIGNED = CACHE / "checkpoint.cosigned.txt"  # the same, with witness cosignatu
 PUBLISHED = CACHE / "published.txt"  # the checkpoint that went public; from then on the log only grows
 JOURNAL = CACHE / "updates.jsonl"  # one line per update: what to re-run, and the root it must give (V8)
 PINS = ROOT / "src" / "verifier-pwa" / "src" / "pins.json"
+RETIRED = ROOT / "src" / "ledger" / "retired_log_vkeys.txt"  # public keys of rotated-out log keys, one per line
 TILES = CACHE / "tiles"  # served by the API at /log/
 ISSUERS_FILE = ROOT / "src" / "ledger" / "issuers.json"
 # shortcut: two local development witnesses; the plan's witnesses are run by other organisations (§4.7).
@@ -359,7 +360,10 @@ def pins():
     from src.ledger import qr
     from src.witness.witness import load_or_create
 
-    PINS.write_text(json.dumps({"log_vkeys": [signer().vkey],
+    # Retired log keys stay pinned so old receipts still verify; a checkpoint a stolen retired key signs now gets
+    # no witness cosignatures (they trust only the new key), so it fails at step 5 (SECURITY.md).
+    retired = RETIRED.read_text(encoding="utf-8").split() if RETIRED.exists() else []
+    PINS.write_text(json.dumps({"log_vkeys": [signer().vkey, *retired],
                                 "witness_vkeys": [load_or_create(w).vkey for w in WITNESSES],
                                 "quorum": QUORUM, "issuers": qr.ISSUERS}, ensure_ascii=False, indent=1) + "\n",
                     encoding="utf-8")
