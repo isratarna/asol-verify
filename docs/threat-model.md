@@ -23,6 +23,11 @@ checks it, and the gap that remains. If something has no test listed here, it is
 - **Approving a held notice.** There is no command yet to move a notice from the review table into the log. When
   one is added, it must call `src/ledger/dedupe.same_notice` the way `src/ingest.py` does. Otherwise a reprint
   could enter the log as a second notice, and V1_NO_UNIQUE_MATCH would hide both copies.
+- **Re-reading after a checkpoint is published** (plan §4.7). From the first published checkpoint on, the log is
+  never rebuilt and witness state is never reset. A new OCR fingerprint, NOISE_FILTER or `canon.py` is applied by
+  appending a new version under each existing notice_id: prev_version set, with the new fingerprint and filter in
+  its metadata, and status, validity and relations carried over. Until then, rebuilds of the local dev log with a
+  witness reset are allowed; the last one was at NOISE_FILTER 2. Today `src/ingest.py` can only rebuild.
 - **Per-word confidence** (`word_conf`) is stored outside the leaf. It can only make the matcher more cautious, so a
   tampered store row can turn ALTERED into CAN'T VERIFY but can never produce green.
 
