@@ -62,6 +62,7 @@ class TelegramTest(unittest.TestCase):
         self.assertIn("in force", bot.handle({"text": "/memo ০৫.০০.০০০০.১৪৭.১১.০১৪.২৫.০৬"}))
         self.assertIn("No logged notice", bot.handle({"text": "/memo 99.99"}))
         self.assertIn("/memo", bot.handle({"text": "/start"}))
+        self.assertIn("Telegram itself keeps", bot.handle({"text": "/help"}))
         self.assertIsNone(bot.handle({"sticker": {}}))
 
     def test_files_are_sniffed_and_capped(self):

@@ -29,8 +29,9 @@ HELP = ("নোটিশের স্ক্রিনশট, PDF বা লেখ
         "স্মারক নম্বর দিয়ে খুঁজতে: /memo <নম্বর>\n"
         "Send a screenshot, PDF or the text of a notice to check it against the official one. "
         "To look up a memo number: /memo <number>\n\n"
-        "\"মিলেছে\" মানে দপ্তর হুবহু এই লেখা প্রকাশ করেছে, বিষয়বস্তু সত্য তা নয়। "
-        "\"Matches\" means the office published this exact text, never that its content is true.")
+        "আসল আপনার পাঠানো কিছুই সংরক্ষণ করে না; তবে এই চ্যাটের বার্তা টেলিগ্রাম নিজে রাখে। "
+        "Asol keeps nothing you send; Telegram itself keeps the messages in this chat.\n\n"
+        f"{WORDS['MEANING']['bn']}\n{WORDS['MEANING']['en']}")
 
 
 def both(w):
@@ -126,6 +127,8 @@ class Bot:
         return None
 
     def run(self):
+        # shortcut: one message at a time, so a large scan being OCR'd delays everyone; add a worker pool and a
+        # per-chat limit before the public beta (plan, days 31-60)
         offset, served = 0, 0
         while True:
             try:

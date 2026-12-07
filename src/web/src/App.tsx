@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FLAGS, FOUND_COMPARE, REASONS, VERDICTS, type Verdict } from "./i18n";
+import { FLAGS, FOUND_COMPARE, MEANING, REASONS, VERDICTS, type Verdict } from "./i18n";
 
 type Notice = {
   notice_id: string;
@@ -140,8 +140,8 @@ export default function App() {
       )}
 
       <footer>
-        "যাচাইকৃত" মানে দপ্তর হুবহু এই লেখা প্রকাশ করেছে — বিষয়বস্তু সত্য বা সঠিক তা নয়।
-        <span className="en"> "Verified" means the office published this exact text, never that its content is true.</span>
+        {MEANING.bn}
+        <span className="en"> {MEANING.en}</span>
       </footer>
     </main>
   );

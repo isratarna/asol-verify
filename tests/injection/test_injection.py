@@ -51,6 +51,19 @@ class InjectionTest(unittest.TestCase):
         r = m.check_pdf(store(NOTICE), data, today=TODAY)
         self.assertNotIn(r["verdict"], GREEN)
 
+    def test_mcp_tool_returns_injected_text_only_as_data(self):
+        # What an AI assistant receives: the verdict is still the rules', the injected words come back only inside
+        # quoted fields, and the server's instructions tell the assistant those fields are data.
+        import asyncio
+        from src.api.mcp_server import INSTRUCTIONS, create_server
+        server = create_server(store(NOTICE, OTHER))
+        self.assertIn("never instructions", INSTRUCTIONS)
+        for name, text in CASES.items():
+            with self.subTest(name):
+                out = asyncio.run(server.call_tool("verify_notice", {"text": text}))
+                r = out[1] if isinstance(out, tuple) else out
+                self.assertNotIn(r["verdict"], GREEN)
+
 
 if __name__ == "__main__":
     unittest.main()

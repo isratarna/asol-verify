@@ -22,3 +22,6 @@ export const FOUND_COMPARE = strings.FOUND_COMPARE as Words & { tone: "grey"; ic
 export const REASONS: Record<string, Words> = strings.REASONS;
 
 export const FLAGS: Record<string, Words> = strings.FLAGS;
+
+// What a green verdict means, and what it never means: under every result, and in the bot's help.
+export const MEANING: Words = strings.MEANING;

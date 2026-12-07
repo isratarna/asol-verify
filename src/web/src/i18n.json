@@ -110,5 +110,9 @@
       "bn": "বার ও তারিখ মেলে না",
       "en": "The weekday doesn't match the date"
     }
+  },
+  "MEANING": {
+    "bn": "\"যাচাইকৃত\" মানে দপ্তর হুবহু এই লেখা প্রকাশ করেছে — বিষয়বস্তু সত্য বা সঠিক তা নয়।",
+    "en": "\"Verified\" means the office published this exact text, never that its content is true."
   }
 }
