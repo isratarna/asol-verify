@@ -1,6 +1,7 @@
 """AsolBench v1 (plan §5.6, §6): verdicts on degraded genuine copies and on tampered copies of logged notices.
 
     python -I src/bench/asolbench.py [dev|test] [n] [seed]    # default: dev 40 0
+    python -I src/bench/asolbench.py blockers <report.json>   # what keeps genuine copies from MATCHES
 
 For each sampled logged notice, page 1 of its own PDF is rendered at 300 dpi and turned into two queries:
   GENUINE  downscaled and JPEG-compressed like a shared screenshot. Expected: MATCHES OFFICIAL (or NOT CURRENT).
@@ -103,7 +104,7 @@ def run(part="dev", n=40, seed=0, today=None):
     rng = random.Random(seed)
     sample = [r for r in rows if parts[r["notice_id"]] == part]
     sample = rng.sample(sample, min(n, len(sample)))
-    fp, cases = ocr.fingerprint(), []
+    fp, cases, commit = ocr.fingerprint(), [], git_commit()
     for r in sample:
         data = (CACHE / "raw" / r["raw_sha256"]).read_bytes()
         page_pix = pymupdf.open(stream=data, filetype="pdf")[0].get_pixmap(dpi=ocr.DPI, colorspace=pymupdf.csGRAY)
@@ -121,7 +122,7 @@ def run(part="dev", n=40, seed=0, today=None):
         case.update(changed=[old, new], right_words=any(old in d["official"] and new in d["shown"]
                                                         for d in res["diff"]))
         cases.append(case)
-    return report(part, n, seed, parts, cases)
+    return report(part, n, seed, parts, cases, commit)
 
 
 def _case(r, kind, res, secs):
@@ -132,7 +133,45 @@ def _case(r, kind, res, secs):
             "seconds": round(secs, 1), "diff": res.get("diff", [])}  # so every miss can be classified from the report
 
 
-def report(part, n, seed, parts, cases):
+def git_commit():
+    """The code under test, read when a run starts: a commit made while it runs must not relabel it."""
+    commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, cwd=ROOT)
+    dirty = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], capture_output=True,
+                           text=True, cwd=ROOT).stdout.strip()
+    return commit.stdout.strip() + ("+dirty" if dirty else "")
+
+
+def region_kind(d, last):
+    """Why one diff region of a genuine copy blocks MATCHES (docs/asolbench.md). d: an entry of a verdict's diff."""
+    o, q, c = d["official"], d["shown"], d["confidence"] or 0
+    if not q:
+        return "tail: official text with nothing shown" if last else "deletion"
+    if not o:
+        return "insertion (masthead, stamp)"
+    a, b = m._digits([o]), m._digits([q])
+    if a == b:
+        return "words differ, read >=80" if c >= 80 else "words differ, read <80"
+    if last and len(o) > 4 * len(q):
+        return "tail: later pages against a junk token"
+    if a.replace("8", "4") == b.replace("8", "4"):
+        return "digits: 8 against 4 only"
+    if len(a) != len(b):
+        return "digits: count differs"
+    return "digits: same count, read >=80" if c >= 80 else "digits: same count, read <80"
+
+
+def blockers(path):
+    """Count, over a report's genuine copies that found their notice, the copies having each kind of region."""
+    cases = json.loads(Path(path).read_text(encoding="utf-8"))["cases"]
+    found = [c for c in cases if c["kind"] == "GENUINE" and c.get("diff")]
+    per = collections.Counter(k for c in found for k in {region_kind(d, i == len(c["diff"]) - 1)
+                                                          for i, d in enumerate(c["diff"])})
+    sizes = sorted(len(c["diff"]) for c in found)
+    return {"copies": len(found), "regions_min_median_max": [sizes[0], sizes[len(sizes) // 2], sizes[-1]] if sizes
+            else None, "copies_with_kind": dict(per.most_common())}
+
+
+def report(part, n, seed, parts, cases, commit):
     gen = [c for c in cases if c["kind"] == "GENUINE"]
     tam = [c for c in cases if c["kind"] == "TAMPERED" and c["verdict"] != "SKIPPED_NO_DIGIT_WORD"]
 
@@ -150,11 +189,8 @@ def report(part, n, seed, parts, cases):
         "verdicts": {k: dict(collections.Counter(c["verdict"] for c in cases if c["kind"] == k))
                      for k in ("GENUINE", "TAMPERED")},
     }
-    commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, cwd=ROOT)
-    dirty = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], capture_output=True,
-                           text=True, cwd=ROOT).stdout.strip()
     split_sha = hashlib.sha256(json.dumps(sorted(parts.items())).encode()).hexdigest()[:16]
-    out = {"part": part, "n": n, "seed": seed, "commit": commit.stdout.strip() + ("+dirty" if dirty else ""),
+    out = {"part": part, "n": n, "seed": seed, "commit": commit,
            "split_sha256": split_sha, "split_sizes": dict(collections.Counter(parts.values())),
            "ocr_fingerprint": ocr.fingerprint(), "settings": {"screen_dpi": SCREEN_DPI, "jpeg": JPEG_QUALITY,
                                                               "tamper_conf": TAMPER_CONF},
@@ -169,6 +205,9 @@ def report(part, n, seed, parts, cases):
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     a = sys.argv[1:]
+    if a[:1] == ["blockers"]:  # python -I src/bench/asolbench.py blockers data/cache/bench/<report>.json
+        print(json.dumps(blockers(a[1]), ensure_ascii=False, indent=1))
+        sys.exit()
     res = run(a[0] if a else "dev", int(a[1]) if len(a) > 1 else 40, int(a[2]) if len(a) > 2 else 0)
     print(json.dumps({k: res[k] for k in ("part", "n", "seed", "commit", "split_sizes", "summary", "path")},
                      ensure_ascii=False, indent=1))

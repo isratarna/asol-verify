@@ -24,6 +24,7 @@ SHINGLE = 3
 CANDIDATE_MIN = 0.15  # shingle overlap to consider a notice at all
 MATCH_MIN = 0.35      # overlap for "this is that notice"; below it a query has no counterpart in the log
 TIE_GAP = 0.05        # V1: a runner-up this close means two notices fit, so no unique match
+ANCHOR = 3            # equal words needed on each side before a change can be proof
 MAX_PAGES = 20
 MAX_PIXELS = 40_000_000
 # Letterhead names of the monitored offices, as printed (NFC). Used only to say which office a query claims.
@@ -46,7 +47,11 @@ def overlap(q, c):
 
 
 def claimed_issuer(text):
-    head = text[:1500]
+    """The office named in the letterhead: before the memo number. Not the body, which may name other offices
+    (AsolBench run 5: a Cabinet Division committee list naming the public administration ministry gave a false
+    NOT FOUND). No memo, no letterhead to read: no claim, so no NOT FOUND."""
+    memos = memo.find_memos(text)
+    head = text[:memos[0].start] if memos else ""
     found = [k for k, rx in ISSUER_RX.items() if rx.search(head)]
     return found[0] if len(found) == 1 else None
 
@@ -62,25 +67,26 @@ def _memo_keys(text):
     return keys + [re.sub(r"^8", "4", k) for k in keys if k.startswith("8")]
 
 
-def candidates(store, words, keys, issuer):
-    rows = {r["version_id"]: r for k in keys for r in store.lookup_memo(k)}
-    if not rows:
-        rows = {r["version_id"]: r for r in (store.current("issuer_code = ?", (issuer,)) if issuer
-                                             else store.current())}
+def candidates(store, words):
+    # Every current notice, whatever memo or office the query seems to claim: a misread memo or a wrong office
+    # must never hide the right notice (run 5: two genuine copies called NOT FOUND that way).
+    # shortcut: scans the whole log per query; index shingles once the log passes a few thousand notices.
     q = shingles(words)
-    scored = [(overlap(q, shingles(canon.match(r["text_canon"]).split())), r) for r in rows.values()]
+    scored = [(overlap(q, shingles(canon.match(r["text_canon"]).split())), r) for r in store.current()]
     return sorted([s for s in scored if s[0] >= CANDIDATE_MIN], key=lambda s: -s[0])
 
 
 def align(official, query, conf, oconf=None):
     """difflib alignment -> changed regions [(official words, query words, query confidences, at_edge,
-    official confidences or None)]."""
+    official confidences or None, anchored)]. anchored: at least ANCHOR equal words right before and after."""
     out = []
     ops = difflib.SequenceMatcher(None, official, query, autojunk=False).get_opcodes()
+    run = [i2 - i1 if op == "equal" else 0 for op, i1, i2, _, _ in ops]
     for n, (op, i1, i2, j1, j2) in enumerate(ops):
         if op != "equal":
             edge = op == "delete" and (n == 0 or n == len(ops) - 1)  # cropped off the top or bottom
-            out.append((official[i1:i2], query[j1:j2], conf[j1:j2], edge, oconf and oconf[i1:i2]))
+            anchored = n > 0 and run[n - 1] >= ANCHOR and n < len(ops) - 1 and run[n + 1] >= ANCHOR
+            out.append((official[i1:i2], query[j1:j2], conf[j1:j2], edge, oconf and oconf[i1:i2], anchored))
     return out
 
 
@@ -150,7 +156,7 @@ def check_text(store, text, conf=None, today=None, issuer=None):
     issuer = issuer or claimed_issuer(display)
     base = {"notice": None, "diff": [], "red_flags": flags, "claimed_issuer": issuer}
 
-    scored = candidates(store, words, _memo_keys(display), issuer)
+    scored = candidates(store, words)
     if scored and scored[0][0] >= MATCH_MIN:
         if len(scored) > 1 and scored[1][0] >= scored[0][0] - TIE_GAP and \
                 scored[1][1]["notice_id"] != scored[0][1]["notice_id"]:
@@ -161,9 +167,9 @@ def check_text(store, text, conf=None, today=None, issuer=None):
         oconf = json.loads(row["word_conf"]) if row["word_conf"] else None
         changes = align(official, words, conf, oconf if oconf and len(oconf) == len(official) else None)
         diff = [{"official": " ".join(o), "shown": " ".join(q), "confidence": min(c, default=None)}
-                for o, q, c, edge, _ in changes if not edge]
+                for o, q, c, edge, *_ in changes if not edge]
         result = {**base, "notice": _notice(row), "similarity": round(score, 3), "diff": diff}
-        real = [(o, q, c, oc) for o, q, c, edge, oc in changes if not edge]
+        real = [(o, q, c, oc, anchored) for o, q, c, edge, oc, anchored in changes if not edge]
         # A change is critical when the digits differ; a dot read as a comma or a misread letter beside a number is
         # not. A change that is only 8 against 4 is OCR's ৪/8 confusion until shown otherwise (AsolBench: two of
         # three false reds), so it blocks a match but never proves an alteration.
@@ -173,17 +179,19 @@ def check_text(store, text, conf=None, today=None, issuer=None):
         # proof (AsolBench run 2: all nine false reds). Without the logged side's confidence nothing is sure.
         # And a number is replaced by a number of the same length: in run 3 every false red had digits gained or
         # lost (letters read as digits, ")" as "1", a page cut off). A change of length is shown, never proven.
-        sure = [r for r in crit if r[0] and r[1] and _sure(r[3]) and
+        # And both sides agree on the words around it: two similar lines (a date line and the copy list's date
+        # line) paired across each other are not a change (run 5).
+        sure = [r for r in crit if r[0] and r[1] and _sure(r[3]) and r[4] and
                 len(_digits(r[0])) == len(_digits(r[1])) and
                 _digits(r[0]).replace("8", "4") != _digits(r[1]).replace("8", "4")]
         # Only the sure changes need a sure read: an unsure seal or watermark elsewhere does not unsee them.
-        confident = bool(sure) and all(_sure(c) for _, _, c, _ in sure)
+        confident = bool(sure) and all(_sure(r[2]) for r in sure)
         if crit:
             if confident and not v4(official, words, [w for o, *_ in changes for w in o],
                                     [w for _, q, *_ in changes for w in q]):
                 return {**result, "verdict": ALTERED, "reason": "CRITICAL_WORDS_DIFFER"}
             return {**result, "verdict": CANT, "reason": "POSSIBLE_DIFFERENCE_COMPARE_YOURSELF"}
-        if any(_sure(c) for _, _, c, _ in real) or any(not q for _, q, _, _ in real):
+        if any(_sure(r[2]) for r in real) or any(not r[1] for r in real):
             return {**result, "verdict": CANT, "reason": "WORDS_DIFFER_COMPARE_YOURSELF"}
         verdict = MATCHES if _status(store, row, today) else NOT_CURRENT
         return _gate(verdict, row, {**result, "reason": "ALL_CRITICAL_FIELDS_IDENTICAL"})

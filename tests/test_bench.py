@@ -23,6 +23,14 @@ class BenchTest(unittest.TestCase):
         self.assertEqual(b.bump("2026"), "2027")
         self.assertIsNone(b.bump("তারিখ"))
 
+    def test_region_kinds(self):
+        d = lambda o, q, c=90.0: {"official": o, "shown": q, "confidence": c}  # noqa: E731
+        self.assertEqual([b.region_kind(x, False) for x in (d("10", "12"), d("10", "12", 50.0), d("8),", "41 ,"),
+                                                             d("48", "44"), d("নং", ""), d("", "এ-1"), d("ঢাকা", "ঢাকা।"))],
+                         ["digits: same count, read >=80", "digits: same count, read <80", "digits: count differs",
+                          "digits: 8 against 4 only", "deletion", "insertion (masthead, stamp)",
+                          "words differ, read >=80"])
+
     def test_split_is_by_office_and_time(self):
         rows = [{"notice_id": f"{i}/{k}", "issuer_code": i, "issued_on": f"2026-{k:02d}-01"}
                 for i in ("a", "b") for k in range(1, 11)]

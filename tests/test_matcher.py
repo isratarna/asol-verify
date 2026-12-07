@@ -92,6 +92,23 @@ class VerdictTest(unittest.TestCase):
         r = m.check_text(store(), fake, today=TODAY)
         self.assertEqual((r["verdict"], r["claimed_issuer"]), (m.NOT_FOUND, "mopa"))
 
+    def test_change_without_agreeing_words_around_it_is_not_proof(self):
+        # Run 5: two similar date lines paired across each other. Two equal words to the next difference: unanchored.
+        fake = NOTICE.replace("১০ অক্টোবর ২০২৬ তারিখে", "১২ অক্টোবর ২০২৬ তারিখ")
+        self.assertEqual(m.check_text(store(NOTICE), fake, today=TODAY)["verdict"], m.CANT)
+
+    def test_office_named_in_the_body_is_not_the_issuer(self):
+        # AsolBench run 5: a committee list naming the ministry made another office's notice "MoPA: NOT FOUND".
+        other = NOTICE.replace("জনপ্রশাসন মন্ত্রণালয়", "মন্ত্রিপরিষদ বিভাগ") + "\nসদস্য: সিনিয়র সচিব, জনপ্রশাসন মন্ত্রণালয়"
+        r = m.check_text(store(), other, today=TODAY)
+        self.assertEqual((r["verdict"], r["reason"]), (m.CANT, "ISSUER_UNKNOWN"))
+        misread = other.replace("০৫.০০.০০০০.১৪৭", "০০০০.১৪৭")  # the screenshot lost the memo's start
+        s = store(other)
+        s.db.execute("UPDATE notice_version SET issuer_code = 'cabinet'")
+        r = m.check_text(s, misread, today=TODAY)
+        self.assertNotEqual(r["verdict"], m.NOT_FOUND)
+        self.assertEqual(r["notice"]["notice_id"], "bd/mopa/0")
+
     def test_outside_coverage_or_unmonitored_is_cant_verify(self):
         old = NOTICE.replace("১৬ আশ্বিন ১৪৩৩/০১ অক্টোবর ২০২৬", "১৬ আশ্বিন ১৪২৮/০১ অক্টোবর ২০২১")
         self.assertEqual(m.check_text(store(), old, today=TODAY)["reason"], "DATE_OUTSIDE_COVERAGE")
