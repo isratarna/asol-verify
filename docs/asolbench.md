@@ -221,6 +221,7 @@ prints its own.
 | Method | False-verified | False-red | ALTERED recall | Abstention |
 |---|---|---|---|---|
 | B1 Vision LLM, `gemini-2.5-flash` (dev, n = 40, seed 0) | 6 / 40 (15.0%) | 31 / 40 (77.5%) | 34 / 40 (85.0%) | n/a |
+| **B1 Vision LLM, `gemini-2.5-flash` (test, n = 88, seed 0)** | **16 / 87 (18.4%)** | **66 / 88 (75.0%)** | **71 / 87 (81.6%)** | n/a |
 | B2 Search baseline | not run | | | |
 | B3 Asol (dev, n = 210, seed 0, `76a4520`) | 0 / 210 (0.0%) | 0 / 210 (0.0%) | 114 / 210 (54.3%) | 306 / 420 (72.9%) |
 | **B3 Asol (test, n = 88, seed 0, `21a306a`)** | **0 / 87 (0.0%)** | **0 / 88 (0.0%)** | **59 / 87 (67.8%)** | **115 / 175 (65.7%)** |
@@ -239,6 +240,10 @@ LLM replies are not reproducible call for call; the record is. The prompt was fi
 - **Dev (80 queries): it let 6 of 40 tampered copies through as real (15%) and called 31 of 40 genuine copies
   fake (77.5%).** Calling a tamper fake (34 of 40) is cheap when it calls almost everything fake. It quoted the
   changed number in 14 of 40 tampers (35%); Asol's ALTERED named it in all it caught.
+- **Test (175 queries, the same images as B3's test run): it let 16 of 87 tampered copies through as real (18.4%)
+  and called 66 of 88 genuine copies fake (75.0%).** It quoted the changed number in 16 of 87 tampers (18.4%).
+  On the same images Asol let none through, called no genuine copy fake, and named the changed number in all 59 it
+  caught. 28 replies first failed with HTTP 503 and were asked again; none is missing.
 - **What it called fake in genuine notices:** mostly the date line. 12 of the 31 quoted "বৃহস্পতিবার, জানুয়ারি
   ১৫, ২০২৬" (an Election Commission date). We did not ask why; a model trained before these dates may find them
   suspect, or the stamp still sways it despite the prompt. Either way a reader cannot tell a real notice from a

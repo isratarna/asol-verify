@@ -1,4 +1,4 @@
-# Progress (as of 2026-12-08)
+# Progress (as of 2026-12-09)
 
 Where the build stands against [plan.md](./plan.md): what is done, what is waiting on the owner, and what can be
 done next without them. Update this file at the end of each work session.
@@ -23,18 +23,18 @@ done next without them. Update this file at the end of each work session.
 | 3 Time | CANCELS and AMENDS relations, bitemporal store, status as of a date |
 | 4 Receipts | Merkle log, signed checkpoints, C2SP tiles, compact and portable QR receipts (portable carries the signatures, 488–643 bytes), offline PWA verifier, QR stamp on a notice's PDF, attack tests (E7) |
 | 5 Trust | Witnesses (C2SP tlog-witness), monitors, V8 replay with the update journal, Go cross-check with `x/mod/sumdb`, key-rotation procedure (SECURITY.md) tested against the witness code |
-| 6 Proof | AsolBench v1 on the dev split (11 runs; frozen split in `data/fixtures/`), anchor ablation, blockers table, injection tests (E5) including through MCP |
+| 6 Proof | AsolBench v1: dev (11 runs) and the test split, run once on 2026-12-09 (0 false green, 0 false red, 59/87 tampers caught); B1 vision-LLM baseline with Gemini 2.5 Flash on dev, test and the injection set (`src/bench/baseline_llm.py`, key in `GEMINI_API_KEY`); anchor ablation, blockers table, injection tests (E5) including through MCP |
 | 7 Reach | HTTP API with per-client limit, MCP tools (`verify_notice`, `lookup_memo`, `notice_status`), Telegram bot (mock-tested, 4 workers), Akoma Ntoso export |
 | 9 Demo | `make rehearse` builds the five demo inputs (watermarked, dev split only) and checks each verdict offline |
 | Docs | README (status, limitations, trust card, structure, disclaimers), threat model, privacy review, bench card, SECURITY.md, NOTICE |
 
-Tests: `python -m unittest discover -s tests` (174), `npm test` in `src/verifier-pwa` (8), `make crosscheck`.
+Tests: `python -m unittest discover -s tests` (180), `npm test` in `src/verifier-pwa` (8), `make crosscheck`.
 
 ## Waiting on the owner (do not do these without being asked)
 
-1. **Test split:** run it once, when the rules are frozen (`python -I src/bench/asolbench.py test 88 0`). Never
-   tune on it.
-2. **B1/B2 vision-LLM baselines:** near submission. Ask which service, and whether paying is fine.
+1. **Test split: done (2026-12-09). Never run or tune on it again** without a new frozen split.
+2. **B2 search baseline:** not run. It needs a search service key (e.g. Google Programmable Search); the owner
+   has not decided. B1 is done with the owner's free Gemini key; never send user uploads to it.
 3. **Genuine screenshots never reach MATCHES** (bench card, run 11). A green verdict for screenshots needs a new
    definition (for example: memo, dates and every number agree, all else shown). That is the owner's call.
 4. **Licence:** PyMuPDF is AGPL-3.0 or commercial, so the licence choice for a public repo and API is constrained.
