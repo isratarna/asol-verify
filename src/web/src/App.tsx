@@ -32,9 +32,14 @@ type Result = {
   proof?: string[];
   witnessed?: { size: number; witnesses: string[]; cosigned_at: string } | null;
   later?: { notice_id: string; memo_no: string; issued_on: string; source_url: string };
+  receipt?: ReceiptView; // a stamped PDF's embedded receipt, checked by the server against the pinned keys
 };
 
 type Receipt = ReturnType<typeof verify>;
+type ReceiptView = {
+  fields: { issuer: string; memo_no: string; issued_on: string; nums: string[] } | null;
+  trace: [number, boolean, string][];
+};
 
 /** Plan §4.6 step 1: a QR receipt in the image takes the cryptographic path, the offline verifier's own code. */
 async function readReceipt(file: File): Promise<Receipt | null> {
@@ -150,7 +155,7 @@ export default function App() {
 
       {busy && <p className="busy">পড়া হচ্ছে… Reading…</p>}
       {error && <p className="error">{error}</p>}
-      {receipt && <ReceiptCard receipt={receipt} />}
+      {(receipt ?? result?.receipt) && <ReceiptCard receipt={(receipt ?? result?.receipt)!} />}
       {result && <Verdict result={result} />}
       {found && (
         <section>
@@ -304,7 +309,7 @@ function NoticeCard({ notice, later }: { notice: Notice; later?: Result["later"]
   );
 }
 
-function ReceiptCard({ receipt }: { receipt: Receipt }) {
+function ReceiptCard({ receipt }: { receipt: ReceiptView }) {
   const f = receipt.fields;
   return (
     <section className={`verdict ${f ? "green" : "red"}`}>

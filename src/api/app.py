@@ -22,6 +22,7 @@ from src.ingest import CHECKPOINT, COSIGNED, DB, PINS, TILES, lookup  # noqa: E4
 from src.witness.witness import verify_cosigned  # noqa: E402
 from src.ledger import merkle, qr  # noqa: E402
 from src.ledger.store import Store  # noqa: E402
+from src.issuer import stamp  # noqa: E402
 from src.match import matcher  # noqa: E402
 
 MAX_UPLOAD = 15 * 2**20
@@ -68,6 +69,15 @@ def witnessed(cosigned_path=COSIGNED, pins_path=PINS):
             "cosigned_at": datetime.fromtimestamp(min(times), timezone.utc).isoformat(timespec="minutes")}
 
 
+def receipt_json(payload, cosigned_path=COSIGNED, pins_path=PINS):
+    """A QR receipt checked against the pinned keys, shaped like the offline verifier's result for the web app."""
+    pins = json.loads(pins_path.read_text(encoding="utf-8"))
+    cached = [cosigned_path.read_text(encoding="utf-8")] if cosigned_path.exists() else []
+    fields, trace = qr.verify(payload, cached, pins["log_vkeys"], pins["witness_vkeys"], pins["quorum"])
+    shown = fields and {k: fields[k] for k in ("issuer", "memo_no", "issued_on", "nums")}
+    return {"fields": shown or None, "trace": [list(t) for t in trace]}
+
+
 def result_json(result):
     """A matcher result as JSON, with the inclusion proof in hex and the checkpoint it is against."""
     if result.get("proof") is not None:
@@ -100,12 +110,15 @@ def create_app(store=None):
             data = await file.read(MAX_UPLOAD + 1)
             if len(data) > MAX_UPLOAD:
                 raise HTTPException(413, "file too large")
+            receipt = stamp.receipt_of(data) if data[:5] == b"%PDF-" else None
             try:
                 result = matcher.check_file(s, data)
             except matcher.UnsupportedFile as e:
                 raise HTTPException(415, str(e))
             except ValueError as e:
                 raise HTTPException(422, str(e))
+            if receipt:  # a stamped PDF: its receipt takes the cryptographic path, as a scanned QR would
+                result["receipt"] = receipt_json(receipt)
         elif text and text.strip():
             result = matcher.check_text(s, text[:100_000])
         else:

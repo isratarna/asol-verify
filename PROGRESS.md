@@ -53,8 +53,6 @@ Tests: `python -m unittest discover -s tests` (174), `npm test` in `src/verifier
 ## Can be done without the owner (next candidates)
 
 - A worker pool for the Telegram bot (a `shortcut:` in `src/api/telegram_bot.py`).
-- A stamped PDF uploaded to the web app gets CAN'T VERIFY (no Python QR decoder). Options: put the receipt in the
-  PDF's metadata and verify it on the server like a QR, or find another decoder.
 - ML-DSA-44 cosignatures (litewitness's default) in both verifiers. Each signature is about 2.4 KB, so portable
   QR receipts could not carry one. Needs a design decision first.
 - Effective-date, subject and signatory parsing: measured and deferred (docs/phase0-survey.md).

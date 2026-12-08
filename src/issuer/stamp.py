@@ -16,6 +16,7 @@ import pymupdf  # noqa: E402
 import segno  # noqa: E402
 
 SIZE = 130  # points, about 46 mm: QR version 17-20 at 8 px per module still scans from a printed A4 page
+EMBEDDED = "asol-receipt.txt"  # the receipt as text too, so a server with no QR decoder can verify a stamped PDF
 CAPTION = "Asol receipt, added by Asol, not by the office. Scan with the Asol verifier."
 
 
@@ -33,7 +34,20 @@ def stamp(pdf, payload):
     page.insert_image(box, stream=png.getvalue())
     page.insert_textbox(pymupdf.Rect(24, box.y0, box.x0 - 12, box.y1), CAPTION, fontsize=9)
     out.insert_pdf(src, from_page=1)
+    out.embfile_add(EMBEDDED, payload.encode("ascii"))
     return out.tobytes()
+
+
+def receipt_of(pdf):
+    """The receipt text a stamped PDF carries, or None. Untrusted until qr.verify checks it."""
+    try:
+        doc = pymupdf.open(stream=pdf, filetype="pdf")
+        if EMBEDDED not in doc.embfile_names():
+            return None
+        data = doc.embfile_get(EMBEDDED)
+    except Exception:  # MuPDF raises its own types for broken files; no receipt then
+        return None
+    return data.decode("ascii", "replace") if len(data) <= 2000 else None
 
 
 if __name__ == "__main__":
