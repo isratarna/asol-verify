@@ -25,7 +25,8 @@ from src.match import matcher  # noqa: E402
 API = "https://api.telegram.org"
 WORDS = json.loads((ROOT / "src" / "web" / "src" / "i18n.json").read_text(encoding="utf-8"))
 MAX_DIFF = 10  # rows in one reply; Telegram caps a message at 4096 characters
-PER_MINUTE = 5  # checks per chat; one large scan takes seconds of OCR, and messages are handled one at a time
+PER_MINUTE = 5  # checks per chat; one large scan takes seconds of OCR
+WORKERS = 4  # checks at once; each may OCR up to 20 pages
 HELP = ("নোটিশের স্ক্রিনশট, PDF বা লেখা পাঠান; আসল দাপ্তরিক নোটিশের সাথে মিলিয়ে দেখা হবে। "
         "স্মারক নম্বর দিয়ে খুঁজতে: /memo <নম্বর>\n"
         "Send a screenshot, PDF or the text of a notice to check it against the official one. "
@@ -130,33 +131,33 @@ class Bot:
             return reply_text(matcher.check_text(self.store, text[:100_000]))
         return None
 
-    def run(self):
-        # shortcut: one message at a time, so a large scan being OCR'd delays everyone; add a worker pool before
-        # the public beta (plan, days 31-60)
-        offset, served = 0, 0
-        while True:
-            try:
-                updates = self.call("getUpdates", offset=offset, timeout=50, allowed_updates=["message"])
-            except Exception as e:  # by type only: the message would hold the URL, and the URL the token
-                print(f"getUpdates failed: {type(e).__name__}; retrying in 10 s", file=sys.stderr)
-                time.sleep(10)
-                continue
-            for u in updates:
-                offset = u["update_id"] + 1
-                msg = u.get("message")
-                if not msg:
-                    continue
-                try:
-                    reply = self.handle(msg)
-                    if reply:
-                        self.call("sendMessage", chat_id=msg["chat"]["id"], text=reply,
-                                  reply_to_message_id=msg["message_id"], link_preview_options={"is_disabled": True})
-                        served += 1
-                except Exception as e:
-                    print(f"message failed: {type(e).__name__}", file=sys.stderr)
-            if updates:
-                print(f"served {served}")
+    def serve(self, msg):
+        """Handle one message and send its reply. Runs on a worker thread."""
+        try:
+            reply = self.handle(msg)
+            if reply:
+                self.call("sendMessage", chat_id=msg["chat"]["id"], text=reply,
+                          reply_to_message_id=msg["message_id"], link_preview_options={"is_disabled": True})
+        except Exception as e:
+            print(f"message failed: {type(e).__name__}", file=sys.stderr)
 
+    def run(self):
+        # Workers, so one large scan being OCR'd does not hold up every other chat. Tesseract runs as its own
+        # process and the store's connection is shared across threads, as in the API.
+        from concurrent.futures import ThreadPoolExecutor
+        offset = 0
+        with ThreadPoolExecutor(WORKERS) as pool:
+            while True:
+                try:
+                    updates = self.call("getUpdates", offset=offset, timeout=50, allowed_updates=["message"])
+                except Exception as e:  # by type only: the message would hold the URL, and the URL the token
+                    print(f"getUpdates failed: {type(e).__name__}; retrying in 10 s", file=sys.stderr)
+                    time.sleep(10)
+                    continue
+                for u in updates:
+                    offset = u["update_id"] + 1
+                    if u.get("message"):
+                        pool.submit(self.serve, u["message"])
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")

@@ -83,6 +83,26 @@ class TelegramTest(unittest.TestCase):
         self.assertIn("/memo", bot.handle({"text": "/help", "chat": {"id": 1}}))  # help is not a check
         self.assertTrue(bot.limit.allow(1, now=10**9))  # a minute later
 
+    def test_messages_are_handled_at_once(self):
+        import threading
+        polls, sent = [], []
+
+        def handler(req):
+            if req.url.path.endswith("/getUpdates"):
+                polls.append(1)
+                if len(polls) > 1:
+                    raise KeyboardInterrupt  # stops run() once the first batch is handed out
+                msgs = [{"update_id": i, "message": {"message_id": i, "chat": {"id": i}, "text": "x"}} for i in (1, 2)]
+                return httpx.Response(200, json={"ok": True, "result": msgs})
+            sent.append(json.loads(req.content)["chat_id"])
+            return httpx.Response(200, json={"ok": True, "result": True})
+        bot = Bot(TOKEN, self.s, httpx.Client(transport=httpx.MockTransport(handler)))
+        both = threading.Barrier(2, timeout=5)  # one at a time, the first would wait here alone and fail
+        bot.handle = lambda msg: both.wait() is not None and "ok"
+        with self.assertRaises(KeyboardInterrupt):
+            bot.run()
+        self.assertEqual(sorted(sent), [1, 2])
+
     def test_errors_never_print_the_token(self):
         def boom(req):
             raise httpx.ConnectError(f"cannot reach {req.url}")  # as httpx does: the URL holds the token

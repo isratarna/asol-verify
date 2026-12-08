@@ -43,14 +43,16 @@ class Limiter:
     """At most per_minute uses per key (a client address, a chat) in any 60 s. Memory only."""
 
     def __init__(self, per_minute):
-        self.per_minute, self.recent = per_minute, {}
+        import threading
+        self.per_minute, self.recent, self.lock = per_minute, {}, threading.Lock()  # the bot calls it from workers
 
     def allow(self, key, now=None):
         import time
         now = time.monotonic() if now is None else now
-        recent = [t for t in self.recent.get(key, []) if now - t < 60]
-        self.recent[key] = recent + [now] if len(recent) < self.per_minute else recent
-        return len(recent) < self.per_minute
+        with self.lock:
+            recent = [t for t in self.recent.get(key, []) if now - t < 60]
+            self.recent[key] = recent + [now] if len(recent) < self.per_minute else recent
+            return len(recent) < self.per_minute
 
 
 def witnessed(cosigned_path=COSIGNED, pins_path=PINS):

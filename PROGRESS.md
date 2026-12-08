@@ -24,7 +24,7 @@ done next without them. Update this file at the end of each work session.
 | 4 Receipts | Merkle log, signed checkpoints, C2SP tiles, compact and portable QR receipts (portable carries the signatures, 488–643 bytes), offline PWA verifier, QR stamp on a notice's PDF, attack tests (E7) |
 | 5 Trust | Witnesses (C2SP tlog-witness), monitors, V8 replay with the update journal, Go cross-check with `x/mod/sumdb`, key-rotation procedure (SECURITY.md) tested against the witness code |
 | 6 Proof | AsolBench v1 on the dev split (11 runs; frozen split in `data/fixtures/`), anchor ablation, blockers table, injection tests (E5) including through MCP |
-| 7 Reach | HTTP API with per-client limit, MCP tools (`verify_notice`, `lookup_memo`, `notice_status`), Telegram bot (mock-tested), Akoma Ntoso export |
+| 7 Reach | HTTP API with per-client limit, MCP tools (`verify_notice`, `lookup_memo`, `notice_status`), Telegram bot (mock-tested, 4 workers), Akoma Ntoso export |
 | 9 Demo | `make rehearse` builds the five demo inputs (watermarked, dev split only) and checks each verdict offline |
 | Docs | README (status, limitations, trust card, structure, disclaimers), threat model, privacy review, bench card, SECURITY.md, NOTICE |
 
@@ -52,7 +52,6 @@ Tests: `python -m unittest discover -s tests` (174), `npm test` in `src/verifier
 
 ## Can be done without the owner (next candidates)
 
-- A worker pool for the Telegram bot (a `shortcut:` in `src/api/telegram_bot.py`).
 - ML-DSA-44 cosignatures (litewitness's default) in both verifiers. Each signature is about 2.4 KB, so portable
   QR receipts could not carry one. Needs a design decision first.
 - Effective-date, subject and signatory parsing: measured and deferred (docs/phase0-survey.md).

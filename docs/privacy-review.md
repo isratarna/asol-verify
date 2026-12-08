@@ -55,4 +55,4 @@ bodies, which are not about individuals.
 |---|---|
 | Web app and HTTP API (`/api/check`) | Read into memory, size-capped, sniffed by its first bytes, OCR'd with the OCR cache off, and dropped. Nothing is written to disk or logged. |
 | MCP tools (`src/api/mcp_server.py`) | The same as the API. The assistant that calls the tools keeps what it sent under its own terms. |
-| Telegram bot (`src/api/telegram_bot.py`) | Asol does the same, and prints only a count of messages served. Telegram's servers keep the chat, files included, under Telegram's terms; the bot's help says so in Bangla and English. The bot token is read from the environment only and never printed (errors are reported by type, since an HTTP error names the URL and the URL holds the token). |
+| Telegram bot (`src/api/telegram_bot.py`) | Asol does the same, and prints nothing about messages but errors, by type. Telegram's servers keep the chat, files included, under Telegram's terms; the bot's help says so in Bangla and English. The bot token is read from the environment only and never printed (errors are reported by type, since an HTTP error names the URL and the URL holds the token). |
