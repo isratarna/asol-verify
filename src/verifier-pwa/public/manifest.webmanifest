@@ -3,7 +3,7 @@
   "short_name": "আসল",
   "start_url": "/verify/",
   "display": "standalone",
-  "background_color": "#f6f5f1",
-  "theme_color": "#14532d",
+  "background_color": "#ded7c4",
+  "theme_color": "#33210f",
   "icons": []
 }

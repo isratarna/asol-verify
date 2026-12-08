@@ -1,40 +1,92 @@
+/* Aged newspaper. System fonts only, and the paper grain is inline: nothing is requested from outside. */
 :root {
-  font-family: "Noto Sans Bengali", "Nirmala UI", "Hind Siliguri", system-ui, sans-serif;
-  color: #1a1a1a;
-  background: #f6f5f1;
+  --paper: #ded7c4;
+  --box: #e8e2d1;
+  --ink: #33210f;
+  --faded: #4d3b28;
+  font-family: Georgia, "Kalpurush", "Noto Serif Bengali", "Siyam Rupali", "Nirmala UI", serif;
+  /* The blackletter applies where the device has one. */
+  --masthead: "UnifrakturMaguntia", "Old English Text MT", Georgia, "Kalpurush", serif;
+  color: var(--ink);
+  background: var(--paper) url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .2 0 0 0 0 .13 0 0 0 0 .06 0 0 0 1.1 -.45'/></filter><rect width='240' height='240' filter='url(%23n)'/></svg>");
+  color-scheme: light;
   line-height: 1.55;
 }
 body { margin: 0; }
-main { max-width: 760px; margin: 0 auto; padding: 1.25rem; }
-h1 { margin: 0.2rem 0; font-size: 1.8rem; }
-.en { color: #5a5a5a; font-size: 0.88em; margin-left: 0.35em; }
-.inputs { display: grid; gap: 0.75rem; margin: 1rem 0; }
-.drop { display: grid; gap: 0.2rem; padding: 1.25rem; border: 2px dashed #8a8a8a; border-radius: 10px; background: #fff; cursor: pointer; text-align: center; }
-.drop input { justify-self: center; }
-.row { display: flex; gap: 0.5rem; }
-.row textarea, .row input { flex: 1; font: inherit; padding: 0.55rem; border: 1px solid #b5b5b5; border-radius: 8px; }
-.row textarea { min-height: 5rem; }
-button { font: inherit; padding: 0.55rem 1rem; border: 0; border-radius: 8px; background: #14532d; color: #fff; cursor: pointer; min-height: 44px; }
-button:disabled { background: #9ca3af; cursor: default; }
-button .en { color: #d1fae5; }
-.verdict { border-radius: 12px; padding: 1rem 1.2rem; margin: 1rem 0; background: #fff; border-left: 10px solid; }
-.verdict.green { border-color: #15803d; }
-.verdict.amber { border-color: #d97706; }
-.verdict.red { border-color: #b91c1c; }
-.verdict.grey { border-color: #6b7280; }
-.verdict h2 { margin: 0 0 0.4rem; }
-.meta { color: #4b5563; font-size: 0.9em; }
-.diff { width: 100%; border-collapse: collapse; margin: 0.6rem 0; }
-.diff th, .diff td { border: 1px solid #ddd; padding: 0.4rem; text-align: left; vertical-align: top; }
-.diff del { background: #dcfce7; text-decoration: none; }
-.diff ins { background: #fee2e2; text-decoration: none; font-weight: 700; }
+main { max-width: 1000px; margin: 0 auto; padding: 0.75rem 1.25rem 1.5rem; }
+a { color: inherit; }
+h1, h2 { line-height: 1.3; }
+.en { color: var(--faded); font-size: 0.88em; margin-left: 0.35em; }
+/* Capitals and letter spacing only on English: spacing breaks Bangla conjuncts. */
+h2 .en, .dateline .en, .ear .en strong { text-transform: uppercase; letter-spacing: 0.06em; }
+h2 .en { font-size: 0.75em; }
+
+.masthead { text-align: center; }
+.nameplate { display: grid; grid-template-columns: 11rem 1fr 11rem; align-items: center; gap: 0.75rem; }
+.nameplate h1 { margin: 0; font-family: var(--masthead); font-size: clamp(2.8rem, 9vw, 5.6rem); line-height: 1.1; }
+.ear { border: 3px double var(--ink); padding: 0.35rem 0.5rem; font-size: 0.75rem; line-height: 1.4; }
+.ear p { margin: 0; }
+.ear strong { display: block; font-size: 0.85rem; border-bottom: 1px solid; }
+.ear .en { display: block; margin: 0.2rem 0 0; font-size: 1em; font-style: italic; }
+.dateline { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; margin: 0.6rem 0 0; padding: 0.2rem 0; border-top: 3px solid; border-bottom: 3px double; font-size: 0.85rem; font-weight: 700; }
+.dateline .en { font-size: 0.95em; margin: 0; color: inherit; }
+.headline { margin: 0.7rem 0 0; font-size: clamp(1.9rem, 6vw, 3.4rem); }
+.subhead { margin: 0; font-style: italic; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 1px solid; padding-bottom: 0.4rem; }
+.lead { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 0 2rem; text-align: justify; border-bottom: 3px double; }
+.lead p { margin: 0.6rem 0; }
+.lead p[lang="en"]::first-letter { float: left; font-size: 3.1rem; line-height: 0.95; font-weight: 700; padding-right: 0.3rem; }
+
+.inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); column-gap: 1px; row-gap: 1rem; margin: 1rem 0; }
+.inputs > * { box-shadow: 0 0 0 1px var(--ink); margin: 0 0.5rem; }
+/* The upload box is set like a period advertisement. */
+.drop { display: grid; align-content: center; gap: 0.4rem; padding: 1rem; border: 4px double var(--ink); background: var(--box); cursor: pointer; text-align: center; }
+.drop::before, .drop::after { content: "✦ ❦ ✦"; }
+.drop input, .drop::after { order: 1; }
+.drop strong { font-size: 1.6rem; line-height: 1.3; }
+.drop input { justify-self: center; max-width: 100%; font: inherit; font-size: 0.85rem; }
+.row { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.6rem; }
+.row h2 { margin: 0; font-size: 1.25rem; text-align: center; border-bottom: 3px double; }
+.row textarea, .row input { font: inherit; padding: 0.5rem; border: 1px solid var(--ink); border-radius: 0; background: var(--box); color: inherit; }
+.row textarea { min-height: 5rem; flex: 1; resize: vertical; }
+::placeholder { color: var(--faded); }
+button, ::file-selector-button { font: inherit; font-weight: 700; padding: 0.4rem 1rem; border: 1px solid var(--ink); border-radius: 0; background: var(--ink); color: var(--box); cursor: pointer; min-height: 44px; }
+button:hover:enabled { background: #7a1f1f; }
+button:disabled { background: transparent; color: var(--faded); border-style: dashed; cursor: default; }
+button .en { color: inherit; }
+:focus-visible { outline: 3px solid #7a1f1f; outline-offset: 2px; }
+
+.green { --tone: #14532a; }
+.amber { --tone: #744300; }
+.red { --tone: #8f1010; }
+.grey { --tone: #3f3a33; }
+.verdict { margin: 1.25rem 0; padding: 1rem 1.2rem; background: var(--box); border: 1px solid var(--ink); border-top: 10px solid var(--tone); box-shadow: 4px 4px 0 rgb(51 33 15 / 0.2); }
+/* The headline is a rubber stamp. */
+.verdict h2 { display: inline-block; margin: 0.2rem 0 0.6rem; padding: 0.2rem 0.8rem; border: 4px double var(--tone); color: var(--tone); transform: rotate(-1deg); }
+.verdict h2 .en { color: inherit; }
+.meta { color: var(--faded); font-size: 0.9em; font-style: italic; }
+.diff { width: 100%; border-collapse: collapse; margin: 0.6rem 0; border-top: 3px solid; border-bottom: 3px solid; }
+.diff th, .diff td { border: 1px solid var(--faded); padding: 0.4rem; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.diff del { background: #c4dfc2; text-decoration: none; }
+.diff ins { background: #efc0b8; text-decoration: none; font-weight: 700; }
 .flags { padding-left: 1.2rem; }
-.notice { background: #fafaf7; border: 1px solid #e5e5e0; border-radius: 10px; padding: 0.75rem; margin: 0.6rem 0; }
+.found > h2 { border-bottom: 3px double; }
+/* A notice reads as a clipping. */
+.notice { background: var(--box); border: 1px dashed var(--ink); padding: 0.75rem; margin: 0.8rem 0; }
 .notice dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.2rem 0.8rem; margin: 0; }
-.notice dt { color: #4b5563; }
+.notice dt { color: var(--faded); font-weight: 700; }
 .notice dd { margin: 0; overflow-wrap: anywhere; }
-pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f3f4f6; padding: 0.6rem; border-radius: 6px; font-size: 0.85em; }
+summary { cursor: pointer; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--paper); border-left: 3px solid var(--ink); padding: 0.6rem; font-size: 0.85em; }
 pre.text { font-family: inherit; font-size: 0.95em; }
-.busy { color: #374151; }
-.error { color: #b91c1c; }
-footer { margin-top: 2rem; color: #4b5563; font-size: 0.9em; }
+.busy { font-style: italic; text-align: center; }
+.error { color: #8f1010; font-weight: 700; }
+footer { margin-top: 1.5rem; padding-top: 0.6rem; border-top: 3px double; color: var(--faded); font-size: 0.85em; columns: 18rem 2; column-rule: 1px solid; column-gap: 1.5rem; }
+@media (max-width: 700px) {
+  .nameplate { grid-template-columns: 1fr; }
+  .ear { display: none; }
+}
+@media (max-width: 480px) {
+  .notice dl { grid-template-columns: 1fr; }
+  .dateline { justify-content: center; }
+  .lead { text-align: left; }
+}

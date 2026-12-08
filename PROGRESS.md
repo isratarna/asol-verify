@@ -50,6 +50,10 @@ Tests: `python -m unittest discover -s tests` (180), `npm test` in `src/verifier
 11. Earlier open items: interviews and event rules; the Gazette proprietorship row (privacy review, decision 1);
     the coverage floor for portal offices.
 
+12. **Blackletter masthead:** the web app and verifier now have an aged-newspaper theme from system fonts. The
+    masthead is blackletter only where the device has such a font. Bundling `@fontsource/unifrakturmaguntia` (OFL,
+    add it to NOTICE) was blocked by the permission check; it needs the owner's approval.
+
 ## Can be done without the owner (next candidates)
 
 - ML-DSA-44 cosignatures (litewitness's default) in both verifiers. Each signature is about 2.4 KB, so portable

@@ -108,14 +108,33 @@ export default function App() {
 
   return (
     <main>
-      <header>
-        <h1>
-          আসল? <span className="en">Is this notice real?</span>
-        </h1>
-        <p>
-          সরকারি নোটিশের স্ক্রিনশট, ছবি বা PDF দিন — দেখুন দপ্তর সত্যিই এটি প্রকাশ করেছে কি না।
-          <span className="en"> Give a screenshot, photo or PDF of a government notice to see whether the office really published it.</span>
+      <header className="masthead">
+        <div className="nameplate">
+          <aside className="ear">
+            <p>
+              <strong>পাঁচটি উৎস</strong>
+              <span className="en">Public Administration · Housing · Revenue Board · Cumilla Board · Gazette</span>
+            </p>
+          </aside>
+          <h1>Is It Asol?</h1>
+          <aside className="ear">
+            <p>
+              <strong>আপনার ফাইল রাখা হয় না</strong>
+              <span className="en">Your upload is never stored</span>
+            </p>
+          </aside>
+        </div>
+        <p className="dateline">
+          <span>স্বতন্ত্র প্রকল্প</span>
+          <span>{new Date().toLocaleDateString("bn-BD", { dateStyle: "full" })}</span>
+          <span className="en">Not a government service</span>
         </p>
+        <h2 className="headline">এই নোটিশটি কি আসল?</h2>
+        <p className="subhead">Check a government notice before you share it</p>
+        <div className="lead">
+          <p>সরকারি নোটিশের স্ক্রিনশট, ছবি বা PDF দিন — দেখুন দপ্তর সত্যিই এটি প্রকাশ করেছে কি না।</p>
+          <p lang="en">Give a screenshot, photo or PDF of a government notice to see whether the office really published it.</p>
+        </div>
       </header>
 
       <section className="inputs">
@@ -131,6 +150,9 @@ export default function App() {
         </label>
 
         <div className="row">
+          <h2>
+            লেখা যাচাই <span className="en">Pasted text</span>
+          </h2>
           <textarea
             placeholder="অথবা নোটিশের লেখা এখানে পেস্ট করুন · or paste the notice text"
             value={text}
@@ -142,6 +164,9 @@ export default function App() {
         </div>
 
         <div className="row">
+          <h2>
+            স্মারক খোঁজ <span className="en">Memo lookup</span>
+          </h2>
           <input
             placeholder="স্মারক নম্বর · memo number"
             value={memo}
@@ -158,7 +183,7 @@ export default function App() {
       {(receipt ?? result?.receipt) && <ReceiptCard receipt={(receipt ?? result?.receipt)!} />}
       {result && <Verdict result={result} />}
       {found && (
-        <section>
+        <section className="found">
           <h2>
             {found.length} টি দাপ্তরিক নোটিশ <span className="en">official notice(s)</span>
           </h2>
@@ -187,7 +212,7 @@ function Verdict({ result }: { result: Result }) {
   return (
     <section className={`verdict ${v.tone}`}>
       <h2>
-        {v.icon} {v.bn} <span className="en">{v.en}</span>
+        {v.bn} <span className="en">{v.en}</span>
       </h2>
       {reason && (
         <p>
@@ -314,7 +339,7 @@ function ReceiptCard({ receipt }: { receipt: ReceiptView }) {
   return (
     <section className={`verdict ${f ? "green" : "red"}`}>
       <h2>
-        {f ? "✅ QR রসিদ লগে আছে" : "🔴 QR রসিদ যাচাই হয়নি"}{" "}
+        {f ? "✓ QR রসিদ লগে আছে" : "✗ QR রসিদ যাচাই হয়নি"}{" "}
         <span className="en">{f ? "QR receipt is in the log" : "QR receipt did not verify"}</span>
       </h2>
       {f && (

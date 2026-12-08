@@ -1,24 +1,28 @@
-:root { font-family: "Noto Sans Bengali", "Nirmala UI", system-ui, sans-serif; background: #f6f5f1; color: #1a1a1a; line-height: 1.5; }
+/* Aged newspaper, like the web app. System fonts and inline grain: this page must work offline. */
+:root { font-family: Georgia, "Kalpurush", "Noto Serif Bengali", "Siyam Rupali", "Nirmala UI", serif; color: #33210f; color-scheme: light; line-height: 1.55;
+  background: #ded7c4 url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .2 0 0 0 0 .13 0 0 0 0 .06 0 0 0 1.1 -.45'/></filter><rect width='240' height='240' filter='url(%23n)'/></svg>"); }
 body { margin: 0; }
-#app { max-width: 520px; margin: 0 auto; padding: 1rem; display: grid; gap: 0.75rem; }
-h1 { margin: 0; }
-.en { color: #555; font-size: 0.85em; }
-button, .file { font: inherit; font-size: 1.1rem; min-height: 52px; border: 0; border-radius: 10px; background: #14532d; color: #fff; padding: 0.6rem 1rem; text-align: center; cursor: pointer; }
+#app { max-width: 520px; margin: 0 auto; padding: 1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+h1 { margin: 0; text-align: center; border-top: 3px solid; border-bottom: 3px double; padding: 0.3rem 0; }
+.en { color: #4d3b28; font-size: 0.85em; }
+button, .file { font: inherit; font-size: 1.1rem; min-height: 52px; border: 1px solid #33210f; border-radius: 0; background: #33210f; color: #e8e2d1; padding: 0.6rem 1rem; text-align: center; cursor: pointer; }
+button .en, .file .en { color: inherit; }
 .file { display: block; }
-.file input { display: block; margin: 0.4rem auto 0; color: #fff; }
-video { width: 100%; border-radius: 10px; background: #000; }
+.file input { display: block; margin: 0.4rem auto 0; max-width: 100%; font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid #7a1f1f; outline-offset: 2px; }
+video { width: 100%; background: #000; }
 video:not([src]):not([srcObject]) { min-height: 0; }
-textarea { width: 100%; min-height: 4rem; font: inherit; box-sizing: border-box; }
-.result { background: #fff; border-radius: 12px; padding: 1rem; border-left: 10px solid; }
-.result.green { border-color: #15803d; }
-.result.red { border-color: #b91c1c; }
+textarea { width: 100%; min-height: 4rem; font: inherit; box-sizing: border-box; border: 1px solid #33210f; border-radius: 0; background: #e8e2d1; color: inherit; }
+.result { background: #e8e2d1; padding: 1rem; border: 1px solid #33210f; border-top: 10px solid; box-shadow: 4px 4px 0 rgb(51 33 15 / 0.2); }
+.result.green { border-top-color: #14532a; }
+.result.red { border-top-color: #8f1010; }
 .ask { font-weight: 700; font-size: 1.1rem; }
 dl { display: grid; gap: 0.15rem; margin: 0; }
-dt { color: #4b5563; font-size: 0.9rem; }
+dt { color: #4d3b28; font-size: 0.9rem; }
 dd { margin: 0 0 0.5rem; }
 .big { font-size: 1.5rem; font-weight: 700; overflow-wrap: anywhere; }
 .trace { padding-left: 1.2rem; font-size: 0.9rem; }
-.trace .ok { color: #166534; }
-.trace .bad { color: #b91c1c; font-weight: 700; }
-.meta { color: #4b5563; font-size: 0.9rem; margin: 0; }
-.warn { background: #fef3c7; padding: 0.6rem; border-radius: 8px; font-size: 0.9rem; }
+.trace .ok { color: #14532a; }
+.trace .bad { color: #8f1010; font-weight: 700; }
+.meta { color: #4d3b28; font-size: 0.9rem; margin: 0; }
+.warn { background: #e6d391; border: 1px dashed #33210f; padding: 0.6rem; font-size: 0.9rem; }
