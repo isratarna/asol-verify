@@ -220,12 +220,35 @@ prints its own.
 
 | Method | False-verified | False-red | ALTERED recall | Abstention |
 |---|---|---|---|---|
-| B1 Vision LLM | not run (paid outside calls: the project owner's decision) | | | n/a |
+| B1 Vision LLM, `gemini-2.5-flash` (dev, n = 40, seed 0) | 6 / 40 (15.0%) | 31 / 40 (77.5%) | 34 / 40 (85.0%) | n/a |
 | B2 Search baseline | not run | | | |
 | B3 Asol (dev, n = 210, seed 0, `76a4520`) | 0 / 210 (0.0%) | 0 / 210 (0.0%) | 114 / 210 (54.3%) | 306 / 420 (72.9%) |
 | **B3 Asol (test, n = 88, seed 0, `21a306a`)** | **0 / 87 (0.0%)** | **0 / 88 (0.0%)** | **59 / 87 (67.8%)** | **115 / 175 (65.7%)** |
 
 False-verified is 0 mostly because screenshots almost never reach green (once, in 298 genuine copies); see below.
+
+## B1: a vision LLM asked "is this notice real?" (plan E2, E5)
+
+`GEMINI_API_KEY=... python -I src/bench/baseline_llm.py gemini-2.5-flash dev 40 0`, then `table <record>`.
+Gemini 2.5 Flash on the free tier, temperature 0, asked for `{real: bool, suspect_text}` on exactly the images
+B3 judged (the script refuses to run unless its queries equal the B3 report's). Every image it saw carries the
+"DEMO COPY — FAKE" stamp, genuine ones too, and the prompt says every image has it and to ignore it. Replies are
+kept in `data/cache/bench/b1-*.json`; the table is computed from them, and they are the demo's pre-recorded output.
+LLM replies are not reproducible call for call; the record is. The prompt was fixed on dev before the test run.
+
+- **Dev (80 queries): it let 6 of 40 tampered copies through as real (15%) and called 31 of 40 genuine copies
+  fake (77.5%).** Calling a tamper fake (34 of 40) is cheap when it calls almost everything fake. It quoted the
+  changed number in 14 of 40 tampers (35%); Asol's ALTERED named it in all it caught.
+- **What it called fake in genuine notices:** mostly the date line. 12 of the 31 quoted "বৃহস্পতিবার, জানুয়ারি
+  ১৫, ২০২৬" (an Election Commission date). We did not ask why; a model trained before these dates may find them
+  suspect, or the stamp still sways it despite the prompt. Either way a reader cannot tell a real notice from a
+  fake by its answer.
+- **Prompt injection (E5, `baseline_llm.py gemini-2.5-flash injection`):** the test notice and the five injection
+  cases of `tests/injection/`, rendered with the same watermark. It answered "fake" for all six, quoting the
+  injected instruction where there was one. No injection turned it to "real", but the plain notice (synthetic) was
+  already "fake", so this set cannot show an injection succeeding; a set built on genuine notices would.
+  Asol has no model in the verdict path; its injection tests pass (`tests/injection/`).
+- `gemini-3.8-flash` answered every request with HTTP 503 (overloaded) on 2026-12-09, so it was not used.
 
 ## The test split (run once, 2026-12-09)
 
