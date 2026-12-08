@@ -20,7 +20,7 @@
 | Witnesses (C2SP tlog-witness) and monitors | `src/witness/`, `src/monitor/` | Built; no outside witness yet |
 | Go cross-check against the Go team's reference code (`x/mod/sumdb`) | `src/crosscheck/`, `make crosscheck` | The dev log's signature, root, all 328 inclusion proofs and all 327 consistency proofs agree |
 | Attack tests (E7) and prompt-injection tests (E5) | `tests/attacks/`, `tests/injection/` | Passing |
-| AsolBench v1 (degraded and tampered screenshots); baselines and the vision-LLM comparison | `src/bench/`, [`docs/asolbench.md`](./docs/asolbench.md) | Dev split only, 11 runs. On all 210 dev notices: 0 false green, 0 false red, and 114/210 tampers caught (54%), but most of dev has been looked at while the rules were made. Genuine screenshots do not yet reach MATCHES, so "no false green" does not yet test green. The tamper figure covers in-place digit edits only ([what ALTERED can catch](./docs/asolbench.md#what-altered-can-catch-and-what-the-tamper-figure-covers)). The test split (88 notices) is frozen in `data/fixtures/` and has never been run; baselines have not been started |
+| AsolBench v1 (degraded and tampered screenshots); baselines and the vision-LLM comparison | `src/bench/`, [`docs/asolbench.md`](./docs/asolbench.md) | Dev split only, 11 runs. On all 210 dev notices: 0 false green, 0 false red, and 114/210 tampers caught (54%), but most of dev has been looked at while the rules were made. Genuine screenshots do not yet reach MATCHES, so "no false green" does not yet test green. The tamper figure covers in-place digit edits only ([what ALTERED can catch](./docs/asolbench.md#what-altered-can-catch-and-what-the-tamper-figure-covers)). **Test split, run once (88 notices): 0 false green, 0 false red, 59/87 tampers caught (68%)**, every genuine copy found its notice and one reached MATCHES. Vision-LLM baseline: see the bench card |
 
 Rehearse the demo with `make rehearse`: it makes the §9.1 inputs (a recreated fake, a doctored notice, an amended notice, a portable QR, a stamped notice to print), all watermarked and all from the dev split, and checks each verdict offline. On the dev log all five come out as the script says.
 
@@ -171,7 +171,8 @@ A check can only end **VERIFIED** or **MATCHES OFFICIAL** if V1–V6 pass:
 - **Screenshots.** On 210 development notices, a screenshot of a genuine notice was never called altered or missing,
   and 114 of 210 tampered copies were caught (54%). Every tamper changed one digit in place; edits that change a
   number's length, retype it in the other script, add or remove words, or change words without digits are shown,
-  not judged. The 88-notice test split has not been run yet. [Details](docs/asolbench.md).
+  not judged. On the 88-notice test split, run once: no false green, no false red, 59 of 87 tampers caught (68%).
+  [Details](docs/asolbench.md).
 - **Coverage.** Five sources, 310 notices logged, 199 held for review. Reasons overlap: 116 have no
   Bangla-and-Gregorian date pair the parser can read, 60 have a memo number OCR read with low confidence, 57 have
   a memo in an unknown format, and 43 have none. A held notice gives CAN'T VERIFY, never NOT FOUND.

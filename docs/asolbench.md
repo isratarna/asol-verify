@@ -213,7 +213,7 @@ but words differ, the app leads with the evidence, "Official notice found — co
 notice, its source, and every place the copy differs. It says neither real nor fake. The API verdict stays
 CAN'T VERIFY.
 
-## Plan §6.3 (dev only; the test split and the baselines have not been run)
+## Plan §6.3
 
 `python -I src/bench/asolbench.py table data/cache/bench/dev-n210-s0-76a4520.json` prints the Asol row. Every run
 prints its own.
@@ -223,8 +223,29 @@ prints its own.
 | B1 Vision LLM | not run (paid outside calls: the project owner's decision) | | | n/a |
 | B2 Search baseline | not run | | | |
 | B3 Asol (dev, n = 210, seed 0, `76a4520`) | 0 / 210 (0.0%) | 0 / 210 (0.0%) | 114 / 210 (54.3%) | 306 / 420 (72.9%) |
+| **B3 Asol (test, n = 88, seed 0, `21a306a`)** | **0 / 87 (0.0%)** | **0 / 88 (0.0%)** | **59 / 87 (67.8%)** | **115 / 175 (65.7%)** |
 
-False-verified is 0 only because screenshots cannot reach green at all yet; see below.
+False-verified is 0 mostly because screenshots almost never reach green (once, in 298 genuine copies); see below.
+
+## The test split (run once, 2026-12-09)
+
+`python -I src/bench/asolbench.py test 88 0` at commit `21a306a`, a clean tree, with the rules as they were for
+run 11. It was run once and nothing was changed after it. (A first start on 2026-12-08 was cut off by a restart
+before it printed anything.) Report: `data/cache/bench/test-n88-s0-21a306a.json`.
+
+- **No false green, no false red.** None of the 87 tampered copies got a green verdict; none of the 88 genuine
+  copies was called altered or missing. One notice had no confidently read digit word, so it has no tampered copy.
+- **ALTERED caught 59 of 87 tampers (67.8%), each naming the changed number.** The other 28 got CAN'T VERIFY with
+  the differing words shown. This is higher than dev (54.3%): the test split is the latest 30% of each office's
+  notices, and newer PDFs are cleaner. It is a figure for one-digit, in-place edits only (next section).
+- **Every genuine copy found its own notice (88 of 88).** One reached MATCHES OFFICIAL, the first genuine
+  screenshot to do so in any run: its only difference was one word OCR read at 66% without its first letter
+  ("অংশগ্রহণকারী" as "ংশগ্রহণকারী"), no digits involved. The other 87 got CAN'T VERIFY ("compare it
+  yourself"), as on dev. So zero false-verified still says little about green: green was given once.
+- **Anchor ablation** (ALTERED caught at ANCHOR 0 / 1 / 2 / 3): 59 / 59 / 46 / 41, with no false red or false
+  green at any setting. The shipped setting, 1, catches as many as 0.
+- **Abstentions:** 112 "possible difference, compare yourself", 2 "words differ", 1 "no unique match" (a
+  Cabinet Division notice near-identical to another).
 
 ## What ALTERED can catch, and what the tamper figure covers
 
@@ -247,7 +268,7 @@ notice was altered on OCR noise.
   once screenshots can reach MATCHES. If green is redefined (see the table above), false-verified becomes the
   number that counts. The tamper set would then need edits without digits as well, such as "বন্ধ" changed to
   "খোলা" or a changed name; today every tamper changes one digit.
-- **A genuine screenshot never reaches MATCHES OFFICIAL.** OCR at 110 dpi and OCR of the 300 dpi original disagree
+- **A genuine screenshot almost never reaches MATCHES OFFICIAL** (none of 210 on dev, 1 of 88 on test). OCR at 110 dpi and OCR of the 300 dpi original disagree
   on some words in every notice, and the matcher refuses to call any differing word harmless. The image path is
   therefore mostly a "compare it yourself" tool: it finds the right notice and shows the differing words. It is not
   a green-light machine. This is the main open problem for the image path. It will not be tuned away on test.
