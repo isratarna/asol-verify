@@ -72,7 +72,8 @@ def memo_text(store, query):
     lines = []
     for r in found:
         _, in_force = store.status_as_of(r["notice_id"], time.strftime("%Y-%m-%d"))
-        state = "কার্যকর · in force" if in_force else f"কার্যকর নয় · not in force ({r['status_reason'] or 'expired'})"
+        reason = f" ({r['status_reason']})" if r["status_reason"] else ""
+        state = "কার্যকর · in force" if in_force else f"কার্যকর নয় · not in force{reason}"
         lines += [f"✅ {r['memo_no']} ({r['issued_on']}) · {state}", r["source_url"]]
     for r in held:
         lines += [f"⏳ যাচাইয়ের অপেক্ষায় · held for review: {r['source_url']}"]
