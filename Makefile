@@ -48,6 +48,6 @@ rehearse:   ## make the demo's inputs (watermarked) from the dev log and check e
 
 pages:      ## the GitHub Pages site in site/dist: the pages and demo files at the root, the offline verifier under verify/
 	rm -rf site/dist && mkdir -p site/dist/img site/dist/demo
-	cp site/*.html site/style.css site/dist/ && touch site/dist/.nojekyll
+	cp site/*.html site/*.css site/*.js site/dist/ && touch site/dist/.nojekyll
 	cp docs/screenshots/*.png site/dist/img/ && cp docs/demo/* site/dist/demo/ && cp docs/demo/receipt.png site/dist/
 	cd src/verifier-pwa && npx vite build --base=/asol-verify/verify/ --outDir ../../site/dist/verify

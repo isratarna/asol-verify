@@ -56,10 +56,18 @@ Tests: `python -m unittest discover -s tests` (180), `npm test` in `src/verifier
 13. **SafeSpace Hacks submission (2026-12-09):**
     - `SUBMISSION.md` holds the paste-ready Devpost fields and the video script.
     - Screenshots are in `docs/screenshots/` and the demo inputs in `docs/demo/`.
-    - The public website (`site/`) is at the Pages root: a front page, how it works and the evidence, in the
-      aged-newspaper style, with system fonts and no outside requests. The offline verifier is under `verify/`, with
-      base `/asol-verify/verify/`. `receipt.png` stays at the root, and the demo inputs are under `demo/`.
-    - The site was tested locally under the `/asol-verify/` prefix at 1366 px and 375 px.
+    - The public website (`site/`) is at the Pages root. It has three pages: Home, How it works and Evidence.
+      - The owner asked for an animated, English-first site with a real navigation bar, and no newspaper gimmicks
+        such as "Vol. I" or "Hackathon edition".
+      - It is styled as aged paper. `site/app.js` adds the motion: the hero demo (a made-up notice that is clearly
+        labelled as an illustration), scroll reveals, count-ups, the airplane-mode demo, scrollytelling, the
+        Merkle tree and the lightbox. Motion is switched off for readers who ask for less.
+      - It uses system fonts only and makes no outside requests.
+      - The offline verifier is under `verify/`, with base `/asol-verify/verify/`. `receipt.png` stays at the root,
+        and the demo inputs are under `demo/`.
+    - The site was checked locally under the `/asol-verify/` prefix:
+      - at 1440 px and 390 px, scrolling like a visitor (a Chrome DevTools script);
+      - with no script errors and no sideways overflow.
     - The submission repo is `isratarna/asol-verify`, as `origin`, with the full history and the real commit dates.
       The owner asked to backdate the commits into the build window; that was declined. The old repo is the
       `statute-ledger` remote.
