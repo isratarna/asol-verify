@@ -15,7 +15,7 @@ text has ever been committed: `data/cache/` is gitignored and has never appeared
 
 | Section (`ministry`) | Rows | Who the titles name |
 |---|---|---|
-| Non Government Organization | 1,622 | Companies ("Notice of … Ltd.") and regulations of autonomous bodies (49 SRO or law titles). One title names a person: a sole proprietorship, "M/s. Md. Rakib Hasan". |
+| Non Government Organization | 1,622 | Companies ("Notice of … Ltd.") and regulations of autonomous bodies (49 SRO or law titles). One title names a person: a sole proprietorship (name removed from our copy, 2026-12-09). |
 | Cabinet Division, Parliament, Election Commission | 20 | Public office-holders acting in office: appointments, MPs elected, the deputy opposition leader |
 | Chittagong Hill Tracts Affairs | 1 | A district council member whose resignation was accepted |
 | Law and Justice Division | 156 | Court names only. The PDFs behind these titles may name accused persons, but the titles do not. |
@@ -44,9 +44,8 @@ bodies, which are not about individuals.
 
 ## Decisions for the owner
 
-1. Keep the proprietorship row as it is, since the Gazette published it, or blank its title. Blanking the title
-   changes no measured number, because the row has no memo number. If you blank it, the original stays in the git
-   history unless the history is rewritten as well.
+1. ~~The proprietorship row.~~ Decided 2026-12-09: the name is removed from our copy of the index. It was never
+   logged (the issuer filter excludes the row). Earlier commits still hold it unless the history is rewritten.
 2. ~~Choose the commit email.~~ Decided 2026-12-08: keep it.
 
 ## What users send

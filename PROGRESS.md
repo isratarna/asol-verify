@@ -46,7 +46,7 @@ Tests: `python -m unittest discover -s tests` (180), `npm test` in `src/verifier
 9. **Telegram bot token,** if the bot should go live (`TELEGRAM_BOT_TOKEN`, `make bot`).
 10. **litewitness interop: done (2026-12-09, owner allowed WSL).** It cosigns our checkpoint and the verifier
     accepts it (SECURITY.md). The binaries are built in a temporary folder; rebuild with `go build` if it is gone.
-11. User test (E9): the form is `docs/user-test-form.gs` (run it at script.google.com). Earlier open items: interviews and event rules; the Gazette proprietorship row (privacy review, decision 1).
+11. User test (E9): the form is `docs/user-test-form.gs` (run it at script.google.com). Earlier open items: interviews and event rules; the Gazette proprietorship row: name removed (privacy review).
     The portal-office confidence floor: decided, stays 80 (docs/phase0-survey.md).
 
 12. **Blackletter masthead:** the web app and verifier now have an aged-newspaper theme from system fonts. The
