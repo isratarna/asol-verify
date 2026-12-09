@@ -33,7 +33,7 @@
       <span class="kicker reveal">Evidence</span>
       <h1 class="split">Measured once. <em>Reported plainly.</em></h1>
       <p class="lede reveal" style="--d:3">On a held-out test set, Asol passed no fake as genuine and called no genuine
-        notice fake. Here is how we measured it, how a vision LLM did on the same images, and what the numbers don't show.</p>
+        notice fake. Here is how we measured it, how a vision LLM did on the same test, and what the numbers don't show.</p>
     </div>
   </section>
 
@@ -56,8 +56,8 @@
       </div>
       <div class="grid3">
         <div class="tile reveal" style="--d:0"><div class="ic" aria-hidden="true">❄</div><h3>Held-out notices</h3><p>88 logged notices we never tuned on: the latest 30% from each office, frozen before the run. The test ran once, on 9 December 2026, and nothing changed after it.</p></div>
-        <div class="tile reveal" style="--d:1"><div class="ic" aria-hidden="true">✂</div><h3>Two copies each</h3><p>A genuine copy, shrunk and compressed like a chat-app screenshot, and a tampered copy with one digit changed in place. Every image is stamped "DEMO COPY — FAKE".</p></div>
-        <div class="tile reveal" style="--d:2"><div class="ic" aria-hidden="true">⚖</div><h3>Same images for both</h3><p>Gemini 2.5 Flash at temperature 0 saw exactly the 175 images Asol checked. It was told about the watermark and asked to ignore it.</p></div>
+        <div class="tile reveal" style="--d:1"><div class="ic" aria-hidden="true">✂</div><h3>Two copies each</h3><p>A genuine copy, shrunk and compressed like a chat-app screenshot, and a tampered copy with one digit changed in place, stamped "DEMO COPY — FAKE".</p></div>
+        <div class="tile reveal" style="--d:2"><div class="ic" aria-hidden="true">⚖</div><h3>Same test for both</h3><p>Gemini 2.5 Flash at temperature 0 saw the same 175 copies Asol checked, with the genuine ones stamped too so the stamp gave nothing away. It was told about the watermark and asked to ignore it.</p></div>
       </div>
     </div>
   </section>
@@ -112,7 +112,7 @@
             verify", with the differences shown.</div></details>
         <details><summary>Genuine screenshots almost never turn green <i aria-hidden="true"></i></summary>
           <div class="body">One of 88 genuine screenshots reached MATCHES OFFICIAL. The other 87 got "compare it
-            yourself". Only the original file or its QR receipt can earn VERIFIED, so "zero false green" says little
+            yourself". Only the original file can earn VERIFIED (a QR receipt gets its own check), so "zero false green" says little
             about green.</div></details>
         <details><summary>The diff is noisy <i aria-hidden="true"></i></summary>
           <div class="body">Next to the real change, the comparison also lists words that OCR misread on either side,

@@ -713,8 +713,9 @@ with every run, is [asolbench.md](asolbench.md).
 - **Split:** for each office, the latest 30% of notices by issue date form the test split. The rules were tuned on
   the rest (dev) only. The test split was frozen, run once on 9 December 2026 at commit `21a306a`, and nothing was
   changed after it.
-- **Baseline:** Gemini 2.5 Flash, at temperature 0, saw exactly the same 175 test images and was asked whether each
-  notice is real. It was told about the watermark and asked to ignore it.
+- **Baseline:** Gemini 2.5 Flash, at temperature 0, saw the same 175 test cases (the same notices and the same edits)
+  and was asked whether each notice is real. Its genuine copies were stamped too (Asol's were not), so the stamp
+  could not give the fakes away. It was told about the watermark and asked to ignore it.
 
 ### 10.2 Results on the test split (88 notices, run once)
 

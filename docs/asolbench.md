@@ -18,7 +18,7 @@ and is rebuilt from the log). It records the split hash, the OCR fingerprint, th
   app. Expected verdict: MATCHES OFFICIAL, or NOT CURRENT.
 - **TAMPERED:** one word that OCR read at confidence 90 or more and that holds digits gets one digit changed. The
   new word is painted into the old word's box (Nirmala font, sized to fit). The page is stamped "DEMO COPY — FAKE"
-  and degraded the same way. Expected verdict: ALTERED, with the changed word in the diff.
+  (genuine copies are not, so here the stamp is text only tampered copies carry) and degraded the same way. Expected verdict: ALTERED, with the changed word in the diff.
 - **Split:** per issuer, by issue date. The latest 30% are test. The split is computed from the log, so it changes
   when the log is rebuilt:
   - runs 1 and 2: dev 187, test 78, hash `5dcc6380c8cce288`;
@@ -231,18 +231,18 @@ False-verified is 0 mostly because screenshots almost never reach green (once, i
 ## B1: a vision LLM asked "is this notice real?" (plan E2, E5)
 
 `GEMINI_API_KEY=... python -I src/bench/baseline_llm.py gemini-2.5-flash dev 40 0`, then `table <record>`.
-Gemini 2.5 Flash on the free tier, temperature 0, asked for `{real: bool, suspect_text}` on exactly the images
+Gemini 2.5 Flash on the free tier, temperature 0, asked for `{real: bool, suspect_text}` on the same cases
 B3 judged (the script refuses to run unless its queries equal the B3 report's). Every image it saw carries the
-"DEMO COPY — FAKE" stamp, genuine ones too, and the prompt says every image has it and to ignore it. Replies are
+"DEMO COPY — FAKE" stamp, genuine ones too (B3's genuine copies carry none), and the prompt says every image has it and to ignore it. Replies are
 kept in `data/cache/bench/b1-*.json`; the table is computed from them, and they are the demo's pre-recorded output.
 LLM replies are not reproducible call for call; the record is. The prompt was fixed on dev before the test run.
 
 - **Dev (80 queries): it let 6 of 40 tampered copies through as real (15%) and called 31 of 40 genuine copies
   fake (77.5%).** Calling a tamper fake (34 of 40) is cheap when it calls almost everything fake. It quoted the
   changed number in 14 of 40 tampers (35%); Asol's ALTERED named it in all it caught.
-- **Test (175 queries, the same images as B3's test run): it let 16 of 87 tampered copies through as real (18.4%)
+- **Test (175 queries, the same cases as B3's test run): it let 16 of 87 tampered copies through as real (18.4%)
   and called 66 of 88 genuine copies fake (75.0%).** It quoted the changed number in 16 of 87 tampers (18.4%).
-  On the same images Asol let none through, called no genuine copy fake, and named the changed number in all 59 it
+  On the same cases Asol let none through, called no genuine copy fake, and named the changed number in all 59 it
   caught. 28 replies first failed with HTTP 503 and were asked again; none is missing.
 - **What it called fake in genuine notices:** mostly the date line. 12 of the 31 quoted "বৃহস্পতিবার, জানুয়ারি
   ১৫, ২০২৬" (an Election Commission date). We did not ask why; a model trained before these dates may find them

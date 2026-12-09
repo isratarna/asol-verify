@@ -182,7 +182,8 @@ A check can only end **VERIFIED** or **MATCHES OFFICIAL** if the match is unique
 - That an official channel wasn't hacked: we record what it published, with timestamps, and flag anomalies.
 - That a screenshot or photo is genuine. Asol finds the official notice and shows every place your copy differs; it
   says ALTERED only for a number changed in place that both readings saw clearly, and never says a photo is real.
-  Only the exact logged file (or its QR receipt) earns VERIFIED.
+  Only the exact logged file earns VERIFIED; a QR receipt gets its own check, which shows whether its notice is in
+  the log.
 
 ## Known limitations (measured on the development data)
 

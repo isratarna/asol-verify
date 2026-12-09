@@ -80,10 +80,10 @@ Tests: `python -m unittest discover -s tests` (180), `npm test` in `src/verifier
     - 2026-12-10: README, SUBMISSION, the bench card, the threat model, the MCP instructions and the Telegram /memo
       reply now follow the code, and the README links `docs/overview.md`, which was written against it. The watermark text
       on the site was fixed in `site/` only: Pages needs a rebuild to show it.
-14. **Bench stamp wording:** the Evidence page says every bench image is stamped and that both systems saw the same
-    images. In AsolBench (B3) only tampered copies carry the stamp (`src/bench/asolbench.py`, lines 134 and 141); the
-    Gemini baseline (B1) stamps genuine copies too. So in B3 the stamp is a difference only fakes have. Reword, or
-    accept it as a known limit: the test split must not be rerun (item 1).
+14. **Bench stamp (known limit):** in AsolBench (B3) only tampered copies carry the "DEMO COPY — FAKE" stamp
+    (`src/bench/asolbench.py`, lines 134 and 141); the Gemini baseline (B1) stamps genuine copies too. The docs and
+    the site now say so. Whether the stamp text kept any tampered copy from a false green is unmeasured, and the test
+    split must not be rerun (item 1).
 
 ## Can be done without the owner (next candidates)
 

@@ -79,8 +79,8 @@ fake as genuine and no genuine notice as fake on the held-out test split (88 not
   59 of 87 such tampers on the test split (68%). Other edits are shown side by side but not judged.
 - **The diff is noisy.** Next to the real change, it also lists words that OCR misread on either side, marked
   "unclear" ([screenshot](docs/screenshots/03-altered.png)).
-- **Screenshots of genuine notices almost never get a green verdict.** Only the original file or its QR receipt
-  can earn VERIFIED.
+- **Screenshots of genuine notices almost never get a green verdict.** Only the original file can earn VERIFIED;
+  a QR receipt gets its own check, which shows whether its notice is in the log.
 - **The witnesses are not independent yet.** Both run on our own machine. They are not yet run by fact-checkers
   or newsrooms.
 - **Coverage is small.** Five sources, with 310 notices logged and 199 held for review. A held notice gives
