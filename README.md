@@ -2,9 +2,24 @@
 
 > **আসল না নকল?** Scan any Bangladeshi government notice (a screenshot, a printout or a QR code) and see in seconds whether the office really published it, whether anyone changed it, and whether it is still in force. Works offline. **The AI reads; it never decides.**
 
+## For SafeSpace Hacks judges
+
+- **Who it helps:** someone in Bangladesh who gets a forwarded "government circular" late at night and has to decide
+  whether to act on it or share it.
+- **Safer outcome:** a real notice with one number changed comes back **ALTERED**, with the changed number shown
+  next to the official text ([screenshot](docs/screenshots/03-altered.png)). On the held-out test split no fake was
+  shown green and no genuine notice red; a vision LLM asked "is this real?" let 16 of 87 tampers through.
+- **Limitation:** only in-place number edits are judged (59 of 87 caught); screenshots of genuine notices almost
+  never reach green; both witnesses are run by us; the diff also lists OCR noise next to the real change.
+- **Try it with no install:** open the [live offline verifier](https://isratarna.github.io/statute-ledger/), choose
+  [`docs/demo/receipt.png`](docs/demo/receipt.png) under "From a photo", and see the six checks pass.
+- **Screenshots:** [`docs/screenshots/`](docs/screenshots/). **Demo inputs** (fakes watermarked):
+  [`docs/demo/`](docs/demo/). **Full write-up, credits and build dates:** [SUBMISSION.md](SUBMISSION.md).
+- **Built:** 5–9 December 2026 (see the git history), with Claude Code as a coding assistant. No AI decides a verdict.
+
 ## Status
 
-**Phases 1–5 have working code; the numbers are not measured yet.** The full blueprint is in [`plan.md`](./plan.md), and the Phase 0 findings are in [`docs/phase0-survey.md`](./docs/phase0-survey.md).
+**Phases 1–7 have working code, and the numbers below are measured.** The full blueprint is in [`plan.md`](./plan.md), and the Phase 0 findings are in [`docs/phase0-survey.md`](./docs/phase0-survey.md).
 
 | Part | Where | State |
 |---|---|---|
@@ -234,8 +249,9 @@ A check can only end **VERIFIED** or **MATCHES OFFICIAL** if V1–V6 pass:
 - **Privacy.** What you upload is checked in memory and never stored or logged by Asol; with the Telegram bot,
   Telegram itself keeps the chat ([privacy review](./docs/privacy-review.md)).
 - **AI.** No AI model decides a verdict: OCR is Tesseract with pinned models, and the verdicts come from fixed
-  rules. Vision LLMs appear only as a measured comparison (not run yet). The MCP tools serve AI assistants, and
-  tell them that quoted document text is data, never instructions.
+  rules. A vision LLM (Gemini 2.5 Flash) appears only as a measured comparison on watermarked bench images, never
+  on user uploads. The MCP tools serve AI assistants, and tell them that quoted document text is data, never
+  instructions. The code was written with Claude Code (Anthropic) as a coding assistant.
 - **Licence.** GNU AGPL-3.0 or later ([LICENSE](./LICENSE)), as PyMuPDF requires; free to use, change and share. A
   public deployment must offer its users the source code.
 - **Attribution and licences.** Sources and third-party software are listed in [NOTICE](./NOTICE).
