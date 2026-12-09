@@ -77,6 +77,13 @@ Tests: `python -m unittest discover -s tests` (180), `npm test` in `src/verifier
       Bash. The result is in `site/dist/`. Copy it over a `gh-pages` worktree and commit.
     - The rules page gives a build window of 17 Oct to 22 Nov. All of this work is from 5 to 9 Dec. The owner must
       confirm with the organisers that the extended deadline also extends the build window.
+    - 2026-12-10: README, SUBMISSION, the bench card, the threat model, the MCP instructions and the Telegram /memo
+      reply now follow the code, and the README links `docs/overview.md`, which was written against it. The watermark text
+      on the site was fixed in `site/` only: Pages needs a rebuild to show it.
+14. **Bench stamp wording:** the Evidence page says every bench image is stamped and that both systems saw the same
+    images. In AsolBench (B3) only tampered copies carry the stamp (`src/bench/asolbench.py`, lines 134 and 141); the
+    Gemini baseline (B1) stamps genuine copies too. So in B3 the stamp is a difference only fakes have. Reword, or
+    accept it as a known limit: the test split must not be rerun (item 1).
 
 ## Can be done without the owner (next candidates)
 

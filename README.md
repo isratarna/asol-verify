@@ -16,6 +16,8 @@
   [`docs/demo/receipt.png`](docs/demo/receipt.png) under "From a photo", and see the six checks pass.
 - **Screenshots:** [`docs/screenshots/`](docs/screenshots/). **Demo inputs** (fakes watermarked):
   [`docs/demo/`](docs/demo/). **Full write-up, credits and build dates:** [SUBMISSION.md](SUBMISSION.md).
+- **Detailed overview:** [`docs/overview.md`](docs/overview.md): what Asol does, what it solves and how each part
+  works, step by step, checked against the code.
 - **Built:** 5–9 December 2026 (see the git history), with Claude Code as a coding assistant. No AI decides a verdict.
 
 ## Status
@@ -25,7 +27,7 @@
 | Part | Where | State |
 |---|---|---|
 | Polite collector, OCR with pinned models, canonical text | `src/collect/`, `src/normalize/` | Built; 486 cached PDFs from 5 sources |
-| Notice compiler (memo, dual date, type, CANCELS) and engine invariants V2, V3, V4, V6 | `src/compiler/`, `src/engine/` | Built; rules only, no LLM |
+| Notice compiler (memo, dual date, type, CANCELS, AMENDS) and engine invariants V2, V3, V4, V6 | `src/compiler/`, `src/engine/` | Built; rules only, no LLM |
 | Bitemporal store, Merkle log, signed checkpoints, QR receipts | `src/ledger/` | Built. The dev log (`make ingest`, from the cached PDFs) holds 310 notices in 328 leaves, and replays to the same root. 199 more are held for review, 116 of them for printing no Bangla-and-Gregorian date pair that the parser can read |
 | Matcher with the six verdicts, HTTP API, Bangla-first web app | `src/match/`, `src/api/`, `src/web/` | Built; thresholds not yet tuned on real data. An uploaded image with an Asol QR receipt is also checked on the cryptographic path, in the browser, with the offline verifier's code (not yet seen in a browser). A stamped PDF carries its receipt as an embedded file too, which the server verifies the same way; its OCR verdict next to that stays CAN'T VERIFY, because the caption and the re-rendered page differ from the logged text |
 | MCP tools `verify_notice`, `lookup_memo`, `notice_status` for AI assistants and newsroom tools | `src/api/mcp_server.py`, `make mcp` | Built (stdio). Tried end to end with the MCP client library on the dev log; not yet with an outside assistant |
@@ -60,14 +62,14 @@ Every check returns exactly one verdict, with evidence: the official text, its s
 
 | Verdict | Meaning |
 |---|---|
-| ✅ **VERIFIED** | An exact match to a logged official notice, proven against a witnessed checkpoint (QR stamp, pasted text or original PDF) |
-| ✅ **MATCHES OFFICIAL** | A screenshot or photo matched to one logged notice, with every critical field identical. The official text is shown so you can compare |
-| 🟡 **NOT CURRENT** | Genuine, but cancelled, amended or expired. Shows by which notice and from when |
-| 🔴 **ALTERED** | Matches a logged notice except for specific words, which are highlighted |
+| ✅ **VERIFIED** | The uploaded PDF is byte for byte a file in the log, proven against a witnessed checkpoint with its inclusion proof. Only the original file earns it; a QR receipt gets its own step-by-step check |
+| ✅ **MATCHES OFFICIAL** | A screenshot, photo or pasted text matched to one logged notice: no number differs, and any other difference is a word OCR read with low confidence. The official text is shown so you can compare |
+| 🟡 **NOT CURRENT** | Genuine, but a later logged notice cancelled or amended it. Shows which notice, and from when |
+| 🔴 **ALTERED** | Matches a logged notice except for a number changed in place, which is shown next to the official text |
 | 🔴 **NOT FOUND** | The claimed office is monitored, but has no such notice as of the latest checkpoint |
 | ⚪ **CAN'T VERIFY** | Office not monitored, image unreadable, or a check failed. The reason is shown |
 
-**Red flags** (shown, never decisive): the Bangla and English dates disagree, the weekday doesn't match the date, the memo number's format or year looks wrong, or day counts don't add up.
+**Red flags** (shown, never decisive): the Bangla and English dates disagree, or the weekday doesn't match the date.
 
 > **Verified means "this office published this exact text".** It never means the content is true, lawful or wise.
 
@@ -75,34 +77,34 @@ Every check returns exactly one verdict, with evidence: the official text, its s
 
 ## How it works
 
-Asol is a deterministic, fail-closed pipeline. **The AI never decides and never writes**: OCR and the LLM only read text and point at token ranges in it. Verdicts come from deterministic checks against a transparency log that independent witnesses (fact-checkers, newsrooms, universities) cosign. A better-looking fake still isn't in the log.
+Asol is a deterministic, fail-closed pipeline. **The AI never decides and never writes**: the only model is OCR (Tesseract), which reads characters off the page. The compiler and the matcher are fixed rules, and every value they extract is a span of the notice's own text. Verdicts come from deterministic checks against a transparency log that witnesses cosign: two local witnesses today, with fact-checkers, newsrooms and universities as the aim. A better-looking fake still isn't in the log. Every step is explained in [`docs/overview.md`](docs/overview.md).
 
 ```mermaid
 flowchart TD
     SRC["Official channels: Bangladesh Gazette, ministry and office websites, education boards"]
-    ISS["13. Issuer console (pilot): stamp notices at source"]
+    ISS["13. QR stamp: a logged notice's PDF with its receipt below page 1"]
     COL["1. Collector: polite crawl, raw bytes, source hashes"]
-    NORM["2. Normaliser: legacy Bangla fonts to Unicode, OCR, canonical text"]
-    COMP["3. Notice compiler: rules first, span-pointer LLM fallback"]
-    ENG["4. Deterministic engine + invariants V1-V8"]
-    CANT["CAN'T VERIFY (reason) to review queue"]
+    NORM["2. Normaliser: render every page, OCR with pinned models, canonical text"]
+    COMP["3. Notice compiler: rules only, no LLM"]
+    ENG["4. Engine: invariants V2, V3, V6 and OCR gates, fail closed"]
+    CANT["Held for review: never logged, a match gives CAN'T VERIFY"]
     BT["5. Bitemporal store: in force when x known when"]
     TLOG["6. Transparency log: Merkle tree, signed checkpoints, tiles"]
-    WIT["7. Witnesses xN: fact-checkers, newsrooms, universities"]
+    WIT["7. Witnesses: cosign checkpoints, two local today"]
     MON["8. Monitors: re-fetch sources, check consistency"]
-    USER["Citizen: screenshot, photo, printout, memo number"]
-    WEB["11. Web app: verdict, diff, timeline, evidence"]
-    API["10. API, MCP tools, chat bots"]
+    USER["Citizen: screenshot, photo, printout, pasted text, memo number"]
+    WEB["11. Web app: verdict, diff, evidence"]
+    API["10. API, MCP tools, Telegram bot"]
     MATCH["9. Matcher: OCR, candidates, diff, verdict"]
     PWA["12. Offline verifier PWA: QR scan, pinned keys, trace"]
 
     SRC -->|polite crawl + local cache| COL
-    ISS --> COL
+    TLOG -->|portable receipt| ISS
     COL --> NORM
     NORM --> COMP
-    COMP -->|Notice IR + Relation IR| ENG
+    COMP -->|Notice IR| ENG
     ENG -->|check fails| CANT
-    ENG -->|accepted + proof object| BT
+    ENG -->|accepted| BT
     BT --> TLOG
     TLOG -->|add checkpoint| WIT
     MON -.->|re-fetch and compare| SRC
@@ -118,35 +120,35 @@ flowchart TD
 
 ### Component breakdown
 
-| # | Component | Responsibility | Planned stack |
+| # | Component | Responsibility | Stack, as built |
 |---|---|---|---|
-| 1 | **Collector** | Polite crawling of official channels, local cache, source hashes | Python, `httpx`, SQLite |
-| 2 | **Normaliser** | Legacy Bangla font (Bijoy) conversion, OCR, canonical text in display and matching forms | `pypdf`/`pdfminer`, Tesseract `ben+eng` |
-| 3 | **Notice compiler** | Parse notices into a typed **Notice IR** (issuer, memo number, dual dates, subject, signatory) and **Relation IR** (`CANCELS`, `AMENDS_WORDS`, `EXTENDS_UNTIL`, `SUPERSEDES`, `REFERS_TO`) | Lark grammars + structured-output LLM that returns token ranges, never strings |
-| 4 | **Engine** | Apply relations deterministically, enforce invariants **V1–V8**, fail closed | Python, token-level diff |
-| 5 | **Bitemporal store** | Valid time (in force) × record time (known when): status as of a date, "what did the record show at 21:14?", history, upcoming | SQLite (or DuckDB) |
+| 1 | **Collector** | Polite crawling of official channels, local cache, source hashes | Python, `httpx`; raw files kept by SHA-256, a JSONL manifest |
+| 2 | **Normaliser** | Render every page and read it with OCR (born-digital, scanned and legacy-font files alike, so no font converter is needed), canonical text in display and matching forms | PyMuPDF, Tesseract `ben+eng` with pinned models |
+| 3 | **Notice compiler** | Parse notices into a typed **Notice IR**: memo number, dual date, type, the dates in the text, and the relations `CANCELS` and `AMENDS`, each field a span of the text. Subject and signatory are not parsed | Python grammars (ReDoS-safe regular expressions), rules only |
+| 4 | **Engine** | Invariants V2, V3 and V6 and the OCR gates before a notice is logged, and V4 before ALTERED; fail closed | Python, token-level LCS diff |
+| 5 | **Bitemporal store** | Valid time (in force) × record time (known when): status as of a date, "what did the record show at 21:14?", history, upcoming | SQLite |
 | 6 | **Transparency log** | Canonical leaves, SHA-256 Merkle tree, Ed25519-signed checkpoints, static tiles | Python, C2SP formats |
-| 7 | **Witnesses** | Independent organisations cosign checkpoints after consistency checks, which stops split views and backdating | Python reference witness (built); Go `litewitness` cosigns this log's checkpoint and the verifier accepts it (`src/witness/litewitness-interop.sh`, SECURITY.md) |
+| 7 | **Witnesses** | Cosign checkpoints after consistency checks, which stops split views and backdating. Two local witnesses run by us today; independent organisations are the aim | Python reference witness (built); Go `litewitness` cosigns this log's checkpoint and the verifier accepts it (`src/witness/litewitness-interop.sh`, SECURITY.md) |
 | 8 | **Monitors** | Re-fetch sources, record edits and removals, check log consistency | Python |
-| 9 | **Matcher** | Screenshot → OCR → candidates → alignment → verdict, with OCR-confidence gates | MinHash/LSH, token diff |
-| 10 | **API, MCP, bots** | `verify_notice`, `lookup_memo`, `notice_status`; Messenger/Telegram bot | `FastAPI`, MCP server |
-| 11 | **Web app** | Upload, verdict, word-level diff, status timeline, evidence panel; Bangla first | React, Vite, TypeScript |
-| 12 | **Offline verifier PWA** | Scan QR stamps in airplane mode, fold inclusion proofs, check log + witness signatures against pinned keys, show a step-by-step trace | TypeScript, `@noble/curves`, `@noble/hashes`, service worker, camera API |
-| 13 | **Issuer console** *(pilot)* | Lets an office stamp its notices at the source with a QR receipt | Python + web UI |
-| 14 | **AsolBench** | Real notices, published fakes (with permission), watermarked synthetic tampering, degraded screenshots, prompt-injection set | Python, `pandas`, `Hypothesis` |
+| 9 | **Matcher** | Screenshot → OCR → candidates → alignment → verdict, with OCR-confidence gates | Word 3-shingle overlap, `difflib` alignment, an independent LCS diff-proof |
+| 10 | **API, MCP, bot** | HTTP API; MCP tools `verify_notice`, `lookup_memo`, `notice_status`; Telegram bot | `FastAPI`, MCP Python SDK, `httpx` |
+| 11 | **Web app** | Upload, verdict, word-level diff, evidence panel, memo lookup; Bangla first | React, Vite, TypeScript |
+| 12 | **Offline verifier PWA** | Scan QR stamps in airplane mode, fold inclusion proofs, check log + witness signatures against pinned keys, show a step-by-step trace | TypeScript, `@noble/curves`, `@noble/hashes`, `jsQR`, service worker, camera API |
+| 13 | **QR stamp** *(first step of an issuer console)* | Puts a logged notice's portable receipt in a strip below page 1 of its PDF, captioned as added by Asol. Issuer keys and a console are not built | Python, PyMuPDF, `segno` |
+| 14 | **AsolBench** | Degraded screenshots of logged notices, watermarked one-digit tampers, a prompt-injection set, a vision-LLM baseline | Python, PyMuPDF |
 
 ### Verification invariants (V1–V8)
 
-A check can only end **VERIFIED** or **MATCHES OFFICIAL** if V1–V6 pass:
+A check can only end **VERIFIED** or **MATCHES OFFICIAL** if the match is unique (V1) and the logged notice still passes V2, V3 and V6. V4 guards ALTERED, V5 guards relations, and V7 and V8 run outside the check:
 
 - **V1 — Unique match:** the input resolves to exactly one logged notice, or to none.
-- **V2 — Structural validity:** the Notice IR validates, and the memo number parses under the issuing office's grammar.
+- **V2 — Structural validity:** the Notice IR has its required fields, and the memo number parses under a known memo grammar.
 - **V3 — Grounded fields:** every extracted value is an exact span of the source text; nothing is generated.
-- **V4 — Diff-proof:** for ALTERED and amendments, the token diff equals exactly the declared differences, computed on a separate code path.
-- **V5 — Relation integrity:** every cancellation or amendment points to exactly one logged notice; no cycles.
-- **V6 — Temporal integrity:** validity intervals are disjoint and ordered, record time only moves forward, and the two calendars agree (or a red flag is raised).
-- **V7 — Source differential *(continuous)*:** monitors classify every change at the source.
-- **V8 — Replay determinism *(CI)*:** rebuilding from the raw cache yields the identical Merkle root.
+- **V4 — Diff-proof:** for ALTERED, the token diff equals exactly the declared differences, computed on a separate code path.
+- **V5 — Relation integrity:** a cancellation or amendment is applied only if it points to exactly one earlier logged notice; no cycles.
+- **V6 — Temporal integrity:** the two calendars agree on the issue date (otherwise the notice is held for review), validity intervals are ordered, and record time only moves forward.
+- **V7 — Source differential *(continuous)*:** monitors classify every change at the source (built and tested; not yet run against the live sites).
+- **V8 — Replay determinism *(`make reproduce`)*:** rebuilding from the raw cache yields the identical Merkle root.
 
 ---
 
@@ -154,21 +156,21 @@ A check can only end **VERIFIED** or **MATCHES OFFICIAL** if V1–V6 pass:
 
 ### Languages & core libraries
 
-- **Backend (Python):** `httpx`, `pypdf`/`pdfminer`, Tesseract OCR, `Lark` / ReDoS-safe regexes, SQLite (or DuckDB), `FastAPI`, `pandas`, `Hypothesis`; optional Z3 for cross-notice consistency checks.
-- **Frontend & offline verifier (TypeScript):** React + Vite for the web app; an installable offline-first PWA (service worker + camera API) using `@noble/curves` and `@noble/hashes` for Ed25519 and SHA-256 in the browser; optional `tesseract.js` for on-device OCR.
+- **Backend (Python):** `httpx`, PyMuPDF, Tesseract OCR with pinned models, ReDoS-safe regular expressions, SQLite, `FastAPI` and `uvicorn`, `cryptography` (Ed25519), `segno` (QR codes), the MCP Python SDK.
+- **Frontend & offline verifier (TypeScript):** React + Vite for the web app; an installable offline-first PWA (service worker + camera API) using `@noble/curves` and `@noble/hashes` for Ed25519 and SHA-256 in the browser, and `jsQR` to read QR codes.
 - **Witnesses & cross-checks (Go):** `golang.org/x/mod/sumdb` for the cross-check (built); `filippo.io/torchwood`'s `litewitness` for C2SP witness interoperability (run 2026-12-09 in WSL: it cosigned, and the verifier accepted it).
 
 ### Applied CS & standards
 
 | Domain | Technologies & standards | Role in Asol |
 |---|---|---|
-| **Compiler design & neuro-symbolic safety** | Typed Notice/Relation IR (JSON Schema), Lark grammars, span-pointer LLM contract | The AI can only point at text, so invented values and prompt injection never reach a verdict |
-| **Formal checks & testing** | Token-level diff-proofs, invariants V1–V8, property-based testing, differential testing | Prove exactly what changed; target zero fakes shown green |
+| **Compiler design & safety** | Typed Notice IR in which every field is a token span of the notice's text; rule grammars for memo numbers, dual dates and relations | No value enters the log unless it can be cut from the notice itself (V3), and no model is in the verdict path, so prompt injection never reaches a verdict |
+| **Formal checks & testing** | Token-level diff-proofs, invariants V1–V8, differential testing (the Go cross-check; Python and TypeScript held to shared vectors), attack and injection tests | Prove exactly what changed; target zero fakes shown green |
 | **Bitemporal data modelling** | `valid_from`/`valid_to` × `recorded_from`/`recorded_to`, hash-chained rows | "Is it still in force?" and "what did the record show when the fake went viral?" |
 | **Transparency logs & applied crypto** | SHA-256 Merkle trees (`0x00` leaf / `0x01` node, **RFC 6962 / RFC 9162**), **RFC 8785** canonical JSON, **Ed25519 (RFC 8032)**, **C2SP** `signed-note`, `tlog-checkpoint`, `tlog-cosignature`, `tlog-witness`, `tlog-tiles` | A tamper-evident, witnessed, mirrorable record |
-| **Offline verification & compact proofs** | **ISO/IEC 18004** QR (~650 B compact receipts), installed PWA, pinned keys | Verification in airplane mode, resistant to QR copying and phishing |
-| **Bangla document processing** | Unicode NFC, legacy-font conversion, Bangla OCR, MinHash/LSH matching | Turn real notices and compressed screenshots into checkable text |
-| **AI tooling** | **Model Context Protocol (MCP)** tools, structured outputs | Let chatbots and newsroom tools ground "is this real?" |
+| **Offline verification & compact proofs** | **ISO/IEC 18004** QR (compact receipts 264–419 B, portable 488–643 B), installed PWA, pinned keys | Verification in airplane mode, resistant to QR copying and phishing |
+| **Bangla document processing** | Unicode NFC, OCR of rendered pages (which reads legacy-font files too), Bangla and Gregorian dual dates, word-shingle matching | Turn real notices and compressed screenshots into checkable text |
+| **AI tooling** | **Model Context Protocol (MCP)** tools returning JSON | Let chatbots and newsroom tools ground "is this real?" |
 
 ---
 

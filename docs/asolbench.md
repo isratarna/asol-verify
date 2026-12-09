@@ -1,8 +1,8 @@
 # AsolBench v1: card and run log
 
 What it measures: the verdict the image path gives on screenshots of notices that are in the log. Every run is
-listed here, including the bad ones (plan §6.4). Thresholds are tuned on **dev** only. The test split has not been
-run.
+listed here, including the bad ones (plan §6.4). Thresholds are tuned on **dev** only. The test split was run once,
+on 2026-12-09 ([below](#the-test-split-run-once-2026-12-09)).
 
 ```
 python -I -W ignore src/bench/asolbench.py dev 40 0      # part, n, seed

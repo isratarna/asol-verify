@@ -68,7 +68,7 @@ provenance (who published this exact text, and when) instead.
 ## Safer outcome: one example
 
 We took a real Ministry of Public Administration notice and changed one number in it. The copy is watermarked
-"DEMO COPY · FAKE" (`docs/demo/altered.png`). Asol finds the official notice and returns **ALTERED**, with the
+"DEMO COPY — FAKE" (`docs/demo/altered.png`). Asol finds the official notice and returns **ALTERED**, with the
 changed digits highlighted. When we asked a vision LLM (Gemini 2.5 Flash) "is this real?" about the same kind of
 test images, it let 16 of 87 tampered notices through and called 66 of 88 genuine notices fake. Asol showed no
 fake as genuine and no genuine notice as fake on the held-out test split (88 notices, run once).
@@ -91,7 +91,7 @@ fake as genuine and no genuine notice as fake on the held-out test split (88 not
 - **Uploads are never stored.** Each upload is checked in memory and never logged ([privacy
   review](docs/privacy-review.md)).
 - **Notices about private individuals are not logged.**
-- **Every synthetic fake is watermarked** "DEMO COPY · FAKE".
+- **Every synthetic fake is watermarked** "DEMO COPY — FAKE".
 - **Verified means provenance, not truth.** It means "this office published this exact text", never "this is
   true". Asol is not affiliated with the Government of Bangladesh and uses no government logos.
 - **A threat model is included** ([threat model](docs/threat-model.md)), as are attack tests and prompt-injection
