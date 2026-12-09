@@ -760,7 +760,7 @@ asol/
 1. `make demo` starts everything locally with no network (cached data, pre-recorded baseline output).
 2. The recreated viral fake → NOT FOUND, naming the monitored office and the checkpoint.
 3. A doctored real notice → ALTERED, with exactly the changed words highlighted.
-4. A cancelled notice → NOT CURRENT, linking the cancelling notice.
+4. An amended or cancelled notice → NOT CURRENT, linking the later notice.
 5. A genuine screenshot → MATCHES OFFICIAL, showing the official text.
 6. **No output is VERIFIED or MATCHES OFFICIAL while failing V1–V6.**
 7. A printed QR verifies green on two phones in airplane mode; an edited number turns it red at the named step.
@@ -780,7 +780,7 @@ asol/
 | 0:20–0:40 | Pre-recorded: what a vision LLM says about it; the hidden-text variant against an LLM checker | "AI judges appearance, and appearance is what forgers copy. We never ask the AI for an opinion." |
 | 0:40–1:05 | Asol: upload → fields highlighted → 🔴 NOT FOUND | "The ministry is monitored every 15 minutes. As of checkpoint 20,483, signed at 21:10 and cosigned by two fact-checkers, there is no such notice." |
 | 1:05–1:25 | Doctored holiday notice → 🔴 ALTERED | "This one is a real notice with two dates changed. Here are the exact words." |
-| 1:25–1:45 | Real but cancelled notice → 🟡 NOT CURRENT | "Genuine, but cancelled on this date, by this notice." |
+| 1:25–1:45 | Real but amended notice → 🟡 NOT CURRENT | "Genuine, but amended on this date, by this notice." |
 | 1:45–2:15 | Phone in airplane mode scans a printed QR → ✅ trace; edit one number → red | "No internet. The proof is in the code, and the keys are on the phone." |
 | 2:15–2:35 | Results slide + denial lag | "We tested N notices. [Measured result.] Officials needed hours; Asol needs seconds." |
 | 2:35–2:50 | Witness slide (optional: a forked log refused) | "Even we can't rewrite the record. Fact-checkers hold the keys." |

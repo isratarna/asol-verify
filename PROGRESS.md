@@ -37,18 +37,17 @@ Tests: `python -m unittest discover -s tests` (180), `npm test` in `src/verifier
    has not decided. B1 is done with the owner's free Gemini key; never send user uploads to it.
 3. **Genuine screenshots never reach MATCHES** (bench card, run 11). A green verdict for screenshots needs a new
    definition (for example: memo, dates and every number agree, all else shown). That is the owner's call.
-4. **Licence:** PyMuPDF is AGPL-3.0 or commercial, so the licence choice for a public repo and API is constrained.
+4. **Licence: decided 2026-12-09, AGPL-3.0-or-later** (LICENSE). A public deployment must offer its source.
 5. **AI-use disclosure:** the README covers how the product uses AI. Whether the event also wants how the code
    was built disclosed depends on its rules.
-6. **Demo wording:** the plan's NOT CURRENT line says "cancelled". The log's examples are amended, so say
-   "amended".
+6. **Demo wording: done.** The plan's demo script says "amended" (the log's examples are amended, not cancelled).
 7. **Phones:** a printed QR (`data/cache/demo/receipt.png` or `stamped.pdf`) on two phones in airplane mode (G4).
 8. **Outside witnesses:** fact-checkers, newsrooms, universities. They must use Ed25519 keys (SECURITY.md).
 9. **Telegram bot token,** if the bot should go live (`TELEGRAM_BOT_TOKEN`, `make bot`).
 10. **litewitness interop:** it needs Linux. Running it in WSL was refused by the permission check. The owner can
     allow it.
-11. Earlier open items: interviews and event rules; the Gazette proprietorship row (privacy review, decision 1);
-    the coverage floor for portal offices.
+11. Earlier open items: interviews and event rules; the Gazette proprietorship row (privacy review, decision 1).
+    The portal-office confidence floor: decided, stays 80 (docs/phase0-survey.md).
 
 12. **Blackletter masthead:** the web app and verifier now have an aged-newspaper theme from system fonts. The
     masthead is blackletter only where the device has such a font. Bundling `@fontsource/unifrakturmaguntia` (OFL,

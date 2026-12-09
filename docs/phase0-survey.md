@@ -74,7 +74,12 @@ These are first measurements from one non-random sample of 37–40 files per off
 
 - **`CONF_MIN` stays at 80.** The data can't support any value. A wrong memo in the log is a false red later: a correct screenshot of that notice would differ on a critical word. Holding a notice for review costs only a CAN'T VERIFY.
 - **An exact match with the channel's listing memo waives the floor.** That listing is HTML, independent of OCR, and stronger evidence than any confidence score. In the first ingest this applies to about 231 of the 363 low-confidence holds. Agreement with the PDF's text layer does not waive it, because a scan's text layer may be the publisher's own OCR, with the same misreads.
-- **Open, for the owner:** the floor for the four portal offices, which publish no listing memo. The Gazette proxy says little about their scans. Lowering it logs more of their notices at the risk of false reds.
+- **Portal offices (no listing memo) keep the floor at 80** (decided 2026-12-09, at the owner's request to pick one).
+  In the current log only 5 of their notices are held for low memo confidence alone (MoHPW 3, MoPA 2, NBR 0);
+  18 more MoHPW, 4 MoPA and 13 NBR holds also fail another gate, so no floor would log them. Lowering the floor
+  could add at most those 5 notices, while one wrong memo in the log makes every correct screenshot of that
+  notice a false red. Both measured misreads were below 40, but two truncations were read at 83 and 91, so
+  confidence alone does not make a lower floor safe. Revisit if a portal office's held share grows.
 
 ## Effective-date phrases (8 Dec 2026)
 

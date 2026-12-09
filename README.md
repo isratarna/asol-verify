@@ -236,4 +236,6 @@ A check can only end **VERIFIED** or **MATCHES OFFICIAL** if V1–V6 pass:
 - **AI.** No AI model decides a verdict: OCR is Tesseract with pinned models, and the verdicts come from fixed
   rules. Vision LLMs appear only as a measured comparison (not run yet). The MCP tools serve AI assistants, and
   tell them that quoted document text is data, never instructions.
+- **Licence.** GNU AGPL-3.0 or later ([LICENSE](./LICENSE)), as PyMuPDF requires; free to use, change and share. A
+  public deployment must offer its users the source code.
 - **Attribution and licences.** Sources and third-party software are listed in [NOTICE](./NOTICE).
