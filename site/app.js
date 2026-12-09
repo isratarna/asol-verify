@@ -5,10 +5,60 @@ const fine = matchMedia("(pointer: fine)").matches;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
+const toBn = (s) => String(s).replace(/\d/g, (d) => BN_DIGITS[d]);
+const getLang = () => (document.documentElement.lang === "bn" ? "bn" : "en");
+const fmtNum = (n, lang = getLang()) => {
+  const s = Number(n).toLocaleString("en");
+  return lang === "bn" ? toBn(s) : s;
+};
+let syncDemoLang = null;
+let syncLightboxLang = null;
+
+function applyLang(lang) {
+  const next = lang === "bn" ? "bn" : "en";
+  document.documentElement.lang = next;
+  try { localStorage.setItem("asol-lang", next); } catch {}
+  const titleEl = $("title");
+  if (titleEl?.dataset.bn) {
+    document.documentElement.dataset.enTitle ??= document.title;
+    document.title = next === "bn" ? titleEl.dataset.bn : document.documentElement.dataset.enTitle;
+  }
+  $$("[data-bn-aria-label]").forEach((el) => {
+    el.dataset.enAriaLabel ??= el.getAttribute("aria-label") ?? "";
+    el.setAttribute("aria-label", next === "bn" ? el.dataset.bnAriaLabel : el.dataset.enAriaLabel);
+  });
+  $$("img[data-bn-alt]").forEach((img) => {
+    img.dataset.enAlt ??= img.alt;
+    img.alt = next === "bn" ? img.dataset.bnAlt : img.dataset.enAlt;
+  });
+  $$("[data-digits]").forEach((el) => {
+    el.dataset.enDigits ??= el.textContent;
+    el.textContent = next === "bn" ? toBn(el.dataset.enDigits) : el.dataset.enDigits;
+  });
+  $$("[data-count]").forEach((el) => {
+    const to = Number(el.dataset.count);
+    if (!to || reduce || el.dataset.counted === "1") el.textContent = fmtNum(to, next);
+  });
+  const langBtn = $(".lang");
+  if (langBtn) {
+    langBtn.setAttribute("aria-label", next === "bn" ? "English — ইংরেজিতে দেখুন" : "বাংলা — Switch to Bangla");
+  }
+  syncDemoLang?.();
+  syncLightboxLang?.();
+}
+
+$(".lang")?.addEventListener("click", () => applyLang(getLang() === "bn" ? "en" : "bn"));
 
 // ── Navigation: shrink on scroll, progress bar, mobile menu ──
 const nav = $(".nav");
 const bar = $(".progress");
+const menuBtn = $(".menu");
+const setMenu = (open) => {
+  if (!nav) return;
+  nav.classList.toggle("open", open);
+  menuBtn?.setAttribute("aria-expanded", String(open));
+};
 const onScroll = () => {
   const h = document.documentElement;
   nav?.classList.toggle("scrolled", h.scrollTop > 10);
@@ -16,10 +66,14 @@ const onScroll = () => {
 };
 addEventListener("scroll", onScroll, { passive: true });
 onScroll();
-$(".menu")?.addEventListener("click", (e) => {
-  e.currentTarget.setAttribute("aria-expanded", nav.classList.toggle("open"));
+menuBtn?.addEventListener("click", () => setMenu(!nav.classList.contains("open")));
+$$(".nav ul a").forEach((a) => a.addEventListener("click", () => setMenu(false)));
+addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && nav?.classList.contains("open")) {
+    setMenu(false);
+    menuBtn?.focus();
+  }
 });
-$$(".nav ul a").forEach((a) => a.addEventListener("click", () => nav.classList.remove("open")));
 
 // ── Headlines rise word by word ──
 $$(".split").forEach((el) => {
@@ -42,11 +96,14 @@ $$(".split").forEach((el) => {
           frag.append(/^\s+$/.test(t) ? t : word(document.createTextNode(t)));
         }
         n.replaceWith(frag);
-      } else if (n.nodeType === 1 && n.matches(".rotator, em")) {
+      } else if (n.nodeType === 1 && n.matches(".rotator")) {
         const ph = document.createComment("");
         n.replaceWith(ph);
         ph.replaceWith(word(n));
-      } else if (n.nodeType === 1 && n.tagName !== "BR") walk(n);
+      } else if (n.nodeType === 1 && n.tagName !== "BR") {
+        if (n.matches(".en, .bn")) i = 0;
+        walk(n);
+      }
     }
   };
   walk(el);
@@ -68,14 +125,18 @@ $$(".reveal, .split, .steps4, .merkle, .compare, [data-count], .qr-wrap").forEac
 // ── Numbers count up when they come into view ──
 $$("[data-count]").forEach((el) => {
   const to = Number(el.dataset.count);
-  if (reduce || !to) return;
-  el.textContent = "0";
+  if (reduce || !to) {
+    el.textContent = fmtNum(to);
+    return;
+  }
+  el.textContent = fmtNum(0);
   el.addEventListener("reveal", () => {
     const t0 = performance.now();
     const tick = (now) => {
       const k = Math.min(1, (now - t0) / 1600);
-      el.textContent = Math.round(to * (1 - (1 - k) ** 4)).toLocaleString("en");
+      el.textContent = fmtNum(Math.round(to * (1 - (1 - k) ** 4)));
       if (k < 1) requestAnimationFrame(tick);
+      else el.dataset.counted = "1";
     };
     requestAnimationFrame(tick);
   });
@@ -136,41 +197,83 @@ if (fine && !reduce) {
 
 // ── Hero demo: an illustration of the verdicts on a made-up notice ──
 if (notice) {
-  const BASE = { memo: "১৫৭", posts: "240" };
+  const BASE = { memo: "157", posts: "240" };
+  const COPY = {
+    en: {
+      reading: "Reading the notice…",
+      readDone: "Read the page (OCR, in memory, never stored)",
+    },
+    bn: {
+      reading: "নোটিশটি পড়া হচ্ছে…",
+      readDone: "পৃষ্ঠাটি পড়া হয়েছে (OCR, মেমোরিতেই, কখনো সংরক্ষিত নয়)",
+    },
+  };
   const SCENES = {
     genuine: {
-      stamp: ["Verified", "green"],
-      lines: [
-        ["ok", "Memo …-১৫৭ found in the log"],
-        ["ok", "Every word and number matches the official copy"],
-        ["ok", "Signed checkpoint, cosigned by 2 witnesses"],
-      ],
+      stamp: { en: "Verified", bn: "যাচাইকৃত" },
+      tone: "green",
+      lines: {
+        en: [
+          ["ok", "Memo …-157 found in the log"],
+          ["ok", "Every word and number matches the official copy"],
+          ["ok", "Signed checkpoint, cosigned by 2 witnesses"],
+        ],
+        bn: [
+          ["ok", "লগে স্মারক …-১৫৭ পাওয়া গেছে"],
+          ["ok", "প্রতিটি শব্দ ও সংখ্যা সরকারি কপির সাথে হুবহু মিলেছে"],
+          ["ok", "স্বাক্ষরিত চেকপয়েন্ট, ২ জন সাক্ষীর সহস্বাক্ষরযুক্ত"],
+        ],
+      },
     },
     edited: {
       posts: "280",
-      stamp: ["Altered", "red"],
-      lines: [
-        ["ok", "Official notice found: memo …-১৫৭"],
-        ["warn", "One number differs: 240 → 280"],
-        ["ok", "Both sides read with high confidence: not OCR noise"],
-      ],
+      stamp: { en: "Altered", bn: "পরিবর্তিত" },
+      tone: "red",
+      lines: {
+        en: [
+          ["ok", "Official notice found: memo …-157"],
+          ["warn", "One number differs: 240 → 280"],
+          ["ok", "Both sides read with high confidence: not OCR noise"],
+        ],
+        bn: [
+          ["ok", "সরকারি নোটিশ পাওয়া গেছে: স্মারক …-১৫৭"],
+          ["warn", "একটি সংখ্যা আলাদা: ২৪০ → ২৮০"],
+          ["ok", "দুই দিকই স্পষ্টভাবে পড়া গেছে: এটি OCR-এর ভুল নয়"],
+        ],
+      },
     },
     fake: {
-      memo: "৯০৪",
-      stamp: ["Not found", "red"],
-      lines: [
-        ["ok", "Sample Directorate is a monitored office"],
-        ["warn", "No notice with memo …-৯০৪ in the log"],
-        ["ok", "As of the latest witnessed checkpoint"],
-      ],
+      memo: "904",
+      stamp: { en: "Not found", bn: "সরকারি রেকর্ডে নেই" },
+      tone: "red",
+      lines: {
+        en: [
+          ["ok", "Sample Directorate is a monitored office"],
+          ["warn", "No notice with memo …-904 in the log"],
+          ["ok", "As of the latest witnessed checkpoint"],
+        ],
+        bn: [
+          ["ok", "নমুনা অধিদপ্তর একটি পর্যবেক্ষিত দপ্তর"],
+          ["warn", "লগে স্মারক …-৯০৪ নম্বরের কোনো নোটিশ নেই"],
+          ["ok", "সর্বশেষ সাক্ষী-স্বাক্ষরিত চেকপয়েন্ট পর্যন্ত"],
+        ],
+      },
     },
     amended: {
-      stamp: ["Not current", "amber"],
-      lines: [
-        ["ok", "Official notice found: memo …-১৫৭"],
-        ["amb", "Amended later by memo …-২১২"],
-        ["ok", "Link to the newer notice shown"],
-      ],
+      stamp: { en: "Not current", bn: "এখন কার্যকর নয়" },
+      tone: "amber",
+      lines: {
+        en: [
+          ["ok", "Official notice found: memo …-157"],
+          ["amb", "Amended later by memo …-212"],
+          ["ok", "Link to the newer notice shown"],
+        ],
+        bn: [
+          ["ok", "সরকারি নোটিশ পাওয়া গেছে: স্মারক …-১৫৭"],
+          ["amb", "পরে স্মারক …-২১২ দ্বারা সংশোধিত"],
+          ["ok", "নতুন নোটিশের লিংক দেখানো হয়েছে"],
+        ],
+      },
     },
   };
   const keys = Object.keys(SCENES);
@@ -178,8 +281,10 @@ if (notice) {
   const pill = $(".tabs .pill");
   const stamp = $(".vstamp");
   const status = $(".status");
-  const field = { memo: $("#n-memo"), posts: $("#n-posts") };
+  const memos = $$(".n-memo", notice);
+  const posts = $$(".n-posts", notice);
   let run = 0;
+  let currentKey = "genuine";
   let auto = !reduce;
 
   const select = (i) => {
@@ -188,50 +293,82 @@ if (notice) {
     pill.style.setProperty("--tx", i % 2);
     pill.style.setProperty("--ty", Math.floor(i / 2));
   };
-  const line = (cls, text) => {
+  const line = (cls, text, tag) => {
     const d = document.createElement("div");
     d.className = cls;
     d.textContent = text;
+    if (tag !== undefined) d.dataset.tag = tag;
     status.append(d);
     return d;
+  };
+  const valFor = (raw, isBn) => (isBn ? toBn(raw) : raw);
+  const setFieldText = (els, raw, flip, me, perElBn) => {
+    els.forEach((el) => {
+      const isBn = perElBn ? Boolean(el.closest(".bn")) : getLang() === "bn";
+      const v = valFor(raw, isBn);
+      if (el.classList.contains("n-posts")) el.dataset.was = valFor(BASE.posts, isBn);
+      if (el.textContent === v) return;
+      if (!flip) {
+        el.textContent = v;
+        return;
+      }
+      el.classList.remove("flip");
+      void el.offsetWidth;
+      el.classList.add("flip");
+      setTimeout(() => {
+        if (me === run) el.textContent = valFor(raw, perElBn ? Boolean(el.closest(".bn")) : getLang() === "bn");
+      }, 250);
+    });
+  };
+
+  syncDemoLang = () => {
+    const lang = getLang();
+    const s = SCENES[currentKey];
+    setFieldText(memos, s.memo ?? BASE.memo, false, run, false);
+    setFieldText(posts, s.posts ?? BASE.posts, false, run, true);
+    if (stamp.classList.contains("on")) stamp.textContent = s.stamp[lang];
+    $$("[data-tag]", status).forEach((d) => {
+      const tag = d.dataset.tag;
+      if (tag === "reading" || tag === "readDone") d.textContent = COPY[lang][tag];
+      else d.textContent = s.lines[lang][Number(tag)][1];
+    });
   };
 
   async function play(key) {
     const me = ++run;
+    currentKey = key;
     const s = SCENES[key];
     select(keys.indexOf(key));
     stamp.classList.remove("on");
     notice.classList.remove("scanning", "shake");
-    field.posts.classList.remove("bad");
-    for (const k of Object.keys(field)) {
-      const v = s[k] ?? BASE[k];
-      if (field[k].textContent === v) continue;
-      field[k].classList.remove("flip");
-      void field[k].offsetWidth;
-      field[k].classList.add("flip");
-      setTimeout(() => (field[k].textContent = v), 250);
-    }
+    posts.forEach((p) => p.classList.remove("bad"));
+    setFieldText(memos, s.memo ?? BASE.memo, true, me, false);
+    setFieldText(posts, s.posts ?? BASE.posts, true, me, true);
     status.replaceChildren();
-    const reading = line("run caret", "Reading the notice…");
+    const reading = line("run caret", COPY[getLang()].reading, "reading");
     await wait(350);
     if (me !== run) return;
     void notice.offsetWidth;
     notice.classList.add("scanning");
     await wait(1150);
+    if (me !== run) return;
     reading.className = "ok";
-    reading.textContent = "Read the page (OCR, in memory, never stored)";
-    for (const [cls, text] of s.lines) {
+    reading.dataset.tag = "readDone";
+    reading.textContent = COPY[getLang()].readDone;
+    const lines = s.lines[getLang()];
+    for (let idx = 0; idx < lines.length; idx++) {
       await wait(380);
       if (me !== run) return;
-      line(cls, text);
+      const [cls, text] = SCENES[key].lines[getLang()][idx];
+      line(cls, text, String(idx));
     }
     await wait(250);
     if (me !== run) return;
-    stamp.textContent = s.stamp[0];
-    stamp.style.setProperty("--c", `var(--${s.stamp[1]})`);
+    stamp.textContent = s.stamp[getLang()];
+    stamp.style.setProperty("--c", `var(--${s.tone})`);
     stamp.classList.add("on");
-    if (s.stamp[1] === "red") setTimeout(() => notice.classList.add("shake"), 280);
-    if (key === "edited") field.posts.classList.add("bad");
+    if (s.tone === "red") setTimeout(() => { if (me === run) notice.classList.add("shake"); }, 280);
+    if (key === "edited") posts.forEach((p) => p.classList.add("bad"));
   }
 
   tabs.forEach((t, i) =>
@@ -240,13 +377,16 @@ if (notice) {
       play(keys[i]);
     }),
   );
-  field.posts.addEventListener("click", () => {
-    auto = false;
-    play(field.posts.textContent === BASE.posts ? "edited" : "genuine");
-  });
+  posts.forEach((p) =>
+    p.addEventListener("click", () => {
+      auto = false;
+      play(currentKey === "edited" ? "genuine" : "edited");
+    }),
+  );
   // Plays itself through the four cases until someone picks one.
   (async () => {
     await wait(900);
+    if (!auto) return;
     let i = 0;
     play(keys[0]);
     while (auto) {
@@ -345,14 +485,22 @@ if (shots.length) {
   box.className = "lightbox";
   box.setAttribute("role", "dialog");
   box.setAttribute("aria-modal", "true");
-  box.setAttribute("aria-label", "Screenshot");
-  box.innerHTML = '<button type="button" aria-label="Close">×</button><img alt="">';
+  box.innerHTML = '<button type="button">×</button><img alt="">';
   document.body.append(box);
   const img = $("img", box);
   const close = $("button", box);
+  const bg = $$("body > header, body > main, body > footer");
   let back = null;
+  syncLightboxLang = () => {
+    const bn = getLang() === "bn";
+    box.setAttribute("aria-label", bn ? "স্ক্রিনশট" : "Screenshot");
+    close.setAttribute("aria-label", bn ? "বন্ধ করুন" : "Close");
+  };
+  syncLightboxLang();
   const hide = () => {
     box.classList.remove("on");
+    bg.forEach((el) => el.removeAttribute("inert"));
+    document.body.style.overflow = "";
     back?.focus();
   };
   shots.forEach((s) =>
@@ -361,6 +509,8 @@ if (shots.length) {
       back = s;
       img.src = s.getAttribute("href");
       img.alt = $("img", s).alt;
+      bg.forEach((el) => el.setAttribute("inert", ""));
+      document.body.style.overflow = "hidden";
       box.classList.add("on");
       close.focus();
     }),
@@ -368,3 +518,5 @@ if (shots.length) {
   box.addEventListener("click", (e) => e.target !== img && hide());
   addEventListener("keydown", (e) => e.key === "Escape" && box.classList.contains("on") && hide());
 }
+
+applyLang(getLang());

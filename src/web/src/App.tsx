@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useState, type DragEvent, type FormEvent } from "react";
 import jsQR from "jsqr";
 import pinsJson from "../../verifier-pwa/src/pins.json";
 import { verify, type Pins } from "../../verifier-pwa/src/verify.ts";
 import { FLAGS, FOUND_COMPARE, MEANING, REASONS, SOURCES, VERDICTS, type Verdict } from "./i18n";
+
+type Lang = "en" | "bn";
 
 type Notice = {
   notice_id: string;
@@ -32,7 +34,7 @@ type Result = {
   proof?: string[];
   witnessed?: { size: number; witnesses: string[]; cosigned_at: string } | null;
   later?: { notice_id: string; memo_no: string; issued_on: string; source_url: string };
-  receipt?: ReceiptView; // a stamped PDF's embedded receipt, checked by the server against the pinned keys
+  receipt?: ReceiptView;
 };
 
 type Receipt = ReturnType<typeof verify>;
@@ -41,7 +43,99 @@ type ReceiptView = {
   trace: [number, boolean, string][];
 };
 
-/** Plan §4.6 step 1: a QR receipt in the image takes the cryptographic path, the offline verifier's own code. */
+const COPY = {
+  en: {
+    title: "Asol — Check a government notice",
+    navHome: "Check a notice",
+    navVerify: "Offline verifier",
+    navApi: "API docs",
+    eyebrow: "Verify a notice",
+    h1Start: "Is this government notice ",
+    h1Em: "real?",
+    lede: "Upload a screenshot, photo, or PDF of a Bangladeshi government notice to check whether the claimed office really published this exact text, whether digits were altered, and whether it is still in force.",
+    pills: ["Five official sources", "Zero retention", "Independent project"],
+    uploadTitle: "Upload a notice to verify",
+    uploadHint: "Drop a screenshot, photo, or PDF here — checked in memory, never stored.",
+    uploadBtn: "Choose an image or PDF",
+    pasteLabel: "Paste notice text",
+    pastePlaceholder: "Or paste the notice text here…",
+    checkBtn: "Check text",
+    memoLabel: "Memo lookup",
+    memoPlaceholder: "Enter memo number…",
+    lookupBtn: "Look up",
+    reading: "Reading notice and checking the signed log…",
+    diffPlaces: (n: number) => `Differs in ${n} place${n > 1 ? "s" : ""}`,
+    coverage: "Coverage",
+    logSize: "log size",
+    witnessed: "Witnessed checkpoint",
+    entries: "entries, cosigned by",
+    at: "at",
+    officialCol: "Official",
+    yoursCol: "In your copy",
+    unclear: "(unclear)",
+    signedCheckpoint: "Signed checkpoint",
+    issuer: "Issuer",
+    memo: "Memo",
+    issued: "Issued",
+    notInForceFrom: "Not in force from",
+    cancelledBy: "Cancelled by",
+    amendedBy: "Amended by",
+    source: "Source",
+    fetched: "Fetched",
+    logIndex: "Log index",
+    officialText: "Official text",
+    qrOk: "QR receipt is in the log",
+    qrBad: "QR receipt did not verify",
+    qrAsk: "Does your paper say exactly this?",
+    foundCount: (n: number) => `${n} official notice${n === 1 ? "" : "s"}`,
+  },
+  bn: {
+    title: "Asol — সরকারি নোটিশ যাচাই",
+    navHome: "নোটিশ যাচাই",
+    navVerify: "অফলাইন যাচাইকারী",
+    navApi: "API ডকস",
+    eyebrow: "নোটিশ যাচাই",
+    h1Start: "এই সরকারি নোটিশটি কি ",
+    h1Em: "আসল?",
+    lede: "সরকারি নোটিশের স্ক্রিনশট, ছবি বা PDF দিন — দেখুন দাবি করা দপ্তর সত্যিই হুবহু এই লেখা প্রকাশ করেছে কি না, কোনো সংখ্যা বদলানো হয়েছে কি না, এবং এটি এখনো কার্যকর আছে কি না।",
+    pills: ["পাঁচটি সরকারি উৎস", "আপনার ফাইল রাখা হয় না", "স্বতন্ত্র প্রকল্প"],
+    uploadTitle: "যাচাই করতে নোটিশ আপলোড করুন",
+    uploadHint: "স্ক্রিনশট, ছবি বা PDF এখানে রাখুন — মেমোরিতেই পড়া হয়, কখনো সংরক্ষিত হয় না।",
+    uploadBtn: "ছবি বা PDF বেছে নিন",
+    pasteLabel: "লেখা পেস্ট করে যাচাই",
+    pastePlaceholder: "অথবা নোটিশের লেখা এখানে পেস্ট করুন…",
+    checkBtn: "লেখা যাচাই করুন",
+    memoLabel: "স্মারক নম্বর খুঁজুন",
+    memoPlaceholder: "স্মারক নম্বর লিখুন…",
+    lookupBtn: "খুঁজুন",
+    reading: "নোটিশ পড়া ও স্বাক্ষরিত লগের সাথে মিলিয়ে দেখা হচ্ছে…",
+    diffPlaces: (n: number) => `${n} জায়গায় পার্থক্য`,
+    coverage: "নজরে থাকা সময়",
+    logSize: "লগ আকার",
+    witnessed: "সাক্ষী-স্বাক্ষরিত চেকপয়েন্ট",
+    entries: "টি ভুক্তি, সহস্বাক্ষরকারী",
+    at: "সময়",
+    officialCol: "দাপ্তরিক",
+    yoursCol: "আপনার কপিতে",
+    unclear: "(অস্পষ্ট)",
+    signedCheckpoint: "স্বাক্ষরিত চেকপয়েন্ট",
+    issuer: "দপ্তর",
+    memo: "স্মারক",
+    issued: "তারিখ",
+    notInForceFrom: "কার্যকর নয় যেদিন থেকে",
+    cancelledBy: "বাতিল করেছে",
+    amendedBy: "সংশোধন করেছে",
+    source: "উৎস",
+    fetched: "সংগ্রহ",
+    logIndex: "লগ সূচক",
+    officialText: "দাপ্তরিক লেখা",
+    qrOk: "QR রসিদ লগে আছে",
+    qrBad: "QR রসিদ যাচাই হয়নি",
+    qrAsk: "আপনার কাগজে কি হুবহু এগুলোই লেখা?",
+    foundCount: (n: number) => `${n}টি দাপ্তরিক নোটিশ`,
+  },
+} as const;
+
 async function readReceipt(file: File): Promise<Receipt | null> {
   if (!file.type.startsWith("image/")) return null;
   const bitmap = await createImageBitmap(file);
@@ -61,13 +155,30 @@ async function post(body: FormData): Promise<Result> {
 }
 
 export default function App() {
+  const [lang, setLang] = useState<Lang>(() => (document.documentElement.lang === "bn" ? "bn" : "en"));
   const [text, setText] = useState("");
   const [memo, setMemo] = useState("");
+  const [fileName, setFileName] = useState<string | null>(null);
+  const [drag, setDrag] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [found, setFound] = useState<Notice[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const t = COPY[lang];
+
+  const toggleLang = () => {
+    const next: Lang = lang === "bn" ? "en" : "bn";
+    setLang(next);
+    document.documentElement.lang = next;
+    document.title = COPY[next].title;
+    try {
+      localStorage.setItem("asol-lang", next);
+    } catch {
+      // ignore storage failure
+    }
+  };
 
   async function run(job: () => Promise<void>) {
     setBusy(true);
@@ -86,192 +197,225 @@ export default function App() {
 
   const checkFile = (file: File) =>
     run(async () => {
+      setFileName(file.name);
       setReceipt(await readReceipt(file).catch(() => null));
       const body = new FormData();
       body.append("file", file);
       setResult(await post(body));
     });
 
-  const checkText = () =>
+  const checkText = (e: FormEvent) => {
+    e.preventDefault();
+    if (!text.trim() || busy) return;
+    setFileName(null);
     run(async () => {
       const body = new FormData();
       body.append("text", text);
       setResult(await post(body));
     });
+  };
 
-  const lookup = () =>
+  const lookup = (e: FormEvent) => {
+    e.preventDefault();
+    if (!memo.trim() || busy) return;
+    setFileName(null);
     run(async () => {
       const r = await fetch(`/api/lookup?memo=${encodeURIComponent(memo)}`);
       if (!r.ok) throw new Error(r.statusText);
       setFound((await r.json()).notices);
     });
+  };
+
+  const onDrop = (e: DragEvent<HTMLLabelElement>) => {
+    e.preventDefault();
+    setDrag(false);
+    const f = e.dataTransfer.files?.[0];
+    if (f && !busy) checkFile(f);
+  };
 
   return (
-    <main>
-      <header className="masthead">
-        <div className="nameplate">
-          <aside className="ear">
-            <p>
-              <strong>পাঁচটি উৎস</strong>
-              <span className="en">Public Administration · Housing · Revenue Board · Cumilla Board · Gazette</span>
-            </p>
-          </aside>
-          <h1>Is It Asol?</h1>
-          <aside className="ear">
-            <p>
-              <strong>আপনার ফাইল রাখা হয় না</strong>
-              <span className="en">Your upload is never stored</span>
-            </p>
-          </aside>
-        </div>
-        <p className="dateline">
-          <span>স্বতন্ত্র প্রকল্প</span>
-          <span>{new Date().toLocaleDateString("bn-BD", { dateStyle: "full" })}</span>
-          <span className="en">Not a government service</span>
-        </p>
-        <h2 className="headline">এই নোটিশটি কি আসল?</h2>
-        <p className="subhead">Check a government notice before you share it</p>
-        <div className="lead">
-          <p>সরকারি নোটিশের স্ক্রিনশট, ছবি বা PDF দিন — দেখুন দপ্তর সত্যিই এটি প্রকাশ করেছে কি না।</p>
-          <p lang="en">Give a screenshot, photo or PDF of a government notice to see whether the office really published it.</p>
+    <>
+      <header className="nav">
+        <div className="wrap">
+          <a className="brand" href="/">
+            <b>Asol</b>
+            {lang === "bn" && <span lang="bn">আসল</span>}
+          </a>
+          <ul className="nav-links">
+            <li><a href="/" aria-current="page">{t.navHome}</a></li>
+            <li><a href="/verify/">{t.navVerify}</a></li>
+            <li><a href="/api/docs">{t.navApi}</a></li>
+          </ul>
+          <button type="button" className="lang" onClick={toggleLang}>
+            {lang === "bn" ? "English" : "বাংলা"}
+          </button>
         </div>
       </header>
 
-      <section className="inputs">
-        <label className="drop">
-          <input
-            type="file"
-            accept="application/pdf,image/png,image/jpeg"
-            disabled={busy}
-            onChange={(e) => e.target.files?.[0] && checkFile(e.target.files[0])}
-          />
-          <strong>ছবি বা PDF বেছে নিন</strong>
-          <span className="en">Choose an image or PDF</span>
-        </label>
-
-        <div className="row">
-          <h2>
-            লেখা যাচাই <span className="en">Pasted text</span>
-          </h2>
-          <textarea
-            placeholder="অথবা নোটিশের লেখা এখানে পেস্ট করুন · or paste the notice text"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-          />
-          <button disabled={busy || !text.trim()} onClick={checkText}>
-            যাচাই করুন <span className="en">Check</span>
-          </button>
-        </div>
-
-        <div className="row">
-          <h2>
-            স্মারক খোঁজ <span className="en">Memo lookup</span>
-          </h2>
-          <input
-            placeholder="স্মারক নম্বর · memo number"
-            value={memo}
-            onChange={(e) => setMemo(e.target.value)}
-          />
-          <button disabled={busy || !memo.trim()} onClick={lookup}>
-            খুঁজুন <span className="en">Look up</span>
-          </button>
-        </div>
-      </section>
-
-      {busy && <p className="busy">পড়া হচ্ছে… Reading…</p>}
-      {error && <p className="error">{error}</p>}
-      {(receipt ?? result?.receipt) && <ReceiptCard receipt={(receipt ?? result?.receipt)!} />}
-      {result && <Verdict result={result} />}
-      {found && (
-        <section className="found">
-          <h2>
-            {found.length} টি দাপ্তরিক নোটিশ <span className="en">official notice(s)</span>
-          </h2>
-          {found.map((n) => (
-            <NoticeCard key={n.notice_id} notice={n} />
-          ))}
+      <main className="wrap">
+        <section className="hero">
+          <p className="eyebrow">{t.eyebrow}</p>
+          <h1>
+            {t.h1Start}
+            <em>{t.h1Em}</em>
+          </h1>
+          <p className="lede">{t.lede}</p>
+          <div className="meta-pills">
+            {t.pills.map((p) => (
+              <span key={p}>{p}</span>
+            ))}
+          </div>
         </section>
-      )}
 
-      <footer>
-        {MEANING.bn}
-        <span className="en"> {MEANING.en}</span>
-        <br />
-        {SOURCES.bn}
-        <span className="en"> {SOURCES.en}</span>
+        <section className="workspace" aria-label={t.eyebrow}>
+          <label
+            htmlFor="notice-file"
+            className={`card upload-card${drag ? " drag" : ""}`}
+            onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
+            onDragLeave={() => setDrag(false)}
+            onDrop={onDrop}
+          >
+            <input
+              id="notice-file"
+              name="file"
+              type="file"
+              className="visually-hidden"
+              accept="application/pdf,image/png,image/jpeg"
+              disabled={busy}
+              onChange={(e) => e.target.files?.[0] && checkFile(e.target.files[0])}
+            />
+            <span className="upload-icon" aria-hidden="true">📄</span>
+            <h2>{t.uploadTitle}</h2>
+            <p>{t.uploadHint}</p>
+            <span className="btn">{t.uploadBtn}</span>
+            {fileName && <span className="file-chip">{fileName}</span>}
+          </label>
+
+          <div className="side-tools">
+            <form className="card tool-card" onSubmit={checkText}>
+              <label htmlFor="paste-text">{t.pasteLabel}</label>
+              <textarea
+                id="paste-text"
+                name="text"
+                placeholder={t.pastePlaceholder}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+              />
+              <div>
+                <button type="submit" className="btn ghost small" disabled={busy || !text.trim()}>
+                  {t.checkBtn}
+                </button>
+              </div>
+            </form>
+
+            <search>
+              <form className="card tool-card" onSubmit={lookup}>
+                <label htmlFor="memo-input">{t.memoLabel}</label>
+                <div className="tool-row">
+                  <input
+                    id="memo-input"
+                    name="memo"
+                    type="search"
+                    autoCorrect="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    placeholder={t.memoPlaceholder}
+                    value={memo}
+                    onChange={(e) => setMemo(e.target.value)}
+                  />
+                  <button type="submit" className="btn ghost small" disabled={busy || !memo.trim()}>
+                    {t.lookupBtn}
+                  </button>
+                </div>
+              </form>
+            </search>
+          </div>
+        </section>
+
+        {busy && <p className="busy-bar" role="status" aria-live="polite">{t.reading}</p>}
+        {error && <p className="error-card" role="alert">{error}</p>}
+        {(receipt ?? result?.receipt) && <ReceiptCard receipt={(receipt ?? result?.receipt)!} lang={lang} />}
+        {result && <Verdict result={result} lang={lang} />}
+        {found && (
+          <section className="found-section">
+            <h2>{t.foundCount(found.length)}</h2>
+            {found.map((n) => (
+              <NoticeCard key={n.notice_id} notice={n} lang={lang} />
+            ))}
+          </section>
+        )}
+      </main>
+
+      <footer className="site">
+        <div className="wrap">
+          <p>{MEANING[lang]}</p>
+          <p>{SOURCES[lang]}</p>
+        </div>
       </footer>
-    </main>
+    </>
   );
 }
 
-function Verdict({ result }: { result: Result }) {
-  // Found but not proven either way: lead with the evidence, not with "can't verify".
+function Verdict({ result, lang }: { result: Result; lang: Lang }) {
+  const t = COPY[lang];
   const found = result.verdict === "CANT_VERIFY" && result.notice !== null && result.diff.length > 0;
   const v = found ? FOUND_COMPARE : VERDICTS[result.verdict];
   const reason = REASONS[result.reason];
   return (
-    <section className={`verdict ${v.tone}`}>
-      <h2>
-        {v.bn} <span className="en">{v.en}</span>
-      </h2>
-      {reason && (
-        <p>
-          {reason.bn} <span className="en">{reason.en}</span>
-        </p>
-      )}
-      {found && (
-        <p className="meta">
-          {result.diff.length} জায়গায় পার্থক্য · differs in {result.diff.length} place{result.diff.length > 1 ? "s" : ""}
-        </p>
-      )}
+    <section className={`verdict-card ${v.tone}`}>
+      <div className="verdict-head">
+        <h2 className="vstamp">{v[lang]}</h2>
+      </div>
+      {reason && <p className="verdict-reason">{reason[lang]}</p>}
+      {found && <p className="meta-line">{t.diffPlaces(result.diff.length)}</p>}
       {result.coverage && (
-        <p className="meta">
-          নজরে থাকা সময় · coverage: {result.coverage.covered_from} – {result.coverage.covered_to}
-          {result.log_size !== undefined && ` · log size ${result.log_size}`}
+        <p className="meta-line">
+          {t.coverage}: {result.coverage.covered_from} – {result.coverage.covered_to}
+          {result.log_size !== undefined && ` · ${t.logSize} ${result.log_size}`}
         </p>
       )}
       {result.witnessed && (
-        <p className="meta">
-          সাক্ষী-স্বাক্ষরিত চেকপয়েন্ট · witnessed checkpoint: {result.witnessed.size} entries, cosigned by{" "}
-          {result.witnessed.witnesses.join(", ")} at {result.witnessed.cosigned_at.replace("+00:00", "Z")}
+        <p className="meta-line">
+          {t.witnessed}: {result.witnessed.size} {t.entries} {result.witnessed.witnesses.join(", ")} {t.at}{" "}
+          {result.witnessed.cosigned_at.replace("+00:00", "Z")}
         </p>
       )}
       {result.diff.length > 0 && (
-        <table className="diff">
-          <thead>
-            <tr>
-              <th>দাপ্তরিক · Official</th>
-              <th>আপনার কপিতে · In your copy</th>
-            </tr>
-          </thead>
-          <tbody>
-            {result.diff.map((d, i) => (
-              <tr key={i}>
-                <td>
-                  <del>{d.official || "—"}</del>
-                </td>
-                <td>
-                  <ins>{d.shown || "—"}</ins>
-                  {d.confidence !== null && d.confidence < 80 && <small> (অস্পষ্ট · unclear)</small>}
-                </td>
+        <div className="table-wrap">
+          <table className="results">
+            <thead>
+              <tr>
+                <th scope="col">{t.officialCol}</th>
+                <th scope="col">{t.yoursCol}</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {result.diff.map((d, i) => (
+                <tr key={i}>
+                  <td>
+                    <del>{d.official || "—"}</del>
+                  </td>
+                  <td>
+                    <ins>{d.shown || "—"}</ins>
+                    {d.confidence !== null && d.confidence < 80 && <span className="unclear">{t.unclear}</span>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       {result.red_flags.length > 0 && (
         <ul className="flags">
           {result.red_flags.map((f) => (
-            <li key={f}>
-              ⚠️ {FLAGS[f]?.bn ?? f} <span className="en">{FLAGS[f]?.en}</span>
-            </li>
+            <li key={f}>⚠ {FLAGS[f]?.[lang] ?? f}</li>
           ))}
         </ul>
       )}
-      {result.notice && <NoticeCard notice={result.notice} later={result.later} />}
+      {result.notice && <NoticeCard notice={result.notice} later={result.later} lang={lang} />}
       {result.checkpoint && (
-        <details>
-          <summary>স্বাক্ষরিত চেকপয়েন্ট · Signed checkpoint</summary>
+        <details className="disclosure">
+          <summary>{t.signedCheckpoint}</summary>
           <pre>{result.checkpoint}</pre>
         </details>
       )}
@@ -287,72 +431,72 @@ function Later({ later }: { later: NonNullable<Result["later"]> }) {
   );
 }
 
-function NoticeCard({ notice, later }: { notice: Notice; later?: Result["later"] }) {
+function NoticeCard({ notice, later, lang }: { notice: Notice; later?: Result["later"]; lang: Lang }) {
+  const t = COPY[lang];
   return (
-    <article className="notice">
+    <article className="notice-box">
       <dl>
-        <dt>দপ্তর · Issuer</dt>
+        <dt>{t.issuer}</dt>
         <dd>{notice.issuer_code}</dd>
-        <dt>স্মারক · Memo</dt>
+        <dt>{t.memo}</dt>
         <dd>{notice.memo_no}</dd>
-        <dt>তারিখ · Issued</dt>
+        <dt>{t.issued}</dt>
         <dd>{notice.issued_on}</dd>
         {notice.valid_to && (
           <>
-            <dt>কার্যকর নয় যেদিন থেকে · Not in force from</dt>
+            <dt>{t.notInForceFrom}</dt>
             <dd>{notice.valid_to}</dd>
           </>
         )}
         {notice.status_reason?.startsWith("CANCELLED_BY:") && (
           <>
-            <dt>বাতিল করেছে · Cancelled by</dt>
+            <dt>{t.cancelledBy}</dt>
             <dd>{later ? <Later later={later} /> : notice.status_reason.slice("CANCELLED_BY:".length)}</dd>
           </>
         )}
         {notice.status_reason?.startsWith("AMENDED_BY:") && (
           <>
-            <dt>সংশোধন করেছে · Amended by</dt>
+            <dt>{t.amendedBy}</dt>
             <dd>{later ? <Later later={later} /> : notice.status_reason.slice("AMENDED_BY:".length)}</dd>
           </>
         )}
-        <dt>উৎস · Source</dt>
+        <dt>{t.source}</dt>
         <dd>
           <a href={notice.source_url} target="_blank" rel="noreferrer noopener">
             {notice.source_url}
           </a>
         </dd>
-        <dt>সংগ্রহ · Fetched</dt>
+        <dt>{t.fetched}</dt>
         <dd>{notice.recorded_from}</dd>
-        <dt>লগ · Log index</dt>
+        <dt>{t.logIndex}</dt>
         <dd>{notice.log_index}</dd>
       </dl>
-      <details>
-        <summary>দাপ্তরিক লেখা · Official text</summary>
+      <details className="disclosure">
+        <summary>{t.officialText}</summary>
         <pre className="text">{notice.text_canon}</pre>
       </details>
     </article>
   );
 }
 
-function ReceiptCard({ receipt }: { receipt: ReceiptView }) {
+function ReceiptCard({ receipt, lang }: { receipt: ReceiptView; lang: Lang }) {
+  const t = COPY[lang];
   const f = receipt.fields;
   return (
-    <section className={`verdict ${f ? "green" : "red"}`}>
-      <h2>
-        {f ? "✓ QR রসিদ লগে আছে" : "✗ QR রসিদ যাচাই হয়নি"}{" "}
-        <span className="en">{f ? "QR receipt is in the log" : "QR receipt did not verify"}</span>
-      </h2>
+    <section className={`verdict-card ${f ? "green" : "red"}`}>
+      <div className="verdict-head">
+        <h2 className="vstamp">{f ? `✓ ${t.qrOk}` : `✗ ${t.qrBad}`}</h2>
+      </div>
       {f && (
-        <p>
-          আপনার কাগজে কি হুবহু এগুলোই লেখা? <span className="en">Does your paper say exactly this?</span>{" "}
-          <strong>{f.memo_no}</strong> · {f.issued_on} · {f.issuer}
+        <p className="verdict-reason">
+          {t.qrAsk} <strong>{f.memo_no}</strong> · {f.issued_on} · {f.issuer}
           {f.nums.length > 0 && <> · {f.nums.join(" · ")}</>}
         </p>
       )}
-      <ol className="trace">
+      <ol className="trace-box">
         {receipt.trace.map(([n, ok, why]) => (
           <li key={n} className={ok ? "ok" : "bad"}>
-            {ok ? "✓" : "✗"} {n}. {why}
+            {n}. {why}
           </li>
         ))}
       </ol>
