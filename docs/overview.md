@@ -335,10 +335,12 @@ never NOT FOUND.
   cannot get in.
 - **V6, time:** the two calendars agree on the issue date, and no validity period ends before it starts. The store
   adds one more rule: record time only moves forward.
-- **OCR gates on the memo number:** no mix of Bangla and Latin digits inside it; every part of it read at
-  confidence 80 or more, unless the website's own HTML listing shows exactly the same memo; and no disagreement with
-  that listing or with the memo in the PDF's text layer. A wrong memo in the log would make every correct screenshot
-  of that notice look altered, while holding a notice back costs only a CAN'T VERIFY
+- **OCR gates on the memo number:** no mix of Bangla and Latin digits inside it; no disagreement with the memo in
+  the PDF's text layer or in the Gazette's HTML index; and every part of it read at confidence 80 or more. The
+  confidence floor is waived only when the Gazette's index lists exactly the same memo, because that listing is
+  typed HTML, independent of OCR. Notices from the offices' own websites have no such listing, so they always need
+  confidence 80. A wrong memo in the log would make every correct screenshot of that notice look altered, while
+  holding a notice back costs only a CAN'T VERIFY
   ([phase0-survey.md](phase0-survey.md#the-ocr-confidence-floor-for-memo-numbers-7-dec-2026)).
 - **Private individuals:** Gazette notices filed under "Non Government Organization", or headed বেসরকারি ব্যক্তি, are
   skipped entirely. Nothing about them is stored: no text, no review row, no log entry.
