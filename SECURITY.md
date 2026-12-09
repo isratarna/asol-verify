@@ -57,7 +57,13 @@ keys still counts once.
   the quorum on any phone. A litewitness operator must give it an Ed25519 key (its `-key` flag takes the SSH
   fingerprint of an Ed25519 key held by an ssh-agent) until the verifiers support ML-DSA-44.
 - **Platform.** litewitness v0.11.0 does not build on Windows (it uses Unix-only signals); run it on Linux or WSL.
-  It has not yet been run against this log.
+  **Run on 2026-12-09 (WSL, Ubuntu):** `sh src/witness/litewitness-interop.sh <bin dir> data/cache/checkpoint.txt
+  <log vkey> <out>` starts a throwaway litewitness with a fresh Ed25519 key, registers the log's origin and key,
+  and posts the current checkpoint (tree size 328, `old 0`). It cosigned, and `verify_cosigned` accepted the
+  cosignature against the witness key built from its public key; with the tree size changed, the checkpoint was
+  refused. Only the first checkpoint (`old 0`) was sent; a consistency proof to litewitness is not yet tested.
+- **Line endings.** Signed notes must be byte-exact. Windows had written the checkpoint files with CRLF, which
+  litewitness rejected as an unknown log; they are now written with LF on every OS (tests/test_tiles.py).
 
 ## Not done yet
 

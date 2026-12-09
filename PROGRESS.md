@@ -44,8 +44,8 @@ Tests: `python -m unittest discover -s tests` (180), `npm test` in `src/verifier
 7. **Phones:** a printed QR (`data/cache/demo/receipt.png` or `stamped.pdf`) on two phones in airplane mode (G4).
 8. **Outside witnesses:** fact-checkers, newsrooms, universities. They must use Ed25519 keys (SECURITY.md).
 9. **Telegram bot token,** if the bot should go live (`TELEGRAM_BOT_TOKEN`, `make bot`).
-10. **litewitness interop:** it needs Linux. Running it in WSL was refused by the permission check. The owner can
-    allow it.
+10. **litewitness interop: done (2026-12-09, owner allowed WSL).** It cosigns our checkpoint and the verifier
+    accepts it (SECURITY.md). The binaries are built in a temporary folder; rebuild with `go build` if it is gone.
 11. Earlier open items: interviews and event rules; the Gazette proprietorship row (privacy review, decision 1).
     The portal-office confidence floor: decided, stays 80 (docs/phase0-survey.md).
 

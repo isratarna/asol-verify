@@ -27,7 +27,7 @@ class TilesTest(unittest.TestCase):
                 self.assertEqual(level1, [merkle.root(hashes[i:i + 256]) for i in range(0, (size >> 8) * 256, 256)])
                 if size >> 16:
                     self.assertEqual(tiles.read_hashes(d, 2, 1), [merkle.root(hashes[:65536])])
-                self.assertEqual((Path(d) / "checkpoint").read_text(), "checkpoint text\n")
+                self.assertEqual((Path(d) / "checkpoint").read_bytes(), b"checkpoint text\n")  # LF on every OS
 
     def test_rewrite_drops_stale_partial_tiles(self):
         with tempfile.TemporaryDirectory() as d:

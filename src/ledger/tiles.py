@@ -55,7 +55,7 @@ def write(out_dir, leaves, checkpoint):
         path = out_dir / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
-    (out_dir / "checkpoint").write_text(checkpoint, encoding="utf-8")
+    (out_dir / "checkpoint").write_text(checkpoint, encoding="utf-8", newline="")  # served as is: LF, never CRLF
     return len(files)
 
 

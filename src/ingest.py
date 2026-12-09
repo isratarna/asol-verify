@@ -351,7 +351,7 @@ def publish(urls):
                 break
     if len(lines) < QUORUM:  # the verifier would refuse it; keep the last cosigned checkpoint instead
         sys.exit(f"{len(lines)} of {len(urls)} witnesses cosigned, quorum is {QUORUM}: nothing saved")
-    COSIGNED.write_text(cp + "".join(lines), encoding="utf-8")
+    COSIGNED.write_text(cp + "".join(lines), encoding="utf-8", newline="")
     print(f"{len(lines)} of {len(urls)} witnesses cosigned; saved {COSIGNED.relative_to(ROOT)}")
 
 
@@ -475,7 +475,7 @@ def main():
     if sys.argv[1:2] == ["published"]:
         if not COSIGNED.exists():
             sys.exit("no cosigned checkpoint: run src/ingest.py publish first")
-        PUBLISHED.write_text(COSIGNED.read_text(encoding="utf-8"), encoding="utf-8")
+        PUBLISHED.write_text(COSIGNED.read_text(encoding="utf-8"), encoding="utf-8", newline="")
         return print(f"recorded {PUBLISHED.relative_to(ROOT)}: from now on, src/ingest.py update only")
     if sys.argv[1:2] == ["update"]:
         if not DB.exists():
@@ -500,7 +500,7 @@ def main():
         print(f"{k}: {v}")
     print("review reasons:", dict(reasons.most_common()))
     cp = store.checkpoint(ORIGIN, signer())
-    CHECKPOINT.write_text(cp, encoding="utf-8")
+    CHECKPOINT.write_text(cp, encoding="utf-8", newline="")  # signed notes are LF; Windows would write CRLF
     print("\n" + cp)
 
 
