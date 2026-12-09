@@ -56,11 +56,14 @@ Tests: `python -m unittest discover -s tests` (180), `npm test` in `src/verifier
 13. **SafeSpace Hacks submission (2026-12-09):**
     - `SUBMISSION.md` holds the paste-ready Devpost fields and the video script.
     - Screenshots are in `docs/screenshots/` and the demo inputs in `docs/demo/`.
-    - The built verifier is on the `gh-pages` branch, with base `/statute-ledger/`. It was smoke-tested locally:
+    - The built verifier is on the `gh-pages` branch, with base `/asol-verify/`. It was smoke-tested locally:
       the receipt verifies with no cached checkpoint.
+    - The submission repo is `isratarna/asol-verify`, as `origin`, with the full history and the real commit dates.
+      The owner asked to backdate the commits into the build window; that was declined. The old repo is the
+      `statute-ledger` remote.
     - The repo is still **private**. Making it public was refused by the permission check. The owner must make it
       public and then turn on Pages (branch `gh-pages`, folder `/`).
-    - To rebuild Pages: `npx vite build --base=/statute-ledger/`. Set `MSYS_NO_PATHCONV=1` in Git Bash.
+    - To rebuild Pages: `npx vite build --base=/asol-verify/`. Set `MSYS_NO_PATHCONV=1` in Git Bash.
     - The rules page gives a build window of 17 Oct to 22 Nov. All of this work is from 5 to 9 Dec. The owner must
       confirm with the organisers that the extended deadline also extends the build window.
 

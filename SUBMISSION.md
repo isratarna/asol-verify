@@ -142,8 +142,8 @@ Python, Tesseract, PyMuPDF, FastAPI, SQLite, React, Vite, TypeScript, @noble/cur
 
 ## Try it
 
-- **Live offline verifier (no install):** https://isratarna.github.io/statute-ledger/
-  1. Download the demo receipt: https://isratarna.github.io/statute-ledger/receipt.png
+- **Live offline verifier (no install):** https://isratarna.github.io/asol-verify/
+  1. Download the demo receipt: https://isratarna.github.io/asol-verify/receipt.png
   2. Open the verifier and choose that image under "photo". You get a green, step-by-step trace.
   3. Turn on airplane mode and try again: it still works once the page has been opened.
 - **Full web app (local):** Python 3.12+, Node 20+ and Tesseract 5 with the Bengali language data.
@@ -154,7 +154,7 @@ Python, Tesseract, PyMuPDF, FastAPI, SQLite, React, Vite, TypeScript, @noble/cur
   make demo      # http://127.0.0.1:8000 (web app) and /verify/ (offline verifier)
   ```
   Upload any file from `docs/demo/` to see the verdicts.
-- **Source:** https://github.com/isratarna/statute-ledger (AGPL-3.0-or-later)
+- **Source:** https://github.com/isratarna/asol-verify (AGPL-3.0-or-later)
 
 ## Work done during the event, and pre-existing work
 
