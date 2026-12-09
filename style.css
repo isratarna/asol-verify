@@ -1,0 +1,183 @@
+/* The public site: an aged broadsheet, same paper and ink as the web app and verifier.
+   System fonts and inline grain only: nothing is requested from another server. */
+:root {
+  --paper: #ded7c4;
+  --box: #e8e2d1;
+  --ink: #2b1b0c;
+  --faded: #4d3b28;
+  --red: #8f1010;
+  --green: #14532a;
+  --amber: #744300;
+  --body: Georgia, "Book Antiqua", "Palatino Linotype", "Kalpurush", "Noto Serif Bengali", "Nirmala UI", serif;
+  --display: "Playfair Display", "Bodoni MT", Didot, "Bodoni 72", "Book Antiqua", Georgia, serif;
+  --masthead: "UnifrakturMaguntia", "Old English Text MT", "Engravers Old English", var(--display);
+  --bn: "Kalpurush", "Noto Serif Bengali", "Siyam Rupali", "Nirmala UI", serif;
+  font-family: var(--body);
+  color: var(--ink);
+  background: var(--paper) url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .2 0 0 0 0 .13 0 0 0 0 .06 0 0 0 1.1 -.45'/></filter><rect width='240' height='240' filter='url(%23n)'/></svg>");
+  color-scheme: light;
+  line-height: 1.55;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+/* Darkened page edges, like paper left in the sun. */
+body::before { content: ""; position: fixed; inset: 0; pointer-events: none; box-shadow: inset 0 0 120px rgb(80 50 10 / 0.35); z-index: 10; }
+.page { max-width: 1180px; margin: 0 auto; padding: 0.8rem 1.4rem 2rem; }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+a:hover { color: var(--red); }
+:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+[lang="bn"] { font-family: var(--bn); }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 1rem; top: 1rem; background: var(--box); padding: 0.5rem; z-index: 20; }
+
+/* ── Masthead ─────────────────────────────────────────── */
+.topstrip { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 1rem; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; border-bottom: 1px solid; padding-bottom: 0.2rem; }
+.nameplate { display: grid; grid-template-columns: 12rem 1fr 12rem; align-items: center; gap: 1rem; padding: 0.6rem 0 0.2rem; text-align: center; }
+.nameplate .title { margin: 0; font-family: var(--masthead); font-weight: 400; font-size: clamp(2.2rem, 6.6vw, 5.4rem); line-height: 1; letter-spacing: 0.01em; white-space: nowrap; }
+.nameplate .title a { text-decoration: none; }
+.nameplate .motto { margin: 0.2rem 0 0; font-style: italic; font-size: 0.95rem; }
+.ear { border: 3px double var(--ink); padding: 0.4rem 0.5rem; font-size: 0.78rem; line-height: 1.35; }
+.ear strong { display: block; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.08em; border-bottom: 1px solid; margin-bottom: 0.2rem; }
+.ear p { margin: 0; }
+.dateline { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 1rem; margin-top: 0.4rem; padding: 0.25rem 0; border-top: 3px solid; border-bottom: 1px solid; font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+nav.sections { border-bottom: 3px double; }
+nav.sections ul { list-style: none; margin: 0; padding: 0.2rem 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 0.2rem; }
+nav.sections a { display: block; padding: 0.35rem 0.8rem; text-decoration: none; text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.85rem; font-weight: 700; }
+nav.sections a[aria-current="page"] { background: var(--ink); color: var(--box); }
+nav.sections li + li::before { content: "✦"; font-size: 0.6rem; vertical-align: middle; margin-right: 0.2rem; }
+nav.sections li { display: flex; align-items: center; }
+
+/* Wire ticker. Stops for readers who ask for less motion. */
+.ticker { display: flex; align-items: stretch; border-bottom: 1px solid; overflow: hidden; font-size: 0.88rem; }
+.ticker b { flex: none; background: var(--red); color: var(--box); padding: 0.3rem 0.7rem; text-transform: uppercase; letter-spacing: 0.1em; }
+.ticker .wire { display: flex; white-space: nowrap; animation: wire 60s linear infinite; }
+.ticker .wire span { padding: 0.3rem 2rem 0.3rem 1rem; }
+.ticker .wire span::after { content: "  ❧"; }
+.ticker:hover .wire { animation-play-state: paused; }
+@keyframes wire { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .ticker .wire { animation: none; white-space: normal; flex-wrap: wrap; } .ticker .wire [aria-hidden] { display: none; } }
+
+/* ── Headlines and type ───────────────────────────────── */
+h1, h2, h3 { font-family: var(--display); line-height: 1.12; margin: 0; }
+.kicker { margin: 1rem 0 0.2rem; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.18em; color: var(--red); }
+.banner { font-size: clamp(2.2rem, 6.4vw, 4.6rem); font-weight: 900; text-transform: uppercase; letter-spacing: -0.01em; text-align: center; }
+.deck { margin: 0.5rem auto 0; max-width: 54rem; text-align: center; font-size: clamp(1.05rem, 2.2vw, 1.3rem); font-style: italic; }
+.byline { text-align: center; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.12em; margin: 0.6rem 0 0; padding: 0.3rem 0; border-top: 1px solid; border-bottom: 1px solid; }
+.rule { border: 0; border-top: 3px double var(--ink); margin: 1.2rem 0; }
+.ornament { text-align: center; letter-spacing: 1rem; margin: 1rem 0; }
+h2.section { font-size: clamp(1.5rem, 3.4vw, 2.2rem); font-weight: 900; text-align: center; padding: 0.3rem 0; border-top: 3px solid; border-bottom: 1px solid; margin-top: 1.6rem; }
+h3 { font-size: 1.35rem; font-weight: 800; margin: 0.4rem 0; }
+.cols { columns: 3 17rem; column-gap: 2rem; column-rule: 1px solid rgb(43 27 12 / 0.45); text-align: justify; hyphens: auto; }
+.cols p { margin: 0 0 0.75rem; }
+.cols > :first-child { margin-top: 0; }
+.cols h3 { break-after: avoid; }
+.drop::first-letter { float: left; font-family: var(--display); font-size: 3.9rem; line-height: 0.82; font-weight: 900; padding: 0.3rem 0.45rem 0 0; }
+.pull { break-inside: avoid; margin: 0.4rem 0 0.9rem; padding: 0.6rem 0; border-top: 3px solid; border-bottom: 3px solid; font-family: var(--display); font-size: 1.3rem; font-style: italic; text-align: center; line-height: 1.3; }
+code { font-family: Consolas, "Courier New", monospace; font-size: 0.86em; background: rgb(43 27 12 / 0.08); padding: 0 0.2em; }
+
+/* ── Front-page grid ──────────────────────────────────── */
+.front { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); gap: 0 2rem; margin-top: 1rem; }
+.front > aside { border-left: 1px solid; padding-left: 2rem; }
+.trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 2rem; }
+.trio > * + * { border-left: 1px solid; padding-left: 2rem; }
+.duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 2rem; }
+.duo > * + * { border-left: 1px solid; padding-left: 2rem; }
+
+/* Photographs print as sepia halftone; hover develops them. */
+figure.photo { margin: 0 0 1rem; break-inside: avoid; }
+figure.photo img { display: block; width: 100%; height: auto; border: 1px solid var(--ink); filter: grayscale(1) sepia(0.45) contrast(1.15) brightness(0.95); transition: filter 0.4s; }
+figure.photo:hover img, figure.photo a:focus img { filter: none; }
+figure.photo.lead img { max-height: 36rem; object-fit: cover; object-position: top; }
+figure.photo figcaption { font-size: 0.8rem; font-style: italic; padding-top: 0.3rem; border-bottom: 1px solid; padding-bottom: 0.3rem; }
+figure.photo figcaption b { font-style: normal; text-transform: uppercase; letter-spacing: 0.08em; }
+
+.box { border: 4px double var(--ink); background: rgb(232 226 209 / 0.55); padding: 0.9rem 1rem; margin-bottom: 1.2rem; }
+.box > h3:first-child { text-align: center; border-bottom: 1px solid; padding-bottom: 0.3rem; margin-top: 0; }
+
+/* Six verdicts, set like stamped labels. */
+.verdicts { list-style: none; margin: 0; padding: 0; }
+.verdicts li { padding: 0.5rem 0; border-bottom: 1px dotted; font-size: 0.92rem; }
+.verdicts li:last-child { border-bottom: 0; }
+.stamp { display: inline-block; font-family: var(--display); font-weight: 900; font-size: 0.82rem; letter-spacing: 0.06em; text-transform: uppercase; border: 2px solid currentColor; padding: 0 0.35rem; transform: rotate(-1.5deg); margin-right: 0.3rem; }
+.stamp.green { color: var(--green); }
+.stamp.amber { color: var(--amber); }
+.stamp.red { color: var(--red); }
+.stamp.grey { color: var(--faded); border-style: dashed; }
+
+/* Figures that need to stand out. */
+.figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 0; border-top: 3px solid; border-bottom: 3px solid; margin: 0.8rem 0; }
+.figures div { padding: 0.7rem 0.6rem; text-align: center; border-left: 1px solid; }
+.figures div:first-child { border-left: 0; }
+.figures strong { display: block; font-family: var(--display); font-size: 2.3rem; font-weight: 900; line-height: 1.1; }
+.figures span { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; }
+
+/* The live part of the site, set as an advertisement. */
+.advert { border: 6px double var(--ink); background: var(--box); text-align: center; padding: 1rem; margin-bottom: 1.2rem; }
+.advert::before, .advert::after { content: "✦ ❦ ✦"; display: block; }
+.advert .big { display: block; font-family: var(--display); font-size: 1.9rem; font-weight: 900; text-transform: uppercase; line-height: 1.1; margin: 0.3rem 0; }
+.btn { display: inline-block; margin: 0.5rem 0.2rem 0.2rem; padding: 0.55rem 1.2rem; background: var(--ink); color: var(--box); text-decoration: none; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.9rem; border: 1px solid var(--ink); min-height: 44px; }
+.btn:hover { background: var(--red); color: var(--box); }
+.btn.ghost { background: transparent; color: var(--ink); }
+.btn.ghost:hover { background: var(--ink); color: var(--box); }
+
+/* Classified notices: the demo files. */
+.classifieds { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); border-top: 3px solid; border-left: 1px solid; }
+.classifieds > div { border-right: 1px solid; border-bottom: 1px solid; padding: 0.7rem 0.8rem; font-size: 0.9rem; }
+.classifieds h3 { font-size: 1.05rem; text-transform: uppercase; letter-spacing: 0.04em; text-align: center; border-bottom: 1px solid; padding-bottom: 0.2rem; }
+.classifieds p { margin: 0.4rem 0; }
+
+/* ── How it works ─────────────────────────────────────── */
+.steps { list-style: none; counter-reset: step; margin: 1rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 3px solid; }
+.steps li { counter-increment: step; padding: 0.8rem 1rem 1rem; border-left: 1px solid; border-bottom: 1px solid; position: relative; }
+.steps li:nth-child(4n + 1) { border-left: 0; }
+.steps li::before { content: counter(step, upper-roman) "."; display: block; font-family: var(--display); font-size: 2.4rem; font-weight: 900; line-height: 1; color: var(--red); }
+.steps h3 { font-size: 1.15rem; }
+.steps p { margin: 0.3rem 0 0; font-size: 0.92rem; text-align: left; }
+.flow { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.3rem; margin: 1rem 0; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; }
+.flow span { border: 1px solid; padding: 0.25rem 0.55rem; background: var(--box); }
+.flow i { font-style: normal; }
+
+/* ── The record ───────────────────────────────────────── */
+.ledger { width: 100%; border-collapse: collapse; font-size: 0.92rem; margin: 0.6rem 0 1rem; }
+.ledger caption { text-align: left; font-style: italic; padding-bottom: 0.3rem; }
+.ledger th, .ledger td { padding: 0.45rem 0.5rem; border-bottom: 1px solid; text-align: left; vertical-align: top; }
+.ledger thead th { border-top: 3px solid; border-bottom: 3px double; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.08em; }
+.ledger tbody tr:last-child td, .ledger tbody tr:last-child th { border-bottom: 3px solid; }
+.ledger .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ledger .asol { background: rgb(20 83 42 / 0.08); font-weight: 700; }
+.scroll { overflow-x: auto; }
+.bars { margin: 0.5rem 0 1rem; }
+.bars .bar { display: grid; grid-template-columns: 5.5rem 1fr 4.2rem; align-items: center; gap: 0.6rem; margin: 0.35rem 0; font-size: 0.88rem; }
+.bars .track { height: 1.1rem; border: 1px solid; background: var(--box); }
+.bars .fill { height: 100%; background: repeating-linear-gradient(45deg, var(--ink) 0 2px, transparent 2px 5px); }
+.bars .fill.red { background: repeating-linear-gradient(45deg, var(--red) 0 2px, transparent 2px 5px); }
+.bars .val { font-variant-numeric: tabular-nums; text-align: right; font-weight: 700; }
+.correction { border: 2px solid var(--red); padding: 0.8rem 1rem; margin: 1rem 0; background: rgb(143 16 16 / 0.05); }
+.correction h3 { color: var(--red); text-transform: uppercase; letter-spacing: 0.05em; font-size: 1.1rem; }
+.correction ul { margin: 0.4rem 0 0; padding-left: 1.2rem; }
+.correction li { margin-bottom: 0.4rem; }
+
+/* ── Footer ───────────────────────────────────────────── */
+footer { margin-top: 2rem; border-top: 3px double; padding-top: 0.6rem; font-size: 0.8rem; text-align: center; color: var(--faded); }
+footer p { margin: 0.25rem 0; }
+footer nav a { margin: 0 0.4rem; }
+
+/* ── Narrow screens: one column, ears tucked away ─────── */
+@media (max-width: 900px) {
+  .front, .trio, .duo { grid-template-columns: minmax(0, 1fr); }
+  .front > aside, .trio > * + *, .duo > * + * { border-left: 0; padding-left: 0; border-top: 1px solid; padding-top: 0.8rem; margin-top: 0.8rem; }
+  .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .steps li:nth-child(4n + 1) { border-left: 1px solid; }
+  .steps li:nth-child(2n + 1) { border-left: 0; }
+}
+@media (max-width: 640px) {
+  .page { padding: 0.6rem 0.8rem 1.5rem; }
+  .nameplate { grid-template-columns: minmax(0, 1fr); }
+  .ear { display: none; }
+  .steps { grid-template-columns: minmax(0, 1fr); }
+  .steps li { border-left: 0 !important; }
+  .figures div { border-left: 0; border-top: 1px solid; }
+  .bars .bar { grid-template-columns: 1fr 4.5rem; }
+  .bars .track { grid-column: 1 / -1; grid-row: 2; }
+  .cols { text-align: left; }
+}
