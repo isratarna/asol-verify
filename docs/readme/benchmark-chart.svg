@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360" role="img" aria-label="AsolBench v1 Test Split Comparison: Asol vs Vision LLM Gemini 2.5 Flash">
+  <rect x="2" y="2" width="1196" height="356" rx="14" fill="#F6F1E7" stroke="#D8CEBC" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="36" y="42" font-family="Georgia, serif" font-size="22" font-weight="700" fill="#16181D">AsolBench v1 — Frozen Test Split (175 queries: 88 genuine, 87 tampered)</text>
+  <text x="36" y="66" font-family="system-ui, -apple-system, sans-serif" font-size="14" fill="#5A606B">Asking a Vision LLM "is this real?" judges appearance — the exact thing forgers copy. Asol checks cryptographic &amp; textual provenance.</text>
+
+  <!-- Legend -->
+  <g transform="translate(820, 28)">
+    <rect x="0" y="0" width="16" height="16" rx="4" fill="#1E6B45"/>
+    <text x="24" y="13" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#16181D">Asol (Deterministic)</text>
+    <rect x="180" y="0" width="16" height="16" rx="4" fill="#9F2A1E"/>
+    <text x="204" y="13" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#16181D">Vision LLM (Gemini 2.5 Flash)</text>
+  </g>
+
+  <line x1="36" y1="88" x2="1164" y2="88" stroke="#DDD3C2" stroke-width="1"/>
+
+  <!-- Metric 1: False-Verified (lower is better) -->
+  <g transform="translate(36, 112)">
+    <text x="0" y="18" font-family="system-ui, sans-serif" font-size="15" font-weight="700" fill="#16181D">1. Fakes Let Through as Real (False-Verified) — <tspan fill="#1E6B45">Lower is safer</tspan></text>
+    <!-- LLM bar: 18.4% -->
+    <rect x="0" y="30" width="760" height="22" rx="6" fill="#EAE2D3"/>
+    <rect x="0" y="30" width="140" height="22" rx="6" fill="#9F2A1E"/>
+    <text x="776" y="46" font-family="ui-monospace, monospace" font-size="13" font-weight="700" fill="#9F2A1E">18.4% (16 / 87 tampered let through)</text>
+    <!-- Asol bar: 0.0% -->
+    <rect x="0" y="58" width="760" height="22" rx="6" fill="#EAE2D3"/>
+    <rect x="0" y="58" width="6" height="22" rx="3" fill="#1E6B45"/>
+    <text x="776" y="74" font-family="ui-monospace, monospace" font-size="13" font-weight="700" fill="#1E6B45">0.0%  (0 / 87 tampered let through)</text>
+  </g>
+
+  <!-- Metric 2: False-Red (lower is better) -->
+  <g transform="translate(36, 204)">
+    <text x="0" y="18" font-family="system-ui, sans-serif" font-size="15" font-weight="700" fill="#16181D">2. Genuine Notices Falsely Flagged (False-Red) — <tspan fill="#1E6B45">Lower is better</tspan></text>
+    <!-- LLM bar: 75.0% -->
+    <rect x="0" y="30" width="760" height="22" rx="6" fill="#EAE2D3"/>
+    <rect x="0" y="30" width="570" height="22" rx="6" fill="#9F2A1E"/>
+    <text x="776" y="46" font-family="ui-monospace, monospace" font-size="13" font-weight="700" fill="#9F2A1E">75.0% (66 / 88 genuine called fake)</text>
+    <!-- Asol bar: 0.0% -->
+    <rect x="0" y="58" width="760" height="22" rx="6" fill="#EAE2D3"/>
+    <rect x="0" y="58" width="6" height="22" rx="3" fill="#1E6B45"/>
+    <text x="776" y="74" font-family="ui-monospace, monospace" font-size="13" font-weight="700" fill="#1E6B45">0.0%  (0 / 88 genuine called fake)</text>
+  </g>
+
+  <!-- Metric 3: Exact Changed Digit Quoted (higher is better) -->
+  <g transform="translate(36, 296)">
+    <text x="0" y="0" font-family="system-ui, sans-serif" font-size="15" font-weight="700" fill="#16181D">3. Exact Tampered Number Quoted in Diff — <tspan fill="#1E6B45">Higher is better</tspan></text>
+    <!-- Asol bar: 67.8% (59/87) -->
+    <rect x="0" y="12" width="760" height="18" rx="5" fill="#EAE2D3"/>
+    <rect x="0" y="12" width="515" height="18" rx="5" fill="#1E6B45"/>
+    <text x="776" y="26" font-family="ui-monospace, monospace" font-size="13" font-weight="700" fill="#1E6B45">67.8% (59 / 87 — 100% precision on ALTERED)</text>
+    <!-- LLM bar: 18.4% (16/87) -->
+    <rect x="0" y="34" width="760" height="18" rx="5" fill="#EAE2D3"/>
+    <rect x="0" y="34" width="140" height="18" rx="5" fill="#9F2A1E"/>
+    <text x="776" y="48" font-family="ui-monospace, monospace" font-size="13" font-weight="700" fill="#9F2A1E">18.4% (16 / 87 — remaining flagged wrong text)</text>
+  </g>
+</svg>

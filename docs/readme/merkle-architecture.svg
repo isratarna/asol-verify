@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="Asol Cryptographic and Offline Verification Architecture">
+  <rect x="2" y="2" width="1196" height="316" rx="14" fill="#F6F1E7" stroke="#D8CEBC" stroke-width="1.5"/>
+
+  <text x="36" y="38" font-family="Georgia, serif" font-size="20" font-weight="700" fill="#16181D">End-to-End Provenance &amp; Offline Verification Architecture</text>
+  <text x="36" y="58" font-family="system-ui, sans-serif" font-size="13" fill="#5A606B">Every stage is deterministic and replayable (`make reproduce` yields identical Merkle root 5cb2f6c9…a287).</text>
+
+  <!-- Stage 1: Ingestion & Compiler -->
+  <g transform="translate(36, 82)">
+    <rect x="0" y="0" width="340" height="206" rx="12" fill="#FFFFFF" stroke="#D8CEBC" stroke-width="1.5"/>
+    <rect x="0" y="0" width="340" height="34" rx="12" fill="#16181D"/>
+    <rect x="0" y="20" width="340" height="14" fill="#16181D"/>
+    <text x="16" y="22" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#F6F1E7">1 · COLLECT · OCR · COMPILE</text>
+
+    <text x="16" y="58" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#16181D">• Polite Crawler (httpx)</text>
+    <text x="26" y="75" font-family="ui-monospace, monospace" font-size="11" fill="#5A606B">486 PDFs · 5 sources · SHA-256 manifest</text>
+
+    <text x="16" y="100" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#16181D">• Pinned OCR (PyMuPDF + Tesseract)</text>
+    <text x="26" y="117" font-family="ui-monospace, monospace" font-size="11" fill="#5A606B">ben+eng · NFC · handles legacy fonts</text>
+
+    <text x="16" y="142" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#16181D">• Rule Compiler &amp; Engine (V2, V3, V6)</text>
+    <text x="26" y="159" font-family="ui-monospace, monospace" font-size="11" fill="#5A606B">Notice IR spans · CANCELS/AMENDS · fail closed</text>
+
+    <rect x="16" y="172" width="308" height="22" rx="6" fill="#9F2A1E" fill-opacity="0.1"/>
+    <text x="26" y="187" font-family="ui-monospace, monospace" font-size="11" font-weight="700" fill="#9F2A1E">199 ambiguous notices held for review</text>
+  </g>
+
+  <!-- Arrow 1 -> 2 -->
+  <path d="M 382 185 L 424 185" stroke="#9F2A1E" stroke-width="2.5" fill="none"/>
+  <polygon points="424,179 436,185 424,191" fill="#9F2A1E"/>
+
+  <!-- Stage 2: Bitemporal & Merkle Log -->
+  <g transform="translate(440, 82)">
+    <rect x="0" y="0" width="340" height="206" rx="12" fill="#FFFFFF" stroke="#D8CEBC" stroke-width="1.5"/>
+    <rect x="0" y="0" width="340" height="34" rx="12" fill="#9F2A1E"/>
+    <rect x="0" y="20" width="340" height="14" fill="#9F2A1E"/>
+    <text x="16" y="22" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#F6F1E7">2 · BITEMPORAL MERKLE LOG</text>
+
+    <text x="16" y="58" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#16181D">• Bitemporal SQLite Store</text>
+    <text x="26" y="75" font-family="ui-monospace, monospace" font-size="11" fill="#5A606B">valid_from/to × recorded_from/to</text>
+
+    <text x="16" y="100" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#16181D">• RFC 6962 / 9162 Merkle Tree</text>
+    <text x="26" y="117" font-family="ui-monospace, monospace" font-size="11" fill="#5A606B">RFC 8785 JSON · 310 notices · 328 leaves</text>
+
+    <text x="16" y="142" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#16181D">• C2SP Checkpoints &amp; Witnesses</text>
+    <text x="26" y="159" font-family="ui-monospace, monospace" font-size="11" fill="#5A606B">Ed25519 + 2 cosigs · Go sumdb + litewitness</text>
+
+    <rect x="16" y="172" width="308" height="22" rx="6" fill="#1E6B45" fill-opacity="0.1"/>
+    <text x="26" y="187" font-family="ui-monospace, monospace" font-size="11" font-weight="700" fill="#1E6B45">328/328 inclusion proofs match Go sumdb</text>
+  </g>
+
+  <!-- Arrow 2 -> 3 -->
+  <path d="M 786 185 L 828 185" stroke="#9F2A1E" stroke-width="2.5" fill="none"/>
+  <polygon points="828,179 840,185 828,191" fill="#9F2A1E"/>
+
+  <!-- Stage 3: Citizen Surfaces -->
+  <g transform="translate(844, 82)">
+    <rect x="0" y="0" width="320" height="206" rx="12" fill="#FFFFFF" stroke="#D8CEBC" stroke-width="1.5"/>
+    <rect x="0" y="0" width="320" height="34" rx="12" fill="#1E6B45"/>
+    <rect x="0" y="20" width="320" height="14" fill="#1E6B45"/>
+    <text x="16" y="22" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#F6F1E7">3 · VERIFICATION SURFACES</text>
+
+    <text x="16" y="58" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#16181D">• Bangla-First Web App (React 19)</text>
+    <text x="26" y="75" font-family="ui-monospace, monospace" font-size="11" fill="#5A606B">FastAPI · LCS diff · 6 plain verdicts</text>
+
+    <text x="16" y="100" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#16181D">• Offline Verifier PWA (Airplane Mode)</text>
+    <text x="26" y="117" font-family="ui-monospace, monospace" font-size="11" fill="#5A606B">@noble/curves · jsQR · pinned witness keys</text>
+
+    <text x="16" y="142" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#16181D">• MCP Server &amp; Telegram Bot</text>
+    <text x="26" y="159" font-family="ui-monospace, monospace" font-size="11" fill="#5A606B">verify_notice · lookup_memo · notice_status</text>
+
+    <rect x="16" y="172" width="288" height="22" rx="6" fill="#16181D" fill-opacity="0.06"/>
+    <text x="26" y="187" font-family="ui-monospace, monospace" font-size="11" font-weight="700" fill="#16181D">Akoma Ntoso 3.0 XML · C2SP Static Tiles</text>
+  </g>
+</svg>
