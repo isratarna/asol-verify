@@ -26,7 +26,7 @@ done next without them. Update this file at the end of each work session.
 | 6 Proof | AsolBench v1: dev (11 runs) and the test split, run once on 2026-12-09 (0 false green, 0 false red, 59/87 tampers caught); B1 vision-LLM baseline with Gemini 2.5 Flash on dev, test and the injection set (`src/bench/baseline_llm.py`, key in `GEMINI_API_KEY`); anchor ablation, blockers table, injection tests (E5) including through MCP |
 | 7 Reach | HTTP API with per-client limit, MCP tools (`verify_notice`, `lookup_memo`, `notice_status`), Telegram bot (mock-tested, 4 workers), Akoma Ntoso export |
 | 9 Demo | `make rehearse` builds the five demo inputs (watermarked, dev split only) and checks each verdict offline |
-| Docs | README (status, limitations, trust card, structure, disclaimers), threat model, privacy review, bench card, SECURITY.md, NOTICE |
+| Docs | README (status, limitations, trust card, structure, disclaimers), threat model, privacy review, bench card, SECURITY.md, NOTICE; `docs/overview.md`, the detailed overview of what Asol does, what it solves and how each part works, written against the code (it follows the code where plan, README or website differ) |
 
 Tests: `python -m unittest discover -s tests` (180), `npm test` in `src/verifier-pwa` (8), `make crosscheck`.
 
