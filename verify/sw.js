@@ -1,5 +1,5 @@
 // Offline first: the app shell is cached on install and served from cache; nothing else is fetched through here.
-const CACHE = "asol-verifier-v3";
+const CACHE = "asol-verifier-v4";
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["./", "./index.html", "./manifest.webmanifest"])));
   self.skipWaiting();
