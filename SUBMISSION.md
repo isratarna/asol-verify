@@ -143,7 +143,7 @@ Python, Tesseract, PyMuPDF, FastAPI, SQLite, React, Vite, TypeScript, @noble/cur
 ## Try it
 
 - **Live offline verifier (no install):** https://isratarna.github.io/statute-ledger/
-  1. Download [`docs/demo/receipt.png`](docs/demo/receipt.png).
+  1. Download the demo receipt: https://isratarna.github.io/statute-ledger/receipt.png
   2. Open the verifier and choose that image under "photo". You get a green, step-by-step trace.
   3. Turn on airplane mode and try again: it still works once the page has been opened.
 - **Full web app (local):** Python 3.12+, Node 20+ and Tesseract 5 with the Bengali language data.

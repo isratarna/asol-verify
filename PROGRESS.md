@@ -53,6 +53,17 @@ Tests: `python -m unittest discover -s tests` (180), `npm test` in `src/verifier
     masthead is blackletter only where the device has such a font. Bundling `@fontsource/unifrakturmaguntia` (OFL,
     add it to NOTICE) was blocked by the permission check; it needs the owner's approval.
 
+13. **SafeSpace Hacks submission (2026-12-09):**
+    - `SUBMISSION.md` holds the paste-ready Devpost fields and the video script.
+    - Screenshots are in `docs/screenshots/` and the demo inputs in `docs/demo/`.
+    - The built verifier is on the `gh-pages` branch, with base `/statute-ledger/`. It was smoke-tested locally:
+      the receipt verifies with no cached checkpoint.
+    - The repo is still **private**. Making it public was refused by the permission check. The owner must make it
+      public and then turn on Pages (branch `gh-pages`, folder `/`).
+    - To rebuild Pages: `npx vite build --base=/statute-ledger/`. Set `MSYS_NO_PATHCONV=1` in Git Bash.
+    - The rules page gives a build window of 17 Oct to 22 Nov. All of this work is from 5 to 9 Dec. The owner must
+      confirm with the organisers that the extended deadline also extends the build window.
+
 ## Can be done without the owner (next candidates)
 
 - ML-DSA-44 cosignatures (litewitness's default) in both verifiers. Each signature is about 2.4 KB, so portable
