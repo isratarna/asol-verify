@@ -1,16 +1,23 @@
 <!doctype html>
-<html lang="bn">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script>(function(){var l=new URLSearchParams(location.search).get("lang");try{if(l)localStorage.setItem("asol-lang",l);else l=localStorage.getItem("asol-lang")}catch(e){}if(l==="bn")document.documentElement.lang="bn"})();</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#33210f" />
-    <link rel="manifest" href="/asol-verify/verify/manifest.webmanifest" />
-    <title>আসল যাচাই — offline verifier</title>
-    <script type="module" crossorigin src="/asol-verify/verify/assets/index-Br755j1h.js"></script>
-    <link rel="stylesheet" crossorigin href="/asol-verify/verify/assets/index-DAKp8CJJ.css">
+    <meta name="theme-color" content="#1c1a18" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <title data-bn="আসল যাচাই — অফলাইন যাচাইকারী">Asol — Offline verifier</title>
+    <script type="module" crossorigin src="/asol-verify/verify/assets/index-09j6OWd9.js"></script>
+    <link rel="stylesheet" crossorigin href="/asol-verify/verify/assets/index-TIKwqKtQ.css">
   </head>
   <body>
-    <p class="meta" style="text-align: center; margin: 0.6rem 0 0"><a href="../" style="color: inherit">← আসল · Asol home</a></p>
-    <main id="app"></main>
+    <header class="nav">
+      <div class="wrap">
+        <a href="../" class="brand"><b>Asol</b><span class="bn" lang="bn">আসল</span></a>
+        <a href="../" class="nav-link"><span class="en">← Asol home</span><span class="bn">← আসল হোম</span></a>
+        <button class="lang" type="button" id="lang-btn"><span class="en" lang="bn">বাংলা</span><span class="bn" lang="en">English</span></button>
+      </div>
+    </header>
+    <main id="app" class="wrap"></main>
   </body>
 </html>

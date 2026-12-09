@@ -2,27 +2,29 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <script>(function(){var l=new URLSearchParams(location.search).get("lang");try{if(l)localStorage.setItem("asol-lang",l);else l=localStorage.getItem("asol-lang")}catch(e){}if(l==="bn")document.documentElement.lang="bn"})();</script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#241608">
-  <title>Asol: is this notice real?</title>
+  <meta name="theme-color" content="#1c1a18">
+  <title data-bn="Asol: নোটিশটি কি আসল?">Asol: is this notice real?</title>
   <meta name="description" content="Forward a Bangladeshi government notice and see whether the office really published it, whether someone changed it, and whether it is still in force. The proof works offline.">
   <link rel="stylesheet" href="style.css">
   <script src="app.js" defer></script>
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
+<a class="skip" href="#main"><span class="en">Skip to content</span><span class="bn">মূল অংশে যান</span></a>
 <div class="progress" aria-hidden="true"></div>
 <header class="nav">
   <div class="wrap">
     <a class="brand" href="./"><b>Asol</b><span lang="bn">আসল</span></a>
     <ul id="menu">
-      <li><a href="./" aria-current="page">Home</a></li>
-      <li><a href="how-it-works.html">How it works</a></li>
-      <li><a href="evidence.html">Evidence</a></li>
+      <li><a href="./" aria-current="page"><span class="en">Home</span><span class="bn">হোম</span></a></li>
+      <li><a href="how-it-works.html"><span class="en">How it works</span><span class="bn">কীভাবে কাজ করে</span></a></li>
+      <li><a href="evidence.html"><span class="en">Evidence</span><span class="bn">প্রমাণ</span></a></li>
       <li><a href="https://github.com/isratarna/asol-verify">GitHub</a></li>
     </ul>
-    <a class="btn small magnetic" href="verify/">Open verifier <span class="arrow" aria-hidden="true">→</span></a>
-    <button class="menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i></button>
+    <a class="btn small magnetic" href="verify/"><span class="en">Open verifier</span><span class="bn">যাচাইকারী খুলুন</span> <span class="arrow" aria-hidden="true">→</span></a>
+    <button class="lang" type="button"><span class="en" lang="bn">বাংলা</span><span class="bn" lang="en">English</span></button>
+    <button class="menu" type="button" aria-label="Menu" data-bn-aria-label="মেনু" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i></button>
   </div>
 </header>
 
@@ -39,56 +41,60 @@
     </div>
     <div class="wrap">
       <div>
-        <p class="eyebrow reveal"><span lang="bn">আসল না নকল?</span> Real or fake?</p>
-        <h1 class="split">Is this notice<br><span class="rotator"><span>real?</span><span aria-hidden="true">altered?</span><span aria-hidden="true">still valid?</span><span aria-hidden="true">official?</span></span></h1>
-        <p class="lede reveal" style="--d:3">Forward a Bangladeshi government notice and see whether the office really
+        <p class="eyebrow reveal"><span class="en">Real or fake?</span><span class="bn">আসল না নকল?</span></p>
+        <h1 class="split"><span class="en">Is this notice<br><span class="rotator"><span>real?</span><span aria-hidden="true">altered?</span><span aria-hidden="true">still valid?</span><span aria-hidden="true">official?</span></span></span><span class="bn">এই নোটিশটি কি<br><span class="rotator"><span>আসল?</span><span aria-hidden="true">বদলানো?</span><span aria-hidden="true">এখনো বহাল?</span><span aria-hidden="true">সরকারি?</span></span></span></h1>
+        <p class="lede reveal" style="--d:3"><span class="en">Forward a Bangladeshi government notice and see whether the office really
           published it, whether someone changed it, and whether it is still in force. The proof works offline. The AI
-          reads the notice; it never decides.</p>
+          reads the notice; it never decides.</span><span class="bn">বাংলাদেশ সরকারের কোনো নোটিশ পাঠান, আর দেখুন দপ্তর সত্যিই এটি
+          প্রকাশ করেছে কি না, কেউ এটি বদলেছে কি না, আর এটি এখনো বহাল আছে কি না। প্রমাণ অফলাইনেও কাজ করে। এআই শুধু নোটিশটি
+          পড়ে; সিদ্ধান্ত কখনো নেয় না।</span></p>
         <div class="actions reveal" style="--d:4">
-          <a class="btn magnetic" href="verify/">Try the live verifier <span class="arrow" aria-hidden="true">→</span></a>
-          <a class="btn ghost magnetic" href="how-it-works.html">See how it works</a>
+          <a class="btn magnetic" href="verify/"><span class="en">Try the live verifier</span><span class="bn">লাইভ যাচাইকারী চালিয়ে দেখুন</span> <span class="arrow" aria-hidden="true">→</span></a>
+          <a class="btn ghost magnetic" href="how-it-works.html"><span class="en">See how it works</span><span class="bn">কীভাবে কাজ করে দেখুন</span></a>
         </div>
         <div class="trust-row reveal" style="--d:5">
-          <div><b data-count="310">310</b>notices logged</div>
-          <div><b>0</b>fakes passed as genuine</div>
-          <div><b>✈</b>works in airplane mode</div>
+          <div><b data-count="310">310</b><span class="en">notices logged</span><span class="bn">লগে থাকা নোটিশ</span></div>
+          <div><b data-count="0">0</b><span class="en">fakes passed as genuine</span><span class="bn">আসল বলে পার পাওয়া নকল</span></div>
+          <div><b>✈</b><span class="en">works in airplane mode</span><span class="bn">এয়ারপ্লেন মোডেও চলে</span></div>
         </div>
       </div>
 
       <div class="demo reveal right" style="--d:2">
-        <div class="tabs" role="group" aria-label="Try a case">
+        <div class="tabs" role="group" aria-label="Try a case" data-bn-aria-label="একটি উদাহরণ বেছে নিন">
           <span class="pill" aria-hidden="true"></span>
-          <button type="button" aria-selected="true">Genuine</button>
-          <button type="button" aria-selected="false">Edited</button>
-          <button type="button" aria-selected="false">Fake</button>
-          <button type="button" aria-selected="false">Amended</button>
+          <button type="button" aria-selected="true"><span class="en">Genuine</span><span class="bn">আসল</span></button>
+          <button type="button" aria-selected="false"><span class="en">Edited</span><span class="bn">বদলানো</span></button>
+          <button type="button" aria-selected="false"><span class="en">Fake</span><span class="bn">ভুয়া</span></button>
+          <button type="button" aria-selected="false"><span class="en">Amended</span><span class="bn">সংশোধিত</span></button>
         </div>
         <div class="notice">
           <div class="head">
             <span class="orn" aria-hidden="true">✦</span>
-            <div><b lang="bn">নমুনা অধিদপ্তর</b><small>Sample Directorate · Dhaka</small></div>
+            <div><b><span class="en">Sample Directorate</span><span class="bn">নমুনা অধিদপ্তর</span></b><small><span class="en">Dhaka</span><span class="bn">ঢাকা</span></small></div>
           </div>
-          <div class="meta"><span>Memo <span lang="bn">০৫.৪২.০০০০.১১০.১৮.০২৭.২৬-<span id="n-memo">১৫৭</span></span></span><span>12 January 2026</span></div>
-          <h4 lang="bn">নিয়োগ বিজ্ঞপ্তি</h4>
-          <p class="sub">Recruitment notice</p>
-          <p class="body">Applications are invited for <button type="button" class="num" id="n-posts" data-was="240" title="Click to change this number">240</button>
-            posts of Office Assistant. The last date to apply is 25 January 2026.</p>
+          <div class="meta"><span><span class="en">Memo 05.42.0000.110.18.027.26-</span><span class="bn">স্মারক নং ০৫.৪২.০০০০.১১০.১৮.০২৭.২৬-</span><span class="n-memo">157</span></span><span><span class="en">12 January 2026</span><span class="bn">১২ জানুয়ারি ২০২৬</span></span></div>
+          <h4><span class="en">Recruitment notice</span><span class="bn">নিয়োগ বিজ্ঞপ্তি</span></h4>
+          <p class="sub"><span class="en">Office Assistant posts</span><span class="bn">অফিস সহায়ক পদ</span></p>
+          <p class="body"><span class="en">Applications are invited for <button type="button" class="num n-posts" title="Click to change this number">240</button>
+            posts of Office Assistant. The last date to apply is 25 January 2026.</span><span class="bn">অফিস সহায়ক পদে
+            <button type="button" class="num n-posts" title="সংখ্যাটি বদলাতে ক্লিক করুন">২৪০</button>টি শূন্য পদে নিয়োগের জন্য আবেদন আহ্বান
+            করা হচ্ছে। আবেদনের শেষ তারিখ ২৫ জানুয়ারি ২০২৬।</span></p>
           <div class="lines" aria-hidden="true"><span></span><span style="--l:92%"></span><span style="--l:96%"></span><span style="--l:60%"></span></div>
-          <p class="sign">Director, Sample Directorate</p>
-          <span class="watermark" aria-hidden="true">DEMO</span>
+          <p class="sign"><span class="en">Director, Sample Directorate</span><span class="bn">পরিচালক, নমুনা অধিদপ্তর</span></p>
+          <span class="watermark" aria-hidden="true"><span class="en">DEMO</span><span class="bn">নমুনা</span></span>
           <span class="scanbeam" aria-hidden="true"></span>
           <span class="vstamp" role="status"></span>
         </div>
         <div class="status" aria-live="polite"></div>
-        <p class="hint">An illustration with a made-up notice. Pick a case, or click the number to edit it yourself.</p>
+        <p class="hint"><span class="en">An illustration with a made-up notice. Pick a case, or click the number to edit it yourself.</span><span class="bn">বানানো একটি নোটিশ দিয়ে উদাহরণ। একটি উদাহরণ বেছে নিন, অথবা সংখ্যাটিতে ক্লিক করে নিজেই বদলে দেখুন।</span></p>
       </div>
     </div>
   </section>
 
   <div class="marquee" aria-hidden="true">
     <div class="track">
-      <span>Provenance, not appearance</span><span>310 notices from five official sources</span><span>Signed &amp; witnessed</span><span>Works offline</span><span>The AI reads. It never decides.</span><span>Uploads are never stored</span>
-      <span>Provenance, not appearance</span><span>310 notices from five official sources</span><span>Signed &amp; witnessed</span><span>Works offline</span><span>The AI reads. It never decides.</span><span>Uploads are never stored</span>
+      <span><span class="en">Provenance, not appearance</span><span class="bn">চেহারা নয়, উৎস</span></span><span><span class="en">310 notices from five official sources</span><span class="bn">পাঁচটি সরকারি উৎস থেকে ৩১০টি নোটিশ</span></span><span><span class="en">Signed &amp; witnessed</span><span class="bn">স্বাক্ষরিত ও সাক্ষী-প্রত্যয়িত</span></span><span><span class="en">Works offline</span><span class="bn">অফলাইনেও চলে</span></span><span><span class="en">The AI reads. It never decides.</span><span class="bn">এআই পড়ে। সিদ্ধান্ত নেয় না।</span></span><span><span class="en">Uploads are never stored</span><span class="bn">আপলোড কখনো সংরক্ষিত হয় না</span></span>
+      <span><span class="en">Provenance, not appearance</span><span class="bn">চেহারা নয়, উৎস</span></span><span><span class="en">310 notices from five official sources</span><span class="bn">পাঁচটি সরকারি উৎস থেকে ৩১০টি নোটিশ</span></span><span><span class="en">Signed &amp; witnessed</span><span class="bn">স্বাক্ষরিত ও সাক্ষী-প্রত্যয়িত</span></span><span><span class="en">Works offline</span><span class="bn">অফলাইনেও চলে</span></span><span><span class="en">The AI reads. It never decides.</span><span class="bn">এআই পড়ে। সিদ্ধান্ত নেয় না।</span></span><span><span class="en">Uploads are never stored</span><span class="bn">আপলোড কখনো সংরক্ষিত হয় না</span></span>
     </div>
   </div>
 
@@ -96,26 +102,29 @@
   <section class="block">
     <div class="wrap">
       <div class="section-head">
-        <span class="kicker reveal">The problem</span>
-        <h2 class="split">A fake circular travels faster than its <em>denial.</em></h2>
+        <span class="kicker reveal"><span class="en">The problem</span><span class="bn">সমস্যা</span></span>
+        <h2 class="split"><span class="en">A fake circular travels faster than its <em>denial.</em></span><span class="bn">ভুয়া পরিপত্র ছড়িয়ে পড়ে <em>খণ্ডনের আগেই।</em></span></h2>
       </div>
       <div class="problems">
         <article class="pcard reveal" style="--d:0">
-          <div class="big">1 day</div>
-          <h3>To deny a viral fake</h3>
-          <p>On 1 April 2026 a fake Ministry of Public Administration circular about work-from-home days spread on
-            Facebook. The ministry called it fake the next day, after it had already spread.</p>
+          <div class="big"><span class="en">1 day</span><span class="bn">১ দিন</span></div>
+          <h3><span class="en">To deny a viral fake</span><span class="bn">একটি ভাইরাল ভুয়া খণ্ডন করতে</span></h3>
+          <p><span class="en">On 1 April 2026 a fake Ministry of Public Administration circular about work-from-home days spread on
+            Facebook. The ministry called it fake the next day, after it had already spread.</span><span class="bn">১ এপ্রিল ২০২৬
+            তারিখে বাসা থেকে কাজের দিন নিয়ে জনপ্রশাসন মন্ত্রণালয়ের একটি ভুয়া পরিপত্র ফেসবুকে ছড়িয়ে পড়ে। মন্ত্রণালয় পরদিন
+            এটিকে ভুয়া বলে জানায়, ততক্ষণে তা ছড়িয়ে গেছে।</span></p>
         </article>
         <article class="pcard reveal" style="--d:1">
-          <div class="big">161</div>
-          <h3>Posts in a forged job notice</h3>
-          <p>Fake recruitment notices with made-up memo numbers and forged signatures cost job seekers money.</p>
+          <div class="big" data-digits>161</div>
+          <h3><span class="en">Posts in a forged job notice</span><span class="bn">একটি জাল নিয়োগ বিজ্ঞপ্তিতে পদ</span></h3>
+          <p><span class="en">Fake recruitment notices with made-up memo numbers and forged signatures cost job seekers money.</span><span class="bn">বানানো স্মারক নম্বর আর জাল স্বাক্ষরের ভুয়া নিয়োগ বিজ্ঞপ্তিতে চাকরিপ্রার্থীরা টাকা হারান।</span></p>
         </article>
         <article class="pcard reveal" style="--d:2">
-          <div class="big">10 pm</div>
-          <h3>When the forward arrives</h3>
-          <p>"Check the ministry's website" doesn't help with a screenshot at night, a scanned PDF, a lookalike domain or
-            no internet at all.</p>
+          <div class="big"><span class="en">10 pm</span><span class="bn">রাত ১০টা</span></div>
+          <h3><span class="en">When the forward arrives</span><span class="bn">যখন ফরওয়ার্ড আসে</span></h3>
+          <p><span class="en">"Check the ministry's website" doesn't help with a screenshot at night, a scanned PDF, a lookalike domain or
+            no internet at all.</span><span class="bn">রাতে আসা স্ক্রিনশট, স্ক্যান করা পিডিএফ, দেখতে একই রকম ডোমেইন, বা
+            ইন্টারনেটই না থাকলে "মন্ত্রণালয়ের ওয়েবসাইট দেখুন" কোনো কাজে আসে না।</span></p>
         </article>
       </div>
     </div>
@@ -125,35 +134,36 @@
   <section class="block" style="padding-top:0">
     <div class="wrap">
       <div class="section-head center">
-        <span class="kicker reveal">Six plain verdicts</span>
-        <h2 class="split">One upload. One answer. <em>With the evidence.</em></h2>
-        <p class="reveal" style="--d:2">Every answer comes with the official text, where it came from and when, so you can
-          compare for yourself. Hover or tap a card.</p>
+        <span class="kicker reveal"><span class="en">Six plain verdicts</span><span class="bn">ছয়টি সহজ রায়</span></span>
+        <h2 class="split"><span class="en">One upload. One answer. <em>With the evidence.</em></span><span class="bn">একটি আপলোড। একটি উত্তর। <em>সাথে প্রমাণ।</em></span></h2>
+        <p class="reveal" style="--d:2"><span class="en">Every answer comes with the official text, where it came from and when, so you can
+          compare for yourself. Hover or tap a card.</span><span class="bn">প্রতিটি উত্তরের সাথে থাকে সরকারি লেখাটি, সেটি কোথা থেকে আর
+          কবে এসেছে, যাতে আপনি নিজেই মিলিয়ে দেখতে পারেন। কার্ডের ওপর মাউস রাখুন বা ট্যাপ করুন।</span></p>
       </div>
       <div class="verdicts">
         <div tabindex="0" class="flipcard c-green reveal" style="--d:0"><div class="inner">
-          <div class="face front"><span class="tag">Verified</span><p>The office published this exact text.</p><small>Original file or QR receipt</small></div>
-          <div class="face back"><h3>Proven, not guessed</h3><p>An exact match to a logged notice, proven against a signed checkpoint that two witnesses cosigned.</p></div>
+          <div class="face front"><span class="tag"><span class="en">Verified</span><span class="bn">যাচাইকৃত</span></span><p><span class="en">The office published this exact text.</span><span class="bn">দপ্তর হুবহু এই লেখাটিই প্রকাশ করেছে।</span></p><small><span class="en">Original file only</span><span class="bn">শুধু মূল ফাইল</span></small></div>
+          <div class="face back"><h3><span class="en">Proven, not guessed</span><span class="bn">অনুমান নয়, প্রমাণ</span></h3><p><span class="en">An exact match to a logged notice, proven against a signed checkpoint that two witnesses cosigned.</span><span class="bn">লগে থাকা একটি নোটিশের সাথে হুবহু মিল, যা দুই সাক্ষীর সহস্বাক্ষর করা একটি স্বাক্ষরিত চেকপয়েন্ট দিয়ে প্রমাণিত।</span></p></div>
         </div></div>
         <div tabindex="0" class="flipcard c-green reveal" style="--d:1"><div class="inner">
-          <div class="face front"><span class="tag">Matches official</span><p>Your screenshot matches one official notice.</p><small>Screenshot or photo</small></div>
-          <div class="face back"><h3>Compare side by side</h3><p>Every critical field (memo, dates, numbers) is identical. The official text is shown next to yours.</p></div>
+          <div class="face front"><span class="tag"><span class="en">Matches official</span><span class="bn">সরকারি নোটিশের সাথে মিলেছে</span></span><p><span class="en">Your screenshot matches one official notice.</span><span class="bn">আপনার স্ক্রিনশট একটি সরকারি নোটিশের সাথে মিলেছে।</span></p><small><span class="en">Screenshot or photo</span><span class="bn">স্ক্রিনশট বা ছবি</span></small></div>
+          <div class="face back"><h3><span class="en">Compare side by side</span><span class="bn">পাশাপাশি মিলিয়ে দেখুন</span></h3><p><span class="en">Every critical field (memo, dates, numbers) is identical. The official text is shown next to yours.</span><span class="bn">গুরুত্বপূর্ণ সব তথ্য (স্মারক, তারিখ, সংখ্যা) হুবহু এক। সরকারি লেখাটি আপনার কপির পাশে দেখানো হয়।</span></p></div>
         </div></div>
         <div tabindex="0" class="flipcard c-amber reveal" style="--d:2"><div class="inner">
-          <div class="face front"><span class="tag">Not current</span><p>Genuine, but no longer in force.</p><small>Cancelled or amended</small></div>
-          <div class="face back"><h3>There's a newer notice</h3><p>Asol shows which later notice cancelled or amended it, and from when.</p></div>
+          <div class="face front"><span class="tag"><span class="en">Not current</span><span class="bn">এখন কার্যকর নয়</span></span><p><span class="en">Genuine, but no longer in force.</span><span class="bn">আসল, তবে এখন আর বহাল নেই।</span></p><small><span class="en">Cancelled or amended</span><span class="bn">বাতিল বা সংশোধিত</span></small></div>
+          <div class="face back"><h3><span class="en">There's a newer notice</span><span class="bn">পরে নতুন নোটিশ এসেছে</span></h3><p><span class="en">Asol shows which later notice cancelled or amended it, and from when.</span><span class="bn">পরের কোন নোটিশ এটি বাতিল বা সংশোধন করেছে, আর কবে থেকে, Asol তা দেখায়।</span></p></div>
         </div></div>
         <div tabindex="0" class="flipcard c-red reveal" style="--d:0"><div class="inner">
-          <div class="face front"><span class="tag">Altered</span><p>A number was changed.</p><small>Digits highlighted</small></div>
-          <div class="face back"><h3>Caught in place</h3><p>It matches an official notice except for a number. The changed digits are highlighted next to the official ones.</p></div>
+          <div class="face front"><span class="tag"><span class="en">Altered</span><span class="bn">পরিবর্তিত</span></span><p><span class="en">A number was changed.</span><span class="bn">একটি সংখ্যা বদলানো হয়েছে।</span></p><small><span class="en">Digits highlighted</span><span class="bn">বদলানো অঙ্ক চিহ্নিত</span></small></div>
+          <div class="face back"><h3><span class="en">Caught in place</span><span class="bn">যেখানে বদল, সেখানেই ধরা</span></h3><p><span class="en">It matches an official notice except for a number. The changed digits are highlighted next to the official ones.</span><span class="bn">একটি সংখ্যা ছাড়া এটি একটি সরকারি নোটিশের সাথে মেলে। বদলানো অঙ্কগুলো সরকারি অঙ্কের পাশে চিহ্নিত করে দেখানো হয়।</span></p></div>
         </div></div>
         <div tabindex="0" class="flipcard c-red reveal" style="--d:1"><div class="inner">
-          <div class="face front"><span class="tag">Not found</span><p>That office never published it.</p><small>Monitored offices only</small></div>
-          <div class="face back"><h3>Nothing in the log</h3><p>The claimed office is monitored, and it has no such notice as of the latest witnessed checkpoint.</p></div>
+          <div class="face front"><span class="tag"><span class="en">Not found</span><span class="bn">সরকারি রেকর্ডে নেই</span></span><p><span class="en">That office never published it.</span><span class="bn">ওই দপ্তর এটি কখনো প্রকাশ করেনি।</span></p><small><span class="en">Monitored offices only</span><span class="bn">শুধু পর্যবেক্ষিত দপ্তরের জন্য</span></small></div>
+          <div class="face back"><h3><span class="en">Nothing in the log</span><span class="bn">লগে কিছুই নেই</span></h3><p><span class="en">The claimed office is monitored, and it has no such notice as of the latest witnessed checkpoint.</span><span class="bn">দাবি করা দপ্তরটি পর্যবেক্ষণে আছে, আর সর্বশেষ সাক্ষী-স্বাক্ষরিত চেকপয়েন্ট পর্যন্ত তার এমন কোনো নোটিশ নেই।</span></p></div>
         </div></div>
         <div tabindex="0" class="flipcard c-grey reveal" style="--d:2"><div class="inner">
-          <div class="face front"><span class="tag">Can't verify</span><p>Asol says why, and never guesses.</p><small>The honest answer</small></div>
-          <div class="face back"><h3>No guessing</h3><p>The office isn't monitored, the image is unreadable, or a check failed. The reason is always shown.</p></div>
+          <div class="face front"><span class="tag"><span class="en">Can't verify</span><span class="bn">যাচাই করা যাচ্ছে না</span></span><p><span class="en">Asol says why, and never guesses.</span><span class="bn">Asol কারণ জানায়, কখনো অনুমান করে না।</span></p><small><span class="en">The honest answer</span><span class="bn">সৎ উত্তর</span></small></div>
+          <div class="face back"><h3><span class="en">No guessing</span><span class="bn">কোনো অনুমান নয়</span></h3><p><span class="en">The office isn't monitored, the image is unreadable, or a check failed. The reason is always shown.</span><span class="bn">দপ্তরটি পর্যবেক্ষণে নেই, ছবিটি পড়া যায় না, অথবা কোনো যাচাই ব্যর্থ হয়েছে। কারণটি সবসময় দেখানো হয়।</span></p></div>
         </div></div>
       </div>
     </div>
@@ -163,16 +173,16 @@
   <section class="block" style="padding-top:0">
     <div class="wrap">
       <div class="section-head">
-        <span class="kicker reveal">How it works</span>
-        <h2 class="split">A public ledger of official notices.</h2>
+        <span class="kicker reveal"><span class="en">How it works</span><span class="bn">কীভাবে কাজ করে</span></span>
+        <h2 class="split"><span class="en">A public ledger of official notices.</span><span class="bn">সরকারি নোটিশের একটি উন্মুক্ত খতিয়ান।</span></h2>
       </div>
       <div class="steps4">
-        <div class="s reveal" style="--d:0"><div class="dot">1</div><h3>Collect</h3><p>A polite crawler gathers official PDFs from monitored offices.</p></div>
-        <div class="s reveal" style="--d:2"><div class="dot">2</div><h3>Log</h3><p>OCR and strict rules turn each notice into a leaf in a Merkle log.</p></div>
-        <div class="s reveal" style="--d:4"><div class="dot">3</div><h3>Witness</h3><p>Witnesses cosign every checkpoint, so history can't be rewritten.</p></div>
-        <div class="s reveal" style="--d:6"><div class="dot">4</div><h3>Verify</h3><p>Upload a notice or scan its QR. Get one verdict with the proof.</p></div>
+        <div class="s reveal" style="--d:0"><div class="dot" data-digits>1</div><h3><span class="en">Collect</span><span class="bn">সংগ্রহ</span></h3><p><span class="en">A polite crawler gathers official PDFs from monitored offices.</span><span class="bn">একটি ভদ্র ক্রলার পর্যবেক্ষিত দপ্তরগুলো থেকে সরকারি পিডিএফ সংগ্রহ করে।</span></p></div>
+        <div class="s reveal" style="--d:2"><div class="dot" data-digits>2</div><h3><span class="en">Log</span><span class="bn">লগ</span></h3><p><span class="en">OCR and strict rules turn each notice into a leaf in a Merkle log.</span><span class="bn">OCR আর কঠোর নিয়ম প্রতিটি নোটিশকে একটি মার্কল লগের পাতায় পরিণত করে।</span></p></div>
+        <div class="s reveal" style="--d:4"><div class="dot" data-digits>3</div><h3><span class="en">Witness</span><span class="bn">সাক্ষ্য</span></h3><p><span class="en">Witnesses cosign every checkpoint, so history can't be rewritten.</span><span class="bn">সাক্ষীরা প্রতিটি চেকপয়েন্টে সহস্বাক্ষর করে, তাই ইতিহাস আর নতুন করে লেখা যায় না।</span></p></div>
+        <div class="s reveal" style="--d:6"><div class="dot" data-digits>4</div><h3><span class="en">Verify</span><span class="bn">যাচাই</span></h3><p><span class="en">Upload a notice or scan its QR. Get one verdict with the proof.</span><span class="bn">নোটিশ আপলোড করুন বা তার QR স্ক্যান করুন। প্রমাণসহ একটি রায় পান।</span></p></div>
       </div>
-      <p class="reveal" style="margin-top:2.5rem"><a class="btn ghost magnetic" href="how-it-works.html">Inside the machinery <span class="arrow" aria-hidden="true">→</span></a></p>
+      <p class="reveal" style="margin-top:2.5rem"><a class="btn ghost magnetic" href="how-it-works.html"><span class="en">Inside the machinery</span><span class="bn">ভেতরের কলকবজা দেখুন</span> <span class="arrow" aria-hidden="true">→</span></a></p>
     </div>
   </section>
 
@@ -180,37 +190,39 @@
   <section class="block dark">
     <div class="wrap offline">
       <div>
-        <span class="kicker reveal">Proof in your pocket</span>
+        <span class="kicker reveal"><span class="en">Proof in your pocket</span><span class="bn">প্রমাণ আপনার পকেটে</span></span>
         <div class="section-head" style="margin-bottom:0">
-          <h2 class="split">Works with <em>no internet</em> at all.</h2>
-          <p class="reveal" style="--d:2">A notice can carry a QR receipt that holds its own proof. The verifier has the
-            log's and witnesses' keys built in, so it checks everything on your phone. Change one byte and it fails.</p>
+          <h2 class="split"><span class="en">Works with <em>no internet</em> at all.</span><span class="bn"><em>ইন্টারনেট ছাড়াই</em> কাজ করে।</span></h2>
+          <p class="reveal" style="--d:2"><span class="en">A notice can carry a QR receipt that holds its own proof. The verifier has the
+            log's and witnesses' keys built in, so it checks everything on your phone. Change one byte and it fails.</span><span class="bn">একটি
+            নোটিশ নিজের প্রমাণসহ একটি QR রসিদ বহন করতে পারে। যাচাইকারীর ভেতরে লগ আর সাক্ষীদের চাবি আগে থেকেই আছে, তাই সব যাচাই
+            আপনার ফোনেই হয়। একটি বাইট বদলালেই যাচাই ব্যর্থ হয়।</span></p>
         </div>
         <ul class="feature-list">
-          <li class="reveal" style="--d:1">Fits in one QR code: 488–643 bytes</li>
-          <li class="reveal" style="--d:2">Six cryptographic checks, shown step by step</li>
-          <li class="reveal" style="--d:3">Nothing is uploaded, nothing is stored</li>
+          <li class="reveal" style="--d:1"><span class="en">Fits in one QR code: 488–643 bytes</span><span class="bn">একটি QR কোডেই ধরে যায়: ৪৮৮–৬৪৩ বাইট</span></li>
+          <li class="reveal" style="--d:2"><span class="en">Six cryptographic checks, shown step by step</span><span class="bn">ছয়টি ক্রিপ্টোগ্রাফিক যাচাই, ধাপে ধাপে দেখানো</span></li>
+          <li class="reveal" style="--d:3"><span class="en">Nothing is uploaded, nothing is stored</span><span class="bn">কিছুই আপলোড হয় না, কিছুই সংরক্ষিত হয় না</span></li>
         </ul>
         <div class="reveal" style="--d:4">
-          <label class="switch"><input type="checkbox" id="airplane"><span class="knob"></span>Airplane mode</label>
-          <button type="button" class="btn light small" id="scan">Scan the receipt</button>
+          <label class="switch"><input type="checkbox" id="airplane"><span class="knob"></span><span class="en">Airplane mode</span><span class="bn">এয়ারপ্লেন মোড</span></label>
+          <button type="button" class="btn light small" id="scan"><span class="en">Scan the receipt</span><span class="bn">রসিদ স্ক্যান করুন</span></button>
         </div>
       </div>
       <div class="qr-wrap reveal zoom">
         <div class="phone">
           <div class="screen">
-            <div class="bar"><span>9:41</span><span><span class="air">✈ </span><span class="net">4G</span></span></div>
-            <h4>Offline verifier</h4>
+            <div class="bar"><span data-digits>9:41</span><span><span class="air">✈ </span><span class="net">4G</span></span></div>
+            <h4><span class="en">Offline verifier</span><span class="bn">অফলাইন যাচাইকারী</span></h4>
             <div class="qr" aria-hidden="true"></div>
-            <ol class="checks" aria-label="Checks">
-              <li>Receipt decoded</li>
-              <li>Notice hash rebuilt</li>
-              <li>Inclusion proof checks</li>
-              <li>Checkpoint carried in the QR</li>
-              <li>Log signature valid</li>
-              <li>Cosigned by 2 witnesses</li>
+            <ol class="checks" aria-label="Checks" data-bn-aria-label="যাচাইয়ের ধাপ">
+              <li><span class="en">Receipt decoded</span><span class="bn">রসিদ পড়া হয়েছে</span></li>
+              <li><span class="en">Notice hash rebuilt</span><span class="bn">নোটিশের হ্যাশ আবার গোনা হয়েছে</span></li>
+              <li><span class="en">Inclusion proof checks</span><span class="bn">অন্তর্ভুক্তির প্রমাণ মিলেছে</span></li>
+              <li><span class="en">Checkpoint carried in the QR</span><span class="bn">চেকপয়েন্ট QR-এর ভেতরেই আছে</span></li>
+              <li><span class="en">Log signature valid</span><span class="bn">লগের স্বাক্ষর বৈধ</span></li>
+              <li><span class="en">Cosigned by 2 witnesses</span><span class="bn">২ জন সাক্ষীর সহস্বাক্ষর আছে</span></li>
             </ol>
-            <div class="result" role="status">✓ Verified offline</div>
+            <div class="result" role="status"><span class="en">✓ In the log · checked offline</span><span class="bn">✓ লগে আছে · অফলাইনে যাচাই</span></div>
           </div>
         </div>
       </div>
@@ -221,14 +233,14 @@
   <section class="block">
     <div class="wrap">
       <div class="section-head">
-        <span class="kicker reveal">By the numbers</span>
-        <h2 class="split">Measured once, on notices we <em>never tuned on.</em></h2>
+        <span class="kicker reveal"><span class="en">By the numbers</span><span class="bn">সংখ্যায়</span></span>
+        <h2 class="split"><span class="en">Measured once, on notices we <em>never tuned on.</em></span><span class="bn">একবারই মাপা, এমন নোটিশে যা দিয়ে <em>কখনো টিউন করা হয়নি।</em></span></h2>
       </div>
       <div class="stats">
-        <div class="stat reveal" style="--d:0"><b data-count="486">486</b><span>official PDFs collected from five sources</span></div>
-        <div class="stat reveal" style="--d:1"><b data-count="310">310</b><span>notices on the signed log</span></div>
-        <div class="stat reveal" style="--d:2"><b>0</b><span>fakes passed as genuine on the held-out test</span></div>
-        <div class="stat reveal" style="--d:3"><b><span data-count="59">59</span>/87</b><span>edited numbers caught, each one named</span></div>
+        <div class="stat reveal" style="--d:0"><b data-count="486">486</b><span><span class="en">official PDFs collected from five sources</span><span class="bn">পাঁচটি উৎস থেকে সংগৃহীত সরকারি পিডিএফ</span></span></div>
+        <div class="stat reveal" style="--d:1"><b data-count="310">310</b><span><span class="en">notices on the signed log</span><span class="bn">স্বাক্ষরিত লগে থাকা নোটিশ</span></span></div>
+        <div class="stat reveal" style="--d:2"><b data-count="0">0</b><span><span class="en">fakes passed as genuine on the held-out test</span><span class="bn">আলাদা রাখা পরীক্ষায় আসল বলে পার পাওয়া নকল</span></span></div>
+        <div class="stat reveal" style="--d:3"><b><span data-count="59">59</span><span data-digits>/87</span></b><span><span class="en">edited numbers caught, each one named</span><span class="bn">বদলানো সংখ্যা ধরা পড়েছে, প্রতিটির নামসহ</span></span></div>
       </div>
     </div>
   </section>
@@ -237,26 +249,27 @@
   <section class="block" style="padding-top:0">
     <div class="wrap">
       <div class="section-head">
-        <span class="kicker reveal">Why not just ask an AI?</span>
-        <h2 class="split">AI judges <em>looks.</em> Forgers copy looks.</h2>
-        <p class="reveal" style="--d:2">We asked a vision LLM "is this real?" about the same 175 test images that Asol
-          checked.</p>
+        <span class="kicker reveal"><span class="en">Why not just ask an AI?</span><span class="bn">শুধু এআই-কে জিজ্ঞেস করলেই হয় না কেন?</span></span>
+        <h2 class="split"><span class="en">AI judges <em>looks.</em> Forgers copy looks.</span><span class="bn">এআই দেখে <em>চেহারা।</em> জালিয়াতরা চেহারাই নকল করে।</span></h2>
+        <p class="reveal" style="--d:2"><span class="en">We asked a vision LLM "is this real?" about the same 175 test cases that Asol
+          checked.</span><span class="bn">Asol যে ১৭৫টি পরীক্ষার কেস যাচাই করেছে, তার প্রতিটি নিয়ে আমরা একটি ভিশন LLM-কে জিজ্ঞেস
+          করেছি "এটা কি আসল?"</span></p>
       </div>
       <div class="compare">
         <div class="cbox reveal" style="--d:0">
-          <h3>Vision LLM (Gemini 2.5 Flash)</h3>
-          <div class="cbar" style="--c:var(--red)"><div class="lab"><span>Fakes let through</span><b>16 / 87</b></div><div class="track"><div class="fill" style="--v:18.4%"></div></div></div>
-          <div class="cbar" style="--c:var(--red)"><div class="lab"><span>Genuine notices called fake</span><b>66 / 88</b></div><div class="track"><div class="fill" style="--v:75%"></div></div></div>
-          <div class="cbar"><div class="lab"><span>Named the changed number</span><b>16 / 87</b></div><div class="track"><div class="fill" style="--v:18.4%"></div></div></div>
+          <h3><span class="en">Vision LLM</span><span class="bn">ভিশন LLM</span> (Gemini 2.5 Flash)</h3>
+          <div class="cbar" style="--c:var(--red)"><div class="lab"><span><span class="en">Fakes let through</span><span class="bn">পার পেয়ে যাওয়া নকল</span></span><b data-digits>16 / 87</b></div><div class="track"><div class="fill" style="--v:18.4%"></div></div></div>
+          <div class="cbar" style="--c:var(--red)"><div class="lab"><span><span class="en">Genuine notices called fake</span><span class="bn">আসলকে নকল বলা</span></span><b data-digits>66 / 88</b></div><div class="track"><div class="fill" style="--v:75%"></div></div></div>
+          <div class="cbar"><div class="lab"><span><span class="en">Named the changed number</span><span class="bn">বদলানো সংখ্যাটি চিহ্নিত করেছে</span></span><b data-digits>16 / 87</b></div><div class="track"><div class="fill" style="--v:18.4%"></div></div></div>
         </div>
         <div class="cbox reveal" style="--d:2">
           <h3>Asol</h3>
-          <div class="cbar" style="--c:var(--green)"><div class="lab"><span>Fakes let through</span><b>0 / 87</b></div><div class="track"><div class="fill" style="--v:0%"></div></div></div>
-          <div class="cbar" style="--c:var(--green)"><div class="lab"><span>Genuine notices called fake</span><b>0 / 88</b></div><div class="track"><div class="fill" style="--v:0%"></div></div></div>
-          <div class="cbar" style="--c:var(--green)"><div class="lab"><span>Named the changed number</span><b>59 / 87</b></div><div class="track"><div class="fill" style="--v:67.8%"></div></div></div>
+          <div class="cbar" style="--c:var(--green)"><div class="lab"><span><span class="en">Fakes let through</span><span class="bn">পার পেয়ে যাওয়া নকল</span></span><b data-digits>0 / 87</b></div><div class="track"><div class="fill" style="--v:0%"></div></div></div>
+          <div class="cbar" style="--c:var(--green)"><div class="lab"><span><span class="en">Genuine notices called fake</span><span class="bn">আসলকে নকল বলা</span></span><b data-digits>0 / 88</b></div><div class="track"><div class="fill" style="--v:0%"></div></div></div>
+          <div class="cbar" style="--c:var(--green)"><div class="lab"><span><span class="en">Named the changed number</span><span class="bn">বদলানো সংখ্যাটি চিহ্নিত করেছে</span></span><b data-digits>59 / 87</b></div><div class="track"><div class="fill" style="--v:67.8%"></div></div></div>
         </div>
       </div>
-      <p class="note reveal">The rest got "can't verify", with the differences shown. <a href="evidence.html">Full results and every limitation →</a></p>
+      <p class="note reveal"><span class="en">The rest got "can't verify", with the differences shown. <a href="evidence.html">Full results and every limitation →</a></span><span class="bn">বাকিগুলো পেয়েছে "যাচাই করা যাচ্ছে না", পার্থক্যগুলো দেখিয়ে। <a href="evidence.html">পূর্ণ ফলাফল আর সব সীমাবদ্ধতা →</a></span></p>
     </div>
   </section>
 
@@ -266,19 +279,19 @@
       <div class="cta dark reveal zoom">
         <span class="ring" style="width:520px;height:520px;left:-160px;top:-200px" aria-hidden="true"></span>
         <span class="ring" style="width:700px;height:700px;right:-260px;bottom:-380px;animation-direction:reverse" aria-hidden="true"></span>
-        <h2>Check one yourself.</h2>
-        <p>Download the demo receipt, open the verifier and watch every check pass. Then try it in airplane mode.</p>
+        <h2><span class="en">Check one yourself.</span><span class="bn">নিজেই একটি যাচাই করে দেখুন।</span></h2>
+        <p><span class="en">Download the demo receipt, open the verifier and watch every check pass. Then try it in airplane mode.</span><span class="bn">ডেমো রসিদটি ডাউনলোড করুন, যাচাইকারী খুলুন, আর দেখুন প্রতিটি ধাপ পার হয়। তারপর এয়ারপ্লেন মোডে চালিয়ে দেখুন।</span></p>
         <div class="actions">
-          <a class="btn light magnetic" href="verify/">Open the verifier <span class="arrow" aria-hidden="true">→</span></a>
-          <a class="btn outline-light magnetic" href="receipt.png" download>Download demo receipt</a>
+          <a class="btn light magnetic" href="verify/"><span class="en">Open the verifier</span><span class="bn">যাচাইকারী খুলুন</span> <span class="arrow" aria-hidden="true">→</span></a>
+          <a class="btn outline-light magnetic" href="receipt.png" download><span class="en">Download demo receipt</span><span class="bn">ডেমো রসিদ ডাউনলোড করুন</span></a>
         </div>
         <div class="downloads">
-          <a class="dl" href="demo/altered.png" download><em>Altered</em><b>altered.png</b><span>A real notice with one number changed</span></a>
-          <a class="dl" href="demo/not-found.png" download><em>Not found</em><b>not-found.png</b><span>A recreated fake from a monitored office</span></a>
-          <a class="dl" href="demo/not-current.pdf" download><em>Not current</em><b>not-current.pdf</b><span>Genuine, but amended later</span></a>
-          <a class="dl" href="demo/stamped.pdf" download><em>Print &amp; scan</em><b>stamped.pdf</b><span>A notice with its QR receipt</span></a>
+          <a class="dl" href="demo/altered.png" download><em><span class="en">Altered</span><span class="bn">পরিবর্তিত</span></em><b>altered.png</b><span><span class="en">A real notice with one number changed</span><span class="bn">একটি সংখ্যা বদলানো আসল নোটিশ</span></span></a>
+          <a class="dl" href="demo/not-found.png" download><em><span class="en">Not found</span><span class="bn">সরকারি রেকর্ডে নেই</span></em><b>not-found.png</b><span><span class="en">A recreated fake from a monitored office</span><span class="bn">পর্যবেক্ষিত দপ্তরের নামে বানানো একটি নকল</span></span></a>
+          <a class="dl" href="demo/not-current.pdf" download><em><span class="en">Not current</span><span class="bn">এখন কার্যকর নয়</span></em><b>not-current.pdf</b><span><span class="en">Genuine, but amended later</span><span class="bn">আসল, তবে পরে সংশোধিত</span></span></a>
+          <a class="dl" href="demo/stamped.pdf" download><em><span class="en">Print &amp; scan</span><span class="bn">প্রিন্ট ও স্ক্যান</span></em><b>stamped.pdf</b><span><span class="en">A notice with its QR receipt</span><span class="bn">QR রসিদসহ একটি নোটিশ</span></span></a>
         </div>
-        <p class="muted" style="font-size:.85rem;margin:1.6rem auto 0">Demo files are watermarked "DEMO COPY · FAKE". Uploads other than the QR receipt need the full app, which <a href="https://github.com/isratarna/asol-verify#readme">runs locally</a>.</p>
+        <p class="muted" style="font-size:.85rem;margin:1.6rem auto 0"><span class="en">Demo files are watermarked "DEMO COPY — FAKE". Uploads other than the QR receipt need the full app, which <a href="https://github.com/isratarna/asol-verify#readme">runs locally</a>.</span><span class="bn">ডেমো ফাইলগুলোতে "DEMO COPY — FAKE" জলছাপ দেওয়া। QR রসিদ ছাড়া অন্য আপলোডের জন্য পূর্ণ অ্যাপটি লাগবে, যা <a href="https://github.com/isratarna/asol-verify#readme">নিজের কম্পিউটারে চলে</a>।</span></p>
       </div>
     </div>
   </section>
@@ -289,18 +302,18 @@
     <div class="top">
       <div>
         <a class="brand" href="./"><b>Asol</b><span lang="bn">আসল</span></a>
-        <p>Provenance for Bangladeshi government notices: who published this exact text, and when. Not affiliated with the Government of Bangladesh.</p>
+        <p><span class="en">Provenance for Bangladeshi government notices: who published this exact text, and when. Not affiliated with the Government of Bangladesh.</span><span class="bn">বাংলাদেশ সরকারের নোটিশের উৎস-প্রমাণ: হুবহু এই লেখা কে প্রকাশ করেছে, আর কবে। বাংলাদেশ সরকারের সাথে সম্পর্কিত নয়।</span></p>
       </div>
       <div>
-        <h4>Explore</h4>
-        <ul><li><a href="./">Home</a></li><li><a href="how-it-works.html">How it works</a></li><li><a href="evidence.html">Evidence</a></li><li><a href="verify/">Offline verifier</a></li></ul>
+        <h4><span class="en">Explore</span><span class="bn">ঘুরে দেখুন</span></h4>
+        <ul><li><a href="./"><span class="en">Home</span><span class="bn">হোম</span></a></li><li><a href="how-it-works.html"><span class="en">How it works</span><span class="bn">কীভাবে কাজ করে</span></a></li><li><a href="evidence.html"><span class="en">Evidence</span><span class="bn">প্রমাণ</span></a></li><li><a href="verify/"><span class="en">Offline verifier</span><span class="bn">অফলাইন যাচাইকারী</span></a></li></ul>
       </div>
       <div>
-        <h4>Project</h4>
-        <ul><li><a href="https://github.com/isratarna/asol-verify">Source code</a></li><li><a href="https://github.com/isratarna/asol-verify/blob/main/docs/privacy-review.md">Privacy review</a></li><li><a href="https://github.com/isratarna/asol-verify/blob/main/docs/threat-model.md">Threat model</a></li><li><a href="https://github.com/isratarna/asol-verify/blob/main/LICENSE">License (AGPL-3.0)</a></li></ul>
+        <h4><span class="en">Project</span><span class="bn">প্রকল্প</span></h4>
+        <ul><li><a href="https://github.com/isratarna/asol-verify"><span class="en">Source code</span><span class="bn">সোর্স কোড</span></a></li><li><a href="https://github.com/isratarna/asol-verify/blob/main/docs/privacy-review.md"><span class="en">Privacy review</span><span class="bn">গোপনীয়তা পর্যালোচনা</span></a></li><li><a href="https://github.com/isratarna/asol-verify/blob/main/docs/threat-model.md"><span class="en">Threat model</span><span class="bn">হুমকি মডেল</span></a></li><li><a href="https://github.com/isratarna/asol-verify/blob/main/LICENSE"><span class="en">License</span><span class="bn">লাইসেন্স</span> (AGPL-3.0)</a></li></ul>
       </div>
     </div>
-    <div class="fine"><span>© 2026 Asol · free software, AGPL-3.0-or-later</span><span>"Verified" means an office published this exact text, not that the text is true.</span></div>
+    <div class="fine"><span><span class="en">© 2026 Asol · free software, AGPL-3.0-or-later</span><span class="bn">© ২০২৬ Asol · মুক্ত সফটওয়্যার, AGPL-3.0-or-later</span></span><span><span class="en">"Verified" means an office published this exact text, not that the text is true.</span><span class="bn">"যাচাইকৃত" মানে দপ্তর হুবহু এই লেখা প্রকাশ করেছে — বিষয়বস্তু সত্য বা সঠিক তা নয়।</span></span></div>
   </div>
 </footer>
 </body>

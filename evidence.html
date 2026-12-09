@@ -2,48 +2,50 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <script>(function(){var l=new URLSearchParams(location.search).get("lang");try{if(l)localStorage.setItem("asol-lang",l);else l=localStorage.getItem("asol-lang")}catch(e){}if(l==="bn")document.documentElement.lang="bn"})();</script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#241608">
-  <title>Evidence · Asol</title>
+  <meta name="theme-color" content="#1c1a18">
+  <title data-bn="প্রমাণ · Asol">Evidence · Asol</title>
   <meta name="description" content="AsolBench results on a held-out test split, the comparison with a vision LLM, and every known limitation of Asol.">
   <link rel="stylesheet" href="style.css">
   <script src="app.js" defer></script>
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
+<a class="skip" href="#main"><span class="en">Skip to content</span><span class="bn">মূল অংশে যান</span></a>
 <div class="progress" aria-hidden="true"></div>
 <header class="nav">
   <div class="wrap">
-    <a class="brand" href="./"><b>Asol</b><span lang="bn">আসল</span></a>
+    <a class="brand" href="./"><b>Asol</b><span class="bn" lang="bn">আসল</span></a>
     <ul id="menu">
-      <li><a href="./">Home</a></li>
-      <li><a href="how-it-works.html">How it works</a></li>
-      <li><a href="evidence.html" aria-current="page">Evidence</a></li>
+      <li><a href="./"><span class="en">Home</span><span class="bn">হোম</span></a></li>
+      <li><a href="how-it-works.html"><span class="en">How it works</span><span class="bn">কীভাবে কাজ করে</span></a></li>
+      <li><a href="evidence.html" aria-current="page"><span class="en">Evidence</span><span class="bn">প্রমাণ</span></a></li>
       <li><a href="https://github.com/isratarna/asol-verify">GitHub</a></li>
     </ul>
-    <a class="btn small magnetic" href="verify/">Open verifier <span class="arrow" aria-hidden="true">→</span></a>
-    <button class="menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i></button>
+    <a class="btn small magnetic" href="verify/"><span class="en">Open verifier</span><span class="bn">যাচাইকারী খুলুন</span> <span class="arrow" aria-hidden="true">→</span></a>
+    <button class="lang" type="button"><span class="en" lang="bn">বাংলা</span><span class="bn" lang="en">English</span></button>
+    <button class="menu" type="button" aria-label="Menu" data-bn-aria-label="মেনু" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i></button>
   </div>
 </header>
 
 <main id="main">
   <section class="page-hero">
-    <span class="big-bg" aria-hidden="true">0</span>
+    <span class="big-bg" aria-hidden="true" data-digits>0</span>
     <div class="wrap">
-      <span class="kicker reveal">Evidence</span>
-      <h1 class="split">Measured once. <em>Reported plainly.</em></h1>
-      <p class="lede reveal" style="--d:3">On a held-out test set, Asol passed no fake as genuine and called no genuine
-        notice fake. Here is how we measured it, how a vision LLM did on the same images, and what the numbers don't show.</p>
+      <span class="kicker reveal"><span class="en">Evidence</span><span class="bn">প্রমাণ</span></span>
+      <h1 class="split"><span class="en">Measured once. <em>Reported plainly.</em></span><span class="bn">একবারই মাপা। <em>স্পষ্টভাবে বলা।</em></span></h1>
+      <p class="lede reveal" style="--d:3"><span class="en">On a held-out test set, Asol passed no fake as genuine and called no genuine
+        notice fake. Here is how we measured it, how a vision LLM did on the same test, and what the numbers don't show.</span><span class="bn">আলাদা রাখা পরীক্ষা সেটে Asol কোনো নকলকে আসল বলে পার করেনি এবং কোনো আসল নোটিশকে নকল বলেনি। কীভাবে এটি মাপা হয়েছে, একই পরীক্ষায় একটি ভিশন LLM কেমন করেছে, আর সংখ্যাগুলো কী দেখায় না—সব এখানে।</span></p>
     </div>
   </section>
 
   <section class="block" style="padding-top:1rem">
     <div class="wrap">
       <div class="stats">
-        <div class="stat reveal" style="--d:0"><b>0<small style="font-size:.4em">/87</small></b><span>tampered copies passed as genuine</span></div>
-        <div class="stat reveal" style="--d:1"><b>0<small style="font-size:.4em">/88</small></b><span>genuine copies called fake</span></div>
-        <div class="stat reveal" style="--d:2"><b><span data-count="59">59</span><small style="font-size:.4em">/87</small></b><span>edited numbers caught and named</span></div>
-        <div class="stat reveal" style="--d:3"><b><span data-count="88">88</span><small style="font-size:.4em">/88</small></b><span>genuine copies found their official notice</span></div>
+        <div class="stat reveal" style="--d:0"><b><span data-count="0">0</span><small style="font-size:.4em" data-digits>/87</small></b><span><span class="en">tampered copies passed as genuine</span><span class="bn">বদলানো কপি আসল বলে পার হয়েছে</span></span></div>
+        <div class="stat reveal" style="--d:1"><b><span data-count="0">0</span><small style="font-size:.4em" data-digits>/88</small></b><span><span class="en">genuine copies called fake</span><span class="bn">আসল কপি নকল বলা হয়েছে</span></span></div>
+        <div class="stat reveal" style="--d:2"><b><span data-count="59">59</span><small style="font-size:.4em" data-digits>/87</small></b><span><span class="en">edited numbers caught and named</span><span class="bn">বদলানো সংখ্যা ধরা ও চিহ্নিত হয়েছে</span></span></div>
+        <div class="stat reveal" style="--d:3"><b><span data-count="88">88</span><small style="font-size:.4em" data-digits>/88</small></b><span><span class="en">genuine copies found their official notice</span><span class="bn">আসল কপি নিজের সরকারি নোটিশ খুঁজে পেয়েছে</span></span></div>
       </div>
     </div>
   </section>
@@ -51,13 +53,13 @@
   <section class="block" style="padding-top:0">
     <div class="wrap">
       <div class="section-head">
-        <span class="kicker reveal">The method</span>
-        <h2 class="split">A fair test, <em>frozen</em> before it ran.</h2>
+        <span class="kicker reveal"><span class="en">The method</span><span class="bn">পদ্ধতি</span></span>
+        <h2 class="split"><span class="en">A fair test, <em>frozen</em> before it ran.</span><span class="bn">ন্যায্য পরীক্ষা, চালানোর আগেই <em>স্থির করা।</em></span></h2>
       </div>
       <div class="grid3">
-        <div class="tile reveal" style="--d:0"><div class="ic" aria-hidden="true">❄</div><h3>Held-out notices</h3><p>88 logged notices we never tuned on: the latest 30% from each office, frozen before the run. The test ran once, on 9 December 2026, and nothing changed after it.</p></div>
-        <div class="tile reveal" style="--d:1"><div class="ic" aria-hidden="true">✂</div><h3>Two copies each</h3><p>A genuine copy, shrunk and compressed like a chat-app screenshot, and a tampered copy with one digit changed in place. Every image is stamped "DEMO COPY · FAKE".</p></div>
-        <div class="tile reveal" style="--d:2"><div class="ic" aria-hidden="true">⚖</div><h3>Same images for both</h3><p>Gemini 2.5 Flash at temperature 0 saw exactly the 175 images Asol checked. It was told about the watermark and asked to ignore it.</p></div>
+        <div class="tile reveal" style="--d:0"><div class="ic" aria-hidden="true">❄</div><h3><span class="en">Held-out notices</span><span class="bn">আলাদা রাখা নোটিশ</span></h3><p><span class="en">88 logged notices we never tuned on: the latest 30% from each office, frozen before the run. The test ran once, on 9 December 2026, and nothing changed after it.</span><span class="bn">লগে থাকা ৮৮টি নোটিশ যেগুলো দিয়ে কখনো টিউন করা হয়নি: প্রতিটি দপ্তরের সর্বশেষ ৩০%, পরীক্ষা চালানোর আগেই আলাদা করে রাখা। পরীক্ষাটি একবারই চলেছে, ৯ ডিসেম্বর ২০২৬ তারিখে, এবং এরপর আর কিছু বদলানো হয়নি।</span></p></div>
+        <div class="tile reveal" style="--d:1"><div class="ic" aria-hidden="true">✂</div><h3><span class="en">Two copies each</span><span class="bn">প্রতিটির দুটি কপি</span></h3><p><span class="en">A genuine copy, shrunk and compressed like a chat-app screenshot, and a tampered copy with one digit changed in place, stamped "DEMO COPY — FAKE".</span><span class="bn">একটি আসল কপি, চ্যাট-অ্যাপের স্ক্রিনশটের মতো ছোট ও সংকুচিত; এবং একটি বদলানো কপি, যেখানে একটি অঙ্ক পরিবর্তন করে "DEMO COPY — FAKE" জলছাপ দেওয়া।</span></p></div>
+        <div class="tile reveal" style="--d:2"><div class="ic" aria-hidden="true">⚖</div><h3><span class="en">Same test for both</span><span class="bn">উভয়ের জন্য একই পরীক্ষা</span></h3><p><span class="en">Gemini 2.5 Flash at temperature 0 saw the same 175 copies Asol checked, with the genuine ones stamped too so the stamp gave nothing away. It was told about the watermark and asked to ignore it.</span><span class="bn">Asol যে ১৭৫টি কপি যাচাই করেছে, temperature 0-তে Gemini 2.5 Flash-ও সেই একই কেসগুলো দেখেছে—আসল কপিগুলোতেও সিল দেওয়া ছিল যাতে সিল দেখে বোঝা না যায়। তাকে জলছাপের কথা জানিয়ে সেটি উপেক্ষা করতে বলা হয়েছিল।</span></p></div>
       </div>
     </div>
   </section>
@@ -65,65 +67,65 @@
   <section class="block" style="padding-top:0">
     <div class="wrap">
       <div class="section-head">
-        <span class="kicker reveal">Head to head</span>
-        <h2 class="split">Asol vs. <em>"is this real?"</em></h2>
+        <span class="kicker reveal"><span class="en">Head to head</span><span class="bn">সরাসরি তুলনা</span></span>
+        <h2 class="split"><span class="en">Asol vs. <em>"is this real?"</em></span><span class="bn">Asol বনাম <em>"এটা কি আসল?"</em></span></h2>
       </div>
       <div class="compare">
         <div class="cbox reveal" style="--d:0">
-          <h3>Vision LLM (Gemini 2.5 Flash)</h3>
-          <div class="cbar" style="--c:var(--red)"><div class="lab"><span>Fakes let through</span><b>16 / 87</b></div><div class="track"><div class="fill" style="--v:18.4%"></div></div></div>
-          <div class="cbar" style="--c:var(--red)"><div class="lab"><span>Genuine notices called fake</span><b>66 / 88</b></div><div class="track"><div class="fill" style="--v:75%"></div></div></div>
-          <div class="cbar"><div class="lab"><span>Named the changed number</span><b>16 / 87</b></div><div class="track"><div class="fill" style="--v:18.4%"></div></div></div>
+          <h3><span class="en">Vision LLM</span><span class="bn">ভিশন LLM</span> (Gemini 2.5 Flash)</h3>
+          <div class="cbar" style="--c:var(--red)"><div class="lab"><span><span class="en">Fakes let through</span><span class="bn">পার পেয়ে যাওয়া নকল</span></span><b data-digits>16 / 87</b></div><div class="track"><div class="fill" style="--v:18.4%"></div></div></div>
+          <div class="cbar" style="--c:var(--red)"><div class="lab"><span><span class="en">Genuine notices called fake</span><span class="bn">আসলকে নকল বলা</span></span><b data-digits>66 / 88</b></div><div class="track"><div class="fill" style="--v:75%"></div></div></div>
+          <div class="cbar"><div class="lab"><span><span class="en">Named the changed number</span><span class="bn">বদলানো সংখ্যাটি চিহ্নিত করেছে</span></span><b data-digits>16 / 87</b></div><div class="track"><div class="fill" style="--v:18.4%"></div></div></div>
         </div>
         <div class="cbox reveal" style="--d:2">
           <h3>Asol</h3>
-          <div class="cbar" style="--c:var(--green)"><div class="lab"><span>Fakes let through</span><b>0 / 87</b></div><div class="track"><div class="fill" style="--v:0%"></div></div></div>
-          <div class="cbar" style="--c:var(--green)"><div class="lab"><span>Genuine notices called fake</span><b>0 / 88</b></div><div class="track"><div class="fill" style="--v:0%"></div></div></div>
-          <div class="cbar" style="--c:var(--green)"><div class="lab"><span>Named the changed number</span><b>59 / 87</b></div><div class="track"><div class="fill" style="--v:67.8%"></div></div></div>
+          <div class="cbar" style="--c:var(--green)"><div class="lab"><span><span class="en">Fakes let through</span><span class="bn">পার পেয়ে যাওয়া নকল</span></span><b data-digits>0 / 87</b></div><div class="track"><div class="fill" style="--v:0%"></div></div></div>
+          <div class="cbar" style="--c:var(--green)"><div class="lab"><span><span class="en">Genuine notices called fake</span><span class="bn">আসলকে নকল বলা</span></span><b data-digits>0 / 88</b></div><div class="track"><div class="fill" style="--v:0%"></div></div></div>
+          <div class="cbar" style="--c:var(--green)"><div class="lab"><span><span class="en">Named the changed number</span><span class="bn">বদলানো সংখ্যাটি চিহ্নিত করেছে</span></span><b data-digits>59 / 87</b></div><div class="track"><div class="fill" style="--v:67.8%"></div></div></div>
         </div>
       </div>
       <div class="table-wrap reveal" style="margin-top:2rem">
         <table class="results">
-          <caption>Test split, 88 notices, seed 0. Asol at commit <code>21a306a</code>. Full card and run log in <a href="https://github.com/isratarna/asol-verify/blob/main/docs/asolbench.md">docs/asolbench.md</a>.</caption>
-          <thead><tr><th scope="col">Method</th><th scope="col" class="n">Fake shown genuine</th><th scope="col" class="n">Genuine called fake</th><th scope="col" class="n">Called the tamper fake</th><th scope="col" class="n">Abstained</th></tr></thead>
+          <caption><span class="en">Test split, 88 notices, seed 0. Asol at commit <code>21a306a</code>. Full card and run log in <a href="https://github.com/isratarna/asol-verify/blob/main/docs/asolbench.md">docs/asolbench.md</a>.</span><span class="bn">টেস্ট স্প্লিট, ৮৮টি নোটিশ, seed 0। কমিট <code>21a306a</code>-তে Asol। সম্পূর্ণ কার্ড ও রান লগ <a href="https://github.com/isratarna/asol-verify/blob/main/docs/asolbench.md">docs/asolbench.md</a>-এ।</span></caption>
+          <thead><tr><th scope="col"><span class="en">Method</span><span class="bn">পদ্ধতি</span></th><th scope="col" class="n"><span class="en">Fake shown genuine</span><span class="bn">নকলকে আসল বলা</span></th><th scope="col" class="n"><span class="en">Genuine called fake</span><span class="bn">আসলকে নকল বলা</span></th><th scope="col" class="n"><span class="en">Called the tamper fake</span><span class="bn">বদলানো কপিকে নকল বলা</span></th><th scope="col" class="n"><span class="en">Abstained</span><span class="bn">সিদ্ধান্ত থেকে বিরত</span></th></tr></thead>
           <tbody>
-            <tr><th scope="row">Vision LLM, asked "is this real?"</th><td class="n">16 / 87 (18.4%)</td><td class="n">66 / 88 (75.0%)</td><td class="n">71 / 87 (81.6%)*</td><td class="n">n/a</td></tr>
-            <tr class="asol"><th scope="row">Asol</th><td class="n">0 / 87 (0%)</td><td class="n">0 / 88 (0%)</td><td class="n">59 / 87 (67.8%)</td><td class="n">115 / 175 (65.7%)</td></tr>
+            <tr><th scope="row"><span class="en">Vision LLM, asked "is this real?"</span><span class="bn">ভিশন LLM, "এটা কি আসল?" প্রশ্নে</span></th><td class="n" data-digits>16 / 87 (18.4%)</td><td class="n" data-digits>66 / 88 (75.0%)</td><td class="n" data-digits>71 / 87 (81.6%)*</td><td class="n"><span class="en">n/a</span><span class="bn">প্রযোজ্য নয়</span></td></tr>
+            <tr class="asol"><th scope="row">Asol</th><td class="n" data-digits>0 / 87 (0%)</td><td class="n" data-digits>0 / 88 (0%)</td><td class="n" data-digits>59 / 87 (67.8%)</td><td class="n" data-digits>115 / 175 (65.7%)</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="note reveal">* Calling a tamper fake is easy when a model calls almost everything fake. The LLM often quoted the
-        genuine date line as suspect, so a reader can't tell a real notice from a fake by its answer.</p>
+      <p class="note reveal"><span class="en">* Calling a tamper fake is easy when a model calls almost everything fake. The LLM often quoted the
+        genuine date line as suspect, so a reader can't tell a real notice from a fake by its answer.</span><span class="bn">* কোনো মডেল প্রায় সবকিছুকেই নকল বললে বদলানো কপিকেও নকল বলা সহজ। LLM-টি প্রায়ই আসল তারিখের লাইনকেও সন্দেহজনক বলে উল্লেখ করেছে, ফলে তার উত্তর দেখে পাঠক আসল-নকল আলাদা করতে পারেন না।</span></p>
     </div>
   </section>
 
   <section class="block dark" id="limits">
     <div class="wrap">
       <div class="section-head">
-        <span class="kicker reveal">Limitations</span>
-        <h2 class="split">What the numbers <em>don't</em> show.</h2>
-        <p class="reveal" style="--d:2">Saying "can't verify" honestly is a safety feature. So is listing what we haven't
-          solved yet.</p>
+        <span class="kicker reveal"><span class="en">Limitations</span><span class="bn">সীমাবদ্ধতা</span></span>
+        <h2 class="split"><span class="en">What the numbers <em>don't</em> show.</span><span class="bn">সংখ্যাগুলো যা <em>দেখায় না।</em></span></h2>
+        <p class="reveal" style="--d:2"><span class="en">Saying "can't verify" honestly is a safety feature. So is listing what we haven't
+          solved yet.</span><span class="bn">সৎভাবে "যাচাই করা যাচ্ছে না" বলাটা একটি নিরাপত্তা ব্যবস্থা। ঠিক তেমনি আমরা এখনো যা সমাধান করতে পারিনি, তা স্পষ্ট করে বলাও।</span></p>
       </div>
       <div class="acc reveal" style="--d:1">
-        <details open><summary>Only one kind of tampering is judged <i aria-hidden="true"></i></summary>
-          <div class="body">Asol calls a copy ALTERED only when a number was changed in place and both sides read it
+        <details open><summary><span class="en">Only one kind of tampering is judged</span><span class="bn">শুধু এক ধরনের বিকৃতিই রায় পায়</span> <i aria-hidden="true"></i></summary>
+          <div class="body"><span class="en">Asol calls a copy ALTERED only when a number was changed in place and both sides read it
             clearly. It caught 59 of 87 such edits. Inserted words, changed names and retyped numbers get "can't
-            verify", with the differences shown.</div></details>
-        <details><summary>Genuine screenshots almost never turn green <i aria-hidden="true"></i></summary>
-          <div class="body">One of 88 genuine screenshots reached MATCHES OFFICIAL. The other 87 got "compare it
-            yourself". Only the original file or its QR receipt can earn VERIFIED, so "zero false green" says little
-            about green.</div></details>
-        <details><summary>The diff is noisy <i aria-hidden="true"></i></summary>
-          <div class="body">Next to the real change, the comparison also lists words that OCR misread on either side,
-            marked "unclear".</div></details>
-        <details><summary>The witnesses aren't independent yet <i aria-hidden="true"></i></summary>
-          <div class="body">Both witnesses run on our own machine. They should be run by fact-checkers, newsrooms and
-            universities.</div></details>
-        <details><summary>Coverage is small <i aria-hidden="true"></i></summary>
-          <div class="body">Five sources, 310 notices logged and 199 held for review. A held notice gives "can't
+            verify", with the differences shown.</span><span class="bn">একটি সংখ্যা জায়গায় রেখে বদলানো হলে এবং দুই দিক থেকেই তা স্পষ্ট পড়া গেলে তবেই Asol কপিটিকে পরিবর্তিত বলে। এমন ৮৭টি বদলের মধ্যে এটি ৫৯টি ধরেছে। বাড়তি শব্দ, বদলানো নাম বা নতুন করে টাইপ করা সংখ্যায় এটি পার্থক্যগুলো দেখিয়ে "যাচাই করা যাচ্ছে না" দেয়।</span></div></details>
+        <details><summary><span class="en">Genuine screenshots almost never turn green</span><span class="bn">আসল স্ক্রিনশট প্রায় কখনোই সবুজ হয় না</span> <i aria-hidden="true"></i></summary>
+          <div class="body"><span class="en">One of 88 genuine screenshots reached MATCHES OFFICIAL. The other 87 got "compare it
+            yourself". Only the original file can earn VERIFIED (a QR receipt gets its own check), so "zero false green" says little
+            about green.</span><span class="bn">৮৮টি আসল স্ক্রিনশটের মধ্যে ১টি "সরকারি নোটিশের সাথে মিলেছে" পেয়েছে। বাকি ৮৭টি পেয়েছে "নিজে মিলিয়ে দেখুন"। শুধু মূল ফাইলই "যাচাইকৃত" পায় (QR রসিদের নিজস্ব যাচাই আছে), তাই "শূন্য ভুল সবুজ" সবুজ রায়ের সীমা সম্পর্কে পুরো কথা বলে না।</span></div></details>
+        <details><summary><span class="en">The diff is noisy</span><span class="bn">পার্থক্যের তালিকায় গোলমাল থাকে</span> <i aria-hidden="true"></i></summary>
+          <div class="body"><span class="en">Next to the real change, the comparison also lists words that OCR misread on either side,
+            marked "unclear".</span><span class="bn">আসল পরিবর্তনের পাশাপাশি, কোনো একদিকে OCR যেসব শব্দ ভুল পড়েছে সেগুলোও "অস্পষ্ট" চিহ্নসহ তুলনায় দেখায়।</span></div></details>
+        <details><summary><span class="en">The witnesses aren't independent yet</span><span class="bn">সাক্ষীরা এখনো স্বাধীন নয়</span> <i aria-hidden="true"></i></summary>
+          <div class="body"><span class="en">Both witnesses run on our own machine. They should be run by fact-checkers, newsrooms and
+            universities.</span><span class="bn">দুটি সাক্ষীই এখনো আমাদের নিজের যন্ত্রে চলে। এগুলো চালানো উচিত ফ্যাক্ট-চেকার, বার্তাকক্ষ ও বিশ্ববিদ্যালয়গুলোর।</span></div></details>
+        <details><summary><span class="en">Coverage is small</span><span class="bn">আওতা এখনো ছোট</span> <i aria-hidden="true"></i></summary>
+          <div class="body"><span class="en">Five sources, 310 notices logged and 199 held for review. A held notice gives "can't
             verify", never "not found". Nothing has been tried on real phones yet, and the Telegram bot has only been
-            tested against a mock.</div></details>
+            tested against a mock.</span><span class="bn">পাঁচটি উৎস, ৩১০টি নোটিশ লগে আছে এবং ১৯৯টি পর্যালোচনার জন্য রাখা। আটকে রাখা নোটিশ কখনো "সরকারি রেকর্ডে নেই" নয়, বরং "যাচাই করা যাচ্ছে না" দেয়। বাস্তব ফোনে এখনো পরীক্ষা হয়নি, আর টেলিগ্রাম বটটি শুধু মক পরিবেশে পরীক্ষিত।</span></div></details>
       </div>
     </div>
   </section>
@@ -131,13 +133,13 @@
   <section class="block">
     <div class="wrap">
       <div class="section-head">
-        <span class="kicker reveal">Trust &amp; safety</span>
-        <h2 class="split">Built to be <em>trusted</em>, not believed.</h2>
+        <span class="kicker reveal"><span class="en">Trust &amp; safety</span><span class="bn">বিশ্বাস ও নিরাপত্তা</span></span>
+        <h2 class="split"><span class="en">Built to be <em>trusted</em>, not believed.</span><span class="bn"><em>বিশ্বাসযোগ্য</em> হওয়ার জন্য গড়া, অন্ধভাবে মানার জন্য নয়।</span></h2>
       </div>
       <div class="grid3">
-        <div class="tile reveal" style="--d:0"><div class="ic" aria-hidden="true">🔒</div><h3>Your upload stays yours</h3><p>Each upload is checked in memory and never stored or logged. The offline verifier sends nothing anywhere. Notices about private individuals are not logged.</p><a class="tag" href="https://github.com/isratarna/asol-verify/blob/main/docs/privacy-review.md">Privacy review →</a></div>
-        <div class="tile reveal" style="--d:1"><div class="ic" aria-hidden="true">✓</div><h3>Provenance, not truth</h3><p>"Verified" means this office published this exact text. It never means the content is true, lawful or wise. No government marks are used.</p></div>
-        <div class="tile reveal" style="--d:2"><div class="ic" aria-hidden="true">⚔</div><h3>Attacked on purpose</h3><p>A threat model, attack tests on the receipts and prompt-injection tests are all in the repository. Every synthetic fake is watermarked.</p><a class="tag" href="https://github.com/isratarna/asol-verify/blob/main/docs/threat-model.md">Threat model →</a></div>
+        <div class="tile reveal" style="--d:0"><div class="ic" aria-hidden="true">🔒</div><h3><span class="en">Your upload stays yours</span><span class="bn">আপনার আপলোড আপনারই থাকে</span></h3><p><span class="en">Each upload is checked in memory and never stored or logged. The offline verifier sends nothing anywhere. Notices about private individuals are not logged.</span><span class="bn">প্রতিটি আপলোড মেমোরিতেই যাচাই হয়, কখনো সংরক্ষিত বা লগ হয় না। অফলাইন যাচাইকারী কোথাও কিছু পাঠায় না। ব্যক্তিগত মানুষের নোটিশ লগে তোলা হয় না।</span></p><a class="tag" href="https://github.com/isratarna/asol-verify/blob/main/docs/privacy-review.md"><span class="en">Privacy review →</span><span class="bn">গোপনীয়তা পর্যালোচনা →</span></a></div>
+        <div class="tile reveal" style="--d:1"><div class="ic" aria-hidden="true">✓</div><h3><span class="en">Provenance, not truth</span><span class="bn">উৎস-প্রমাণ, সত্যতা নয়</span></h3><p><span class="en">"Verified" means this office published this exact text. It never means the content is true, lawful or wise. No government marks are used.</span><span class="bn">"যাচাইকৃত" মানে ওই দপ্তর হুবহু এই লেখা প্রকাশ করেছে। এর মানে কখনোই লেখাটি সত্য, বৈধ বা সঠিক নয়। কোনো সরকারি প্রতীক ব্যবহার করা হয়নি।</span></p></div>
+        <div class="tile reveal" style="--d:2"><div class="ic" aria-hidden="true">⚔</div><h3><span class="en">Attacked on purpose</span><span class="bn">ইচ্ছাকৃতভাবে আক্রমণ-পরীক্ষিত</span></h3><p><span class="en">A threat model, attack tests on the receipts and prompt-injection tests are all in the repository. Every synthetic fake is watermarked.</span><span class="bn">হুমকি মডেল, রসিদের ওপর আক্রমণ পরীক্ষা ও প্রম্পট-ইনজেকশন পরীক্ষা—সবই রিপোজিটরিতে আছে। প্রতিটি কৃত্রিম নকলে জলছাপ দেওয়া আছে।</span></p><a class="tag" href="https://github.com/isratarna/asol-verify/blob/main/docs/threat-model.md"><span class="en">Threat model →</span><span class="bn">হুমকি মডেল →</span></a></div>
       </div>
     </div>
   </section>
@@ -145,16 +147,16 @@
   <section class="block" style="padding-top:0">
     <div class="wrap">
       <div class="section-head">
-        <span class="kicker reveal">In the app</span>
-        <h2 class="split">What the verdicts look like.</h2>
+        <span class="kicker reveal"><span class="en">In the app</span><span class="bn">অ্যাপের ভেতর</span></span>
+        <h2 class="split"><span class="en">What the verdicts look like.</span><span class="bn">রায়গুলো দেখতে কেমন।</span></h2>
       </div>
       <div class="gallery">
-        <a class="shot reveal" style="--d:0" href="img/03-altered.png"><img src="img/03-altered.png" width="1280" height="1572" loading="lazy" alt="The ALTERED verdict: the uploaded copy and the official notice side by side, with the changed digits highlighted."><span><b>Altered</b>One number changed, highlighted</span></a>
-        <a class="shot reveal" style="--d:1" href="img/02-not-found.png"><img src="img/02-not-found.png" width="1280" height="991" loading="lazy" alt="The NOT FOUND verdict for a fake circular from a monitored office."><span><b>Not found</b>The office never published it</span></a>
-        <a class="shot reveal" style="--d:2" href="img/04-not-current.png"><img src="img/04-not-current.png" width="1280" height="1210" loading="lazy" alt="The NOT CURRENT verdict, linking the later notice that amended it."><span><b>Not current</b>Amended later, newer notice linked</span></a>
-        <a class="shot reveal" style="--d:0" href="img/01-home.png"><img src="img/01-home.png" width="1280" height="900" loading="lazy" alt="The web app's home screen, Bangla first, with an upload box."><span><b>The web app</b>Bangla first, upload anything</span></a>
-        <a class="shot reveal" style="--d:1" href="img/05-offline-verifier.png"><img src="img/05-offline-verifier.png" width="420" height="1353" loading="lazy" alt="The offline verifier on a phone, listing each passed check of a QR receipt."><span><b>Offline verifier</b>Every check, step by step</span></a>
-        <a class="shot reveal" style="--d:2" href="demo/altered.png"><img src="demo/altered.png" width="2550" height="3300" loading="lazy" alt="A demo input: a real notice with one number changed, stamped DEMO COPY FAKE."><span><b>Demo input</b>Watermarked, made by us</span></a>
+        <a class="shot reveal" style="--d:0" href="img/03-altered.png"><img src="img/03-altered.png" width="1280" height="1572" loading="lazy" alt="The ALTERED verdict: the uploaded copy and the official notice side by side, with the changed digits highlighted." data-bn-alt="পরিবর্তিত রায়: আপলোড করা কপি ও সরকারি নোটিশ পাশাপাশি, বদলানো অঙ্ক চিহ্নিত করা।"><span><b><span class="en">Altered</span><span class="bn">পরিবর্তিত</span></b><span class="en">One number changed, highlighted</span><span class="bn">একটি সংখ্যা বদলানো, চিহ্নিত করা</span></span></a>
+        <a class="shot reveal" style="--d:1" href="img/02-not-found.png"><img src="img/02-not-found.png" width="1280" height="991" loading="lazy" alt="The NOT FOUND verdict for a fake circular from a monitored office." data-bn-alt="পর্যবেক্ষিত দপ্তরের নামে বানানো একটি ভুয়া পরিপত্রের জন্য সরকারি রেকর্ডে নেই রায়।"><span><b><span class="en">Not found</span><span class="bn">সরকারি রেকর্ডে নেই</span></b><span class="en">The office never published it</span><span class="bn">দপ্তর এটি কখনো প্রকাশ করেনি</span></span></a>
+        <a class="shot reveal" style="--d:2" href="img/04-not-current.png"><img src="img/04-not-current.png" width="1280" height="1210" loading="lazy" alt="The NOT CURRENT verdict, linking the later notice that amended it." data-bn-alt="এখন কার্যকর নয় রায়, সাথে পরে সংশোধন করা নতুন নোটিশের লিংক।"><span><b><span class="en">Not current</span><span class="bn">এখন কার্যকর নয়</span></b><span class="en">Amended later, newer notice linked</span><span class="bn">পরে সংশোধিত, নতুন নোটিশ যুক্ত</span></span></a>
+        <a class="shot reveal" style="--d:0" href="img/01-home.png"><img src="img/01-home.png" width="1280" height="900" loading="lazy" alt="The web app's home screen, Bangla first, with an upload box." data-bn-alt="ওয়েব অ্যাপের মূল পর্দা, বাংলা-প্রথম, আপলোড বক্সসহ।"><span><b><span class="en">The web app</span><span class="bn">ওয়েব অ্যাপ</span></b><span class="en">Bangla first, upload anything</span><span class="bn">বাংলা-প্রথম, যেকোনো কপি আপলোড</span></span></a>
+        <a class="shot reveal" style="--d:1" href="img/05-offline-verifier.png"><img src="img/05-offline-verifier.png" width="420" height="1353" loading="lazy" alt="The offline verifier on a phone, listing each passed check of a QR receipt." data-bn-alt="ফোনে অফলাইন যাচাইকারী, একটি QR রসিদের প্রতিটি উত্তীর্ণ ধাপের তালিকাসহ।"><span><b><span class="en">Offline verifier</span><span class="bn">অফলাইন যাচাইকারী</span></b><span class="en">Every check, step by step</span><span class="bn">প্রতিটি যাচাই, ধাপে ধাপে</span></span></a>
+        <a class="shot reveal" style="--d:2" href="demo/altered.png"><img src="demo/altered.png" width="2550" height="3300" loading="lazy" alt="A demo input: a real notice with one number changed, stamped DEMO COPY FAKE." data-bn-alt="একটি ডেমো নমুনা: একটি সংখ্যা বদলানো আসল নোটিশ, DEMO COPY FAKE জলছাপযুক্ত।"><span><b><span class="en">Demo input</span><span class="bn">ডেমো নমুনা</span></b><span class="en">Watermarked, made by us</span><span class="bn">জলছাপযুক্ত, আমাদের তৈরি</span></span></a>
       </div>
     </div>
   </section>
@@ -163,11 +165,11 @@
     <div class="wrap">
       <div class="cta dark reveal zoom">
         <span class="ring" style="width:600px;height:600px;right:-200px;top:-260px" aria-hidden="true"></span>
-        <h2>Don't take our word for it.</h2>
-        <p>Every number on this page comes from a script in the repository. Rebuild the log and you get the same root hash.</p>
+        <h2><span class="en">Don't take our word for it.</span><span class="bn">শুধু আমাদের কথায় ভরসা করবেন না।</span></h2>
+        <p><span class="en">Every number on this page comes from a script in the repository. Rebuild the log and you get the same root hash.</span><span class="bn">এই পৃষ্ঠার প্রতিটি সংখ্যা রিপোজিটরির একটি স্ক্রিপ্ট থেকে আসা। লগটি আবার তৈরি করলেও একই মূল হ্যাশ পাবেন।</span></p>
         <div class="actions">
-          <a class="btn light magnetic" href="https://github.com/isratarna/asol-verify">Read the source <span class="arrow" aria-hidden="true">→</span></a>
-          <a class="btn outline-light magnetic" href="verify/">Try the verifier</a>
+          <a class="btn light magnetic" href="https://github.com/isratarna/asol-verify"><span class="en">Read the source</span><span class="bn">সোর্স কোড পড়ুন</span> <span class="arrow" aria-hidden="true">→</span></a>
+          <a class="btn outline-light magnetic" href="verify/"><span class="en">Try the verifier</span><span class="bn">যাচাইকারী চালিয়ে দেখুন</span></a>
         </div>
       </div>
     </div>
@@ -178,19 +180,19 @@
   <div class="wrap">
     <div class="top">
       <div>
-        <a class="brand" href="./"><b>Asol</b><span lang="bn">আসল</span></a>
-        <p>Provenance for Bangladeshi government notices: who published this exact text, and when. Not affiliated with the Government of Bangladesh.</p>
+        <a class="brand" href="./"><b>Asol</b><span class="bn" lang="bn">আসল</span></a>
+        <p><span class="en">Provenance for Bangladeshi government notices: who published this exact text, and when. Not affiliated with the Government of Bangladesh.</span><span class="bn">বাংলাদেশ সরকারের নোটিশের উৎস-প্রমাণ: হুবহু এই লেখা কে প্রকাশ করেছে, আর কবে। বাংলাদেশ সরকারের সাথে সম্পর্কিত নয়।</span></p>
       </div>
       <div>
-        <h4>Explore</h4>
-        <ul><li><a href="./">Home</a></li><li><a href="how-it-works.html">How it works</a></li><li><a href="evidence.html">Evidence</a></li><li><a href="verify/">Offline verifier</a></li></ul>
+        <h4><span class="en">Explore</span><span class="bn">ঘুরে দেখুন</span></h4>
+        <ul><li><a href="./"><span class="en">Home</span><span class="bn">হোম</span></a></li><li><a href="how-it-works.html"><span class="en">How it works</span><span class="bn">কীভাবে কাজ করে</span></a></li><li><a href="evidence.html"><span class="en">Evidence</span><span class="bn">প্রমাণ</span></a></li><li><a href="verify/"><span class="en">Offline verifier</span><span class="bn">অফলাইন যাচাইকারী</span></a></li></ul>
       </div>
       <div>
-        <h4>Project</h4>
-        <ul><li><a href="https://github.com/isratarna/asol-verify">Source code</a></li><li><a href="https://github.com/isratarna/asol-verify/blob/main/docs/privacy-review.md">Privacy review</a></li><li><a href="https://github.com/isratarna/asol-verify/blob/main/docs/threat-model.md">Threat model</a></li><li><a href="https://github.com/isratarna/asol-verify/blob/main/LICENSE">License (AGPL-3.0)</a></li></ul>
+        <h4><span class="en">Project</span><span class="bn">প্রকল্প</span></h4>
+        <ul><li><a href="https://github.com/isratarna/asol-verify"><span class="en">Source code</span><span class="bn">সোর্স কোড</span></a></li><li><a href="https://github.com/isratarna/asol-verify/blob/main/docs/privacy-review.md"><span class="en">Privacy review</span><span class="bn">গোপনীয়তা পর্যালোচনা</span></a></li><li><a href="https://github.com/isratarna/asol-verify/blob/main/docs/threat-model.md"><span class="en">Threat model</span><span class="bn">হুমকি মডেল</span></a></li><li><a href="https://github.com/isratarna/asol-verify/blob/main/LICENSE"><span class="en">License</span><span class="bn">লাইসেন্স</span> (AGPL-3.0)</a></li></ul>
       </div>
     </div>
-    <div class="fine"><span>© 2026 Asol · free software, AGPL-3.0-or-later</span><span>"Verified" means an office published this exact text, not that the text is true.</span></div>
+    <div class="fine"><span><span class="en">© 2026 Asol · free software, AGPL-3.0-or-later</span><span class="bn">© ২০২৬ Asol · মুক্ত সফটওয়্যার, AGPL-3.0-or-later</span></span><span><span class="en">"Verified" means an office published this exact text, not that the text is true.</span><span class="bn">"যাচাইকৃত" মানে দপ্তর হুবহু এই লেখা প্রকাশ করেছে — বিষয়বস্তু সত্য বা সঠিক তা নয়।</span></span></div>
   </div>
 </footer>
 </body>
