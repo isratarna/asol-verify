@@ -1,7 +1,7 @@
 # Plan §8.6. Each target is one documented command; on Windows without make, run the command itself.
 PY ?= python
 
-.PHONY: fetch ingest update crosscheck test attack bench reproduce web demo mcp bot rehearse
+.PHONY: fetch ingest update crosscheck test attack bench reproduce web demo mcp bot rehearse pages
 
 fetch:      ## polite crawl of the five sources into data/cache (robots.txt, 3 s apart, no retries)
 	$(PY) -I src/collect/survey.py
@@ -45,3 +45,9 @@ bot:        ## Telegram bot, long polling; needs TELEGRAM_BOT_TOKEN in the envir
 
 rehearse:   ## make the demo's inputs (watermarked) from the dev log and check each verdict, offline (plan 9.1, 9.4)
 	$(PY) -I src/demo/rehearse.py
+
+pages:      ## the GitHub Pages site in site/dist: the pages and demo files at the root, the offline verifier under verify/
+	rm -rf site/dist && mkdir -p site/dist/img site/dist/demo
+	cp site/*.html site/style.css site/dist/ && touch site/dist/.nojekyll
+	cp docs/screenshots/*.png site/dist/img/ && cp docs/demo/* site/dist/demo/ && cp docs/demo/receipt.png site/dist/
+	cd src/verifier-pwa && npx vite build --base=/asol-verify/verify/ --outDir ../../site/dist/verify

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#2b1b0c">
+  <title>The evidence · Asol (আসল)</title>
+  <meta name="description" content="AsolBench results on a held-out test split, the vision-LLM comparison, and every known limitation of Asol.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the story</a>
+<div class="page">
+<header>
+  <div class="topstrip"><span>Vol. I · No. 1</span><span>The record</span><span>Price: free (AGPL-3.0)</span></div>
+  <div class="nameplate">
+    <div class="ear"><strong>Method</strong><p>Test split frozen, run once on 9 Dec 2026. Nothing tuned after.</p></div>
+    <div>
+      <p class="title"><a href="./">The Asol Ledger</a></p>
+      <p class="motto"><span lang="bn">আসল না নকল?</span> · Is this notice real?</p>
+    </div>
+    <div class="ear"><strong>Reproduce</strong><p>Every number here comes from a script in the repository.</p></div>
+  </div>
+  <div class="dateline"><span>Dhaka</span><span>Wednesday, 9 December 2026</span><span>310 notices on the ledger</span></div>
+  <nav class="sections" aria-label="Sections">
+    <ul>
+      <li><a href="./">Front page</a></li>
+      <li><a href="how-it-works.html">How it works</a></li>
+      <li><a href="evidence.html" aria-current="page">The evidence</a></li>
+      <li><a href="verify/">Verify a receipt</a></li>
+      <li><a href="https://github.com/isratarna/asol-verify">Source</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main id="main">
+  <p class="kicker" style="text-align:center">The record</p>
+  <h1 class="banner">No fake passed as genuine</h1>
+  <p class="deck">On a held-out test set, Asol showed no fake as genuine and called no genuine notice fake. A vision
+    LLM asked "is this real?" got 16 fakes past and called most real notices fake. Here is how we measured it, and
+    what it does not show.</p>
+
+  <h2 class="section">AsolBench v1 · the test split</h2>
+  <div class="front">
+    <article>
+      <div class="cols" style="columns: 2 16rem">
+        <p class="drop">We took 88 logged notices that we had never tuned on: the latest 30% of each office's notices,
+          frozen before the run. For each one we made two copies. The <em>genuine</em> copy was downscaled and
+          JPEG-compressed, like a screenshot passed through a chat app. The <em>tampered</em> copy had one digit
+          changed in place and was degraded the same way. Every copy is stamped "DEMO COPY · FAKE".</p>
+        <p>Both systems saw exactly the same 175 images. The test split was run once, on 9 December 2026, and nothing
+          was changed after it. The run log lists all eleven earlier dev runs, the bad ones included.</p>
+        <p>The model was Gemini 2.5 Flash at temperature 0. It was told about the watermark and asked to ignore it.
+          It called most genuine notices fake, often quoting the date line as suspect, so a reader cannot tell a real notice
+          from a fake by its answer.</p>
+      </div>
+    </article>
+    <aside>
+      <div class="box">
+        <h3>Tampered copies let through</h3>
+        <div class="bars">
+          <div class="bar"><span>Vision LLM</span><span class="track"><span class="fill red" style="display:block;width:18.4%"></span></span><span class="val">16 / 87</span></div>
+          <div class="bar"><span>Asol</span><span class="track"><span class="fill" style="display:block;width:0"></span></span><span class="val">0 / 87</span></div>
+        </div>
+        <h3>Genuine copies called fake</h3>
+        <div class="bars">
+          <div class="bar"><span>Vision LLM</span><span class="track"><span class="fill red" style="display:block;width:75%"></span></span><span class="val">66 / 88</span></div>
+          <div class="bar"><span>Asol</span><span class="track"><span class="fill" style="display:block;width:0"></span></span><span class="val">0 / 88</span></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="scroll">
+    <table class="ledger">
+      <caption>Test split, 88 notices, seed 0. Asol at commit <code>21a306a</code>.</caption>
+      <thead><tr><th scope="col">Method</th><th scope="col" class="num">Fake shown genuine</th><th scope="col" class="num">Genuine called fake</th><th scope="col" class="num">Tampers caught</th><th scope="col" class="num">Abstained</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Vision LLM (Gemini 2.5 Flash), asked "is this real?"</th><td class="num">16 / 87 (18.4%)</td><td class="num">66 / 88 (75.0%)</td><td class="num">71 / 87 (81.6%)*</td><td class="num">n/a</td></tr>
+        <tr class="asol"><th scope="row">Asol</th><td class="num">0 / 87 (0%)</td><td class="num">0 / 88 (0%)</td><td class="num">59 / 87 (67.8%)</td><td class="num">115 / 175 (65.7%)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p style="font-size:.85rem;margin-top:-.4rem">* Calling a tamper fake is cheap when a model calls almost everything fake. The LLM quoted
+    the changed number in 16 of 87 tampers; Asol named it in all 59 it caught. Full card and run log:
+    <a href="https://github.com/isratarna/asol-verify/blob/main/docs/asolbench.md">docs/asolbench.md</a>.</p>
+
+  <div class="figures">
+    <div><strong>88/88</strong><span>genuine copies found their notice</span></div>
+    <div><strong>328</strong><span>inclusion proofs agree with Go's reference code</span></div>
+    <div><strong>486</strong><span>official PDFs collected</span></div>
+    <div><strong>5</strong><span>official sources</span></div>
+  </div>
+
+  <h2 class="section" id="limits">Corrections &amp; limitations</h2>
+  <div class="duo">
+    <div class="correction">
+      <h3>What the numbers do not show</h3>
+      <ul>
+        <li><strong>Only one kind of tampering is judged:</strong> a number changed in place. Asol caught 59 of 87
+          such edits. Inserted words, changed names and retyped numbers get CAN'T VERIFY, with the differences shown.</li>
+        <li><strong>Genuine screenshots almost never turn green.</strong> One of 88 reached MATCHES OFFICIAL. The
+          other 87 got "compare it yourself". Only the original file or its QR receipt can earn VERIFIED, so "zero
+          false green" says little about green.</li>
+        <li><strong>The diff is noisy.</strong> Next to the real change, it also lists words that OCR misread,
+          marked "unclear".</li>
+      </ul>
+    </div>
+    <div class="correction">
+      <h3>What is not done yet</h3>
+      <ul>
+        <li><strong>The witnesses are not independent yet.</strong> Both run on our own machine. Fact-checkers,
+          newsrooms and universities should run them.</li>
+        <li><strong>Coverage is small:</strong> five sources, 310 notices logged and 199 held for review. A held
+          notice gives CAN'T VERIFY, never NOT FOUND.</li>
+        <li><strong>Not yet tried on real phones,</strong> and the Telegram bot has been tested only against a mock.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2 class="section">Trust &amp; responsible design</h2>
+  <div class="trio">
+    <section><h3>Your upload stays yours</h3><p>Each upload is checked in memory and never stored or logged. The
+      offline verifier sends nothing anywhere. Notices about private individuals are not logged.
+      <a href="https://github.com/isratarna/asol-verify/blob/main/docs/privacy-review.md">Privacy review →</a></p></section>
+    <section><h3>Provenance, not truth</h3><p>"Verified" means this office published this exact text. It never means
+      the content is true, lawful or wise. Asol is not affiliated with the Government of Bangladesh and uses no
+      government marks.</p></section>
+    <section><h3>Attacked on purpose</h3><p>The repository includes a threat model, attack tests on the receipts and
+      prompt-injection tests. Every synthetic fake is watermarked.
+      <a href="https://github.com/isratarna/asol-verify/blob/main/docs/threat-model.md">Threat model →</a></p></section>
+  </div>
+
+  <p class="ornament" aria-hidden="true">❦ ❦ ❦</p>
+  <p style="text-align:center"><a class="btn" href="verify/">Check a receipt yourself</a> <a class="btn ghost" href="https://github.com/isratarna/asol-verify">Read the source</a></p>
+</main>
+
+<footer>
+  <nav aria-label="Footer"><a href="./">Front page</a> · <a href="how-it-works.html">How it works</a> · <a href="evidence.html">The evidence</a> · <a href="verify/">Verifier</a> · <a href="https://github.com/isratarna/asol-verify">Source code</a></nav>
+  <p>Asol is not affiliated with the Government of Bangladesh and uses no government marks. "Verified" means an office
+    published this exact text; it never means the text is true.</p>
+  <p>Free software under AGPL-3.0-or-later. Built for SafeSpace Hacks, 5–9 December 2026. Uploads are never stored.</p>
+</footer>
+</div>
+</body>
+</html>

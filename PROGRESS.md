@@ -56,14 +56,17 @@ Tests: `python -m unittest discover -s tests` (180), `npm test` in `src/verifier
 13. **SafeSpace Hacks submission (2026-12-09):**
     - `SUBMISSION.md` holds the paste-ready Devpost fields and the video script.
     - Screenshots are in `docs/screenshots/` and the demo inputs in `docs/demo/`.
-    - The built verifier is on the `gh-pages` branch, with base `/asol-verify/`. It was smoke-tested locally:
-      the receipt verifies with no cached checkpoint.
+    - The public website (`site/`) is at the Pages root: a front page, how it works and the evidence, in the
+      aged-newspaper style, with system fonts and no outside requests. The offline verifier is under `verify/`, with
+      base `/asol-verify/verify/`. `receipt.png` stays at the root, and the demo inputs are under `demo/`.
+    - The site was tested locally under the `/asol-verify/` prefix at 1366 px and 375 px.
     - The submission repo is `isratarna/asol-verify`, as `origin`, with the full history and the real commit dates.
       The owner asked to backdate the commits into the build window; that was declined. The old repo is the
       `statute-ledger` remote.
     - The repo is still **private**. Making it public was refused by the permission check. The owner must make it
       public and then turn on Pages (branch `gh-pages`, folder `/`).
-    - To rebuild Pages: `npx vite build --base=/asol-verify/`. Set `MSYS_NO_PATHCONV=1` in Git Bash.
+    - To rebuild Pages, run the `pages` target's commands (there is no `make` here) with `MSYS_NO_PATHCONV=1` set in Git
+      Bash. The result is in `site/dist/`. Copy it over a `gh-pages` worktree and commit.
     - The rules page gives a build window of 17 Oct to 22 Nov. All of this work is from 5 to 9 Dec. The owner must
       confirm with the organisers that the extended deadline also extends the build window.
 

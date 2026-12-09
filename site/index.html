@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#2b1b0c">
+  <title>Asol (আসল): is this notice real?</title>
+  <meta name="description" content="Forward a Bangladeshi government notice and see whether the office really published it, whether someone changed it, and whether it is still in force. The proof also works offline.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the story</a>
+<div class="page">
+<header>
+  <div class="topstrip"><span>Vol. I · No. 1</span><span>Hackathon edition</span><span>Price: free (AGPL-3.0)</span></div>
+  <div class="nameplate">
+    <div class="ear"><strong>Today's forecast</strong><p>Rumours, scattered. Proof, clearing by morning. Works offline.</p></div>
+    <div>
+      <p class="title"><a href="./">The Asol Ledger</a></p>
+      <p class="motto"><span lang="bn">আসল না নকল?</span> · Is this notice real?</p>
+    </div>
+    <div class="ear"><strong>In this edition</strong><p>Six verdicts. Two witnesses. Zero fakes passed as genuine.</p></div>
+  </div>
+  <div class="dateline"><span>Dhaka</span><span>Wednesday, 9 December 2026</span><span>310 notices on the ledger</span></div>
+  <nav class="sections" aria-label="Sections">
+    <ul>
+      <li><a href="./" aria-current="page">Front page</a></li>
+      <li><a href="how-it-works.html">How it works</a></li>
+      <li><a href="evidence.html">The evidence</a></li>
+      <li><a href="verify/">Verify a receipt</a></li>
+      <li><a href="https://github.com/isratarna/asol-verify">Source</a></li>
+    </ul>
+  </nav>
+  <div class="ticker" role="region" aria-label="Wire">
+    <b>Wire</b>
+    <div class="wire">
+      <span>310 notices logged from five official sources</span>
+      <span>No fake shown as genuine on the held-out test split</span>
+      <span>The QR proof checks in airplane mode</span>
+      <span>A vision LLM let 16 of 87 tampered notices through</span>
+      <span>Every checkpoint is cosigned by two witnesses</span>
+      <span>Verified means provenance, not truth</span>
+      <span aria-hidden="true">310 notices logged from five official sources</span>
+      <span aria-hidden="true">No fake shown as genuine on the held-out test split</span>
+      <span aria-hidden="true">The QR proof checks in airplane mode</span>
+      <span aria-hidden="true">A vision LLM let 16 of 87 tampered notices through</span>
+      <span aria-hidden="true">Every checkpoint is cosigned by two witnesses</span>
+      <span aria-hidden="true">Verified means provenance, not truth</span>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <p class="kicker" style="text-align:center">Fake circulars · Bangladesh</p>
+  <h1 class="banner">Is this notice real? Now you can check.</h1>
+  <p class="deck">Forward a Bangladeshi government notice and see whether the office really published it, whether
+    someone changed it, and whether it is still in force. The proof also works offline. The AI reads the notice;
+    it never decides.</p>
+  <p class="byline">A public ledger of official notices · signed, witnessed, checkable by anyone</p>
+
+  <div class="front">
+    <article>
+      <div class="cols" style="columns: 2 16rem">
+        <p class="drop">It is ten at night. A "ministry circular" lands in the family group chat, and everyone wants to
+          know whether to act on it or forward it. On 1 April 2026 a fake Ministry of Public Administration circular
+          about work-from-home days spread on Facebook. The ministry denied it the next day, by which time the rumour
+          had already travelled.</p>
+        <p>Fake recruitment notices do worse: made-up memo numbers and forged signatures cost job seekers money. The
+          official advice is "check the ministry's website". That does not help with a screenshot at 10 pm, a scanned
+          PDF, a lookalike domain or no internet at all.</p>
+        <p class="pull">Appearance is exactly what forgers copy. So Asol checks provenance instead: who published
+          this exact text, and when.</p>
+        <p><strong>Asol</strong> (<span lang="bn">আসল</span>, "genuine") keeps a signed, append-only log of notices
+          collected from the offices it monitors. Upload a screenshot, photo or PDF and it finds the matching official
+          notice. It then returns one plain verdict with the evidence: the official text, its source and when it was
+          fetched. You compare the two yourself instead of trusting a black box.</p>
+        <p>A notice that carries an Asol QR receipt can be checked with no internet at all. The receipt carries its own
+          signatures, from the log and from two witnesses whose keys are pinned in the verifier. Change one byte and it
+          fails.</p>
+        <p><a href="how-it-works.html">How the ledger is built, step by step →</a></p>
+      </div>
+      <figure class="photo lead">
+        <a href="img/03-altered.png"><img src="img/03-altered.png" width="1280" height="1572" loading="lazy"
+          alt="Asol's ALTERED verdict: the uploaded copy and the official notice side by side, with the changed digits highlighted."></a>
+        <figcaption><b>Caught in the act.</b> A real Ministry of Public Administration notice with one number changed
+          (a watermarked demo copy). Asol finds the official notice and highlights exactly the digits that differ.</figcaption>
+      </figure>
+    </article>
+
+    <aside>
+      <div class="advert">
+        <span>Live on this site</span>
+        <span class="big">The offline verifier</span>
+        <p>Check a QR receipt in your browser, even in airplane mode. Nothing is uploaded.</p>
+        <a class="btn" href="verify/">Open the verifier</a>
+        <a class="btn ghost" href="receipt.png" download>Get a demo receipt</a>
+        <p style="font-size:.8rem;margin-bottom:0">Open the verifier, choose the receipt under "photo", and watch
+          six checks pass.</p>
+      </div>
+
+      <div class="box">
+        <h3>The six verdicts</h3>
+        <ul class="verdicts">
+          <li><span class="stamp green">Verified</span> An exact match to a logged notice, proven against a witnessed checkpoint.</li>
+          <li><span class="stamp green">Matches official</span> A screenshot matched to one logged notice, every critical field identical.</li>
+          <li><span class="stamp amber">Not current</span> Genuine, but later cancelled or amended. Asol links the newer notice.</li>
+          <li><span class="stamp red">Altered</span> A number was changed in place. The changed digits are highlighted.</li>
+          <li><span class="stamp red">Not found</span> The claimed office is monitored and has no such notice.</li>
+          <li><span class="stamp grey">Can't verify</span> Asol says why, for example "office not monitored". It never guesses.</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+
+  <h2 class="section">By the numbers</h2>
+  <div class="figures">
+    <div><strong>310</strong><span>notices logged</span></div>
+    <div><strong>0</strong><span>fakes shown as genuine</span></div>
+    <div><strong>0</strong><span>genuine notices called fake</span></div>
+    <div><strong>59/87</strong><span>number edits caught</span></div>
+    <div><strong>2</strong><span>witnesses cosign</span></div>
+    <div><strong>≤643</strong><span>bytes per QR proof</span></div>
+  </div>
+  <p style="text-align:center;font-size:.85rem;font-style:italic;margin:0">Measured once on a frozen, held-out test split of
+    88 notices. <a href="evidence.html">Read the full record, limits included →</a></p>
+
+  <hr class="rule">
+  <div class="trio">
+    <section>
+      <p class="kicker">Explainer</p>
+      <h3>From a crawler to a QR code</h3>
+      <p>A polite crawler collects official PDFs. OCR turns them into Bangla text, and a rule-based compiler reads the
+        memo number and dates. Every notice that passes the checks goes into a Merkle log, the same structure that
+        secures web certificates. Witnesses cosign each checkpoint.</p>
+      <p><a href="how-it-works.html">Inside the machinery →</a></p>
+    </section>
+    <section>
+      <p class="kicker">Opinion</p>
+      <h3>Why not just ask an AI?</h3>
+      <p>We asked a vision LLM "is this real?" about the same test images. It let 16 of 87 tampered notices through
+        and called 66 of 88 genuine ones fake: it judges by looks. In Asol the AI only reads the page. Rules and
+        signatures decide, so injected text cannot change a verdict.</p>
+      <p><a href="evidence.html">See the comparison →</a></p>
+    </section>
+    <section>
+      <p class="kicker">Corrections &amp; limits</p>
+      <h3>What it will not tell you</h3>
+      <p>"Verified" means this office published this exact text, never that the text is true. Asol judges only one
+        kind of tampering, a number changed in place. It covers five sources today, and both witnesses still run on
+        our own machine.</p>
+      <p><a href="evidence.html#limits">Every limitation, plainly →</a></p>
+    </section>
+  </div>
+
+  <h2 class="section">Classified · Try it yourself</h2>
+  <p style="text-align:center;font-style:italic;margin:.4rem 0 .8rem">Demo inputs, made from public notices. Every fake is
+    stamped "DEMO COPY · FAKE". The QR receipt works on this site; the others need the full app, which runs locally
+    (<a href="https://github.com/isratarna/asol-verify#readme">setup</a>).</p>
+  <div class="classifieds">
+    <div><h3>Wanted: proof</h3><p><a href="receipt.png" download>receipt.png</a>: a portable QR receipt.</p>
+      <p>Expected: <span class="stamp green">Verified</span>, step by step, <a href="verify/">right here</a>, offline.</p></div>
+    <div><h3>One digit changed</h3><p><a href="demo/altered.png" download>altered.png</a>: a real notice, one number altered.</p>
+      <p>Expected: <span class="stamp red">Altered</span>, digits highlighted.</p></div>
+    <div><h3>No such notice</h3><p><a href="demo/not-found.png" download>not-found.png</a>: a recreated fake from a monitored office.</p>
+      <p>Expected: <span class="stamp red">Not found</span>.</p></div>
+    <div><h3>Superseded</h3><p><a href="demo/not-current.pdf" download>not-current.pdf</a>: genuine, later amended.</p>
+      <p>Expected: <span class="stamp amber">Not current</span>, with the newer notice.</p></div>
+    <div><h3>Print &amp; scan</h3><p><a href="demo/stamped.pdf" download>stamped.pdf</a>: a logged notice with its QR receipt below page 1.</p>
+      <p>Print it, then scan the QR with the verifier's camera.</p></div>
+  </div>
+
+  <h2 class="section">In pictures</h2>
+  <div class="trio">
+    <figure class="photo"><a href="img/02-not-found.png"><img src="img/02-not-found.png" width="1280" height="991" loading="lazy"
+      alt="Asol's NOT FOUND verdict for a fake circular from a monitored office."></a>
+      <figcaption><b>Not found.</b> The office is monitored; the notice was never published.</figcaption></figure>
+    <figure class="photo"><a href="img/04-not-current.png"><img src="img/04-not-current.png" width="1280" height="1210" loading="lazy"
+      alt="Asol's NOT CURRENT verdict, linking the later notice that amended it."></a>
+      <figcaption><b>Not current.</b> Genuine, but amended later; the newer notice is linked.</figcaption></figure>
+    <figure class="photo"><a href="img/01-home.png"><img src="img/01-home.png" width="1280" height="900" loading="lazy"
+      alt="The Asol web app's home screen, Bangla first, with an upload box."></a>
+      <figcaption><b>The web app.</b> Bangla first: upload a screenshot, photo or PDF.</figcaption></figure>
+  </div>
+</main>
+
+<footer>
+  <nav aria-label="Footer"><a href="./">Front page</a> · <a href="how-it-works.html">How it works</a> · <a href="evidence.html">The evidence</a> · <a href="verify/">Verifier</a> · <a href="https://github.com/isratarna/asol-verify">Source code</a></nav>
+  <p>Asol is not affiliated with the Government of Bangladesh and uses no government marks. "Verified" means an office
+    published this exact text; it never means the text is true.</p>
+  <p>Free software under AGPL-3.0-or-later. Built for SafeSpace Hacks, 5–9 December 2026. Uploads are never stored.</p>
+</footer>
+</div>
+</body>
+</html>

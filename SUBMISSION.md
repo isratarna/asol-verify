@@ -142,7 +142,8 @@ Python, Tesseract, PyMuPDF, FastAPI, SQLite, React, Vite, TypeScript, @noble/cur
 
 ## Try it
 
-- **Live offline verifier (no install):** https://isratarna.github.io/asol-verify/
+- **Website:** https://isratarna.github.io/asol-verify/ (front page, how it works, the evidence, with every limitation)
+- **Live offline verifier (no install):** https://isratarna.github.io/asol-verify/verify/
   1. Download the demo receipt: https://isratarna.github.io/asol-verify/receipt.png
   2. Open the verifier and choose that image under "photo". You get a green, step-by-step trace.
   3. Turn on airplane mode and try again: it still works once the page has been opened.

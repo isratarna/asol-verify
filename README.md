@@ -11,7 +11,8 @@
   shown green and no genuine notice red; a vision LLM asked "is this real?" let 16 of 87 tampers through.
 - **Limitation:** only in-place number edits are judged (59 of 87 caught); screenshots of genuine notices almost
   never reach green; both witnesses are run by us; the diff also lists OCR noise next to the real change.
-- **Try it with no install:** open the [live offline verifier](https://isratarna.github.io/asol-verify/), choose
+- **Website:** https://isratarna.github.io/asol-verify/ (front page, how it works, the evidence).
+- **Try it with no install:** open the [live offline verifier](https://isratarna.github.io/asol-verify/verify/), choose
   [`docs/demo/receipt.png`](docs/demo/receipt.png) under "From a photo", and see the six checks pass.
 - **Screenshots:** [`docs/screenshots/`](docs/screenshots/). **Demo inputs** (fakes watermarked):
   [`docs/demo/`](docs/demo/). **Full write-up, credits and build dates:** [SUBMISSION.md](SUBMISSION.md).
